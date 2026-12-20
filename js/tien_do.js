@@ -1,0 +1,61 @@
+// Tính phần đã làm của từng hoạt động: mỗi hoạt động làm xong hết các khối được một ngôi sao.
+import { BUOI } from './content.js';
+import { lay, coAnh } from './db.js';
+import { caoTrao, canhCua, nvChinh, nvCoTen } from './buoi3.js';
+
+export const khoaKhoi = (so, hd, khoi) => `b${so}.${hd.id}.${khoi.id}`;
+
+const coChu = (v) => typeof v === 'string' && v.trim() !== '';
+
+// true/false: khối đã làm chưa; null: khối không tính (tiêu đề nhỏ, link).
+export function khoiXong(so, hd, khoi) {
+  const khoa = khoaKhoi(so, hd, khoi);
+  switch (khoi.loai) {
+    case 'o':
+      return coChu(lay(khoa)) || coAnh(`${khoa}.ve`) || (!!khoi.dem && lay(`${khoa}.dem`, 0) > 0);
+    case 'chon':
+    case 'goi_y':
+    case 'phan':
+    case 'cau_mau':
+      return coChu(lay(khoa));
+    case 've':
+    case 'khung':
+    case 'anh_nv':
+      return coAnh(khoa);
+    case 'anh_phieu':
+      return coAnh(`${khoa}.1`) || coAnh(`${khoa}.2`);
+    case 'so_canh':
+      return Number(lay(khoa)) > 0;
+    case 'cao_trao':
+      return caoTrao().length > 0;
+    case 'bang_nv':
+      return !!nvChinh() && nvCoTen().some((nv) => canhCua(nv).length > 0);
+    case 'phim':
+    case 'dong_ho':
+      return lay(khoa) === true;
+    case 've_nv': {
+      const ds = nvCoTen();
+      return ds.length > 0 && ds.every((nv) => coAnh(`${khoa}.${nv.id}`));
+    }
+    default:
+      return null;
+  }
+}
+
+export function tienDo(so, hd) {
+  let xong = 0;
+  let tong = 0;
+  for (const k of hd.khoi) {
+    const x = khoiXong(so, hd, k);
+    if (x === null) continue;
+    tong += 1;
+    if (x) xong += 1;
+  }
+  return { xong, tong, sao: tong > 0 && xong === tong };
+}
+
+export function tongSao() {
+  let sao = 0;
+  for (const b of BUOI) for (const hd of b.hoat_dong || []) if (tienDo(b.so, hd).sao) sao += 1;
+  return sao;
+}

@@ -1,0 +1,69 @@
+// Ô ảnh dùng chung: chụp tranh giấy rồi chỉnh khung (hoặc giữ cả tờ phiếu), vẽ ngay, xoá.
+import { layAnh, datAnh, xoaAnh, coAnh } from '../db.js';
+import { h, nut, thongBao, xacNhan } from '../ui.js';
+import { chonAnh, anhTuTep, catAnh, canvasTuBlob, raBlob } from '../photo.js';
+
+// ctx: { napAnhNho, ve, doi } của màn hoạt động.
+// ten: tên ngắn của tranh, dùng cho nút xoá và hộp hỏi ("tranh khung Cao trào").
+// trong: các phần tử hiện khi chưa có ảnh. cat = false: giữ nguyên cả ảnh, không cắt khung.
+// Trả về { vung, cac_nut } để khối tự xếp chỗ.
+export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay = false, ten_ve = '', nhan_chup = 'Chụp tranh giấy', lop = '' }) {
+  const anh = h('img', { class: 'khung-anh', alt: ten });
+  const cho_trong = h('span', { class: 'khung-trong' }, ...trong);
+  const nut_chinh = cat ? nut('Chỉnh khung', { bieu_tuong: 'crop', kieu: 'phu' }) : null;
+  const nut_xoa = nut('', { bieu_tuong: 'trash', kieu: 'phu', lop: 'nut-tron', nhan: `Xoá ${ten}` });
+
+  const capNhat = async () => {
+    const bg = await ctx.napAnhNho(anh, khoa);
+    anh.hidden = !bg;
+    cho_trong.hidden = !!bg;
+    if (nut_chinh) nut_chinh.hidden = !(bg?.loai === 'anh' && bg.goc);
+    nut_xoa.hidden = !bg;
+    ctx.doi();
+  };
+  const luu = async (kq) => {
+    await datAnh(khoa, { blob: kq.blob, loai: 'anh', goc: kq.goc, cat: kq.cat });
+    capNhat();
+  };
+  const chup = async () => {
+    const tep = await chonAnh();
+    if (!tep) return;
+    let nguon;
+    try {
+      nguon = await anhTuTep(tep);
+    } catch {
+      thongBao('Không mở được ảnh này. Em thử chụp lại nhé.');
+      return;
+    }
+    if (!cat) {
+      await luu({ blob: await raBlob(nguon) });
+      return;
+    }
+    const kq = await catAnh(nguon, null, { ti_le });
+    if (kq) await luu(kq);
+  };
+  nut_chinh?.addEventListener('click', async () => {
+    const bg = await layAnh(khoa);
+    if (!bg?.goc) return;
+    const kq = await catAnh(await canvasTuBlob(bg.goc), bg.cat, { ti_le });
+    if (kq) await luu(kq);
+  });
+  nut_xoa.addEventListener('click', async () => {
+    if (await xacNhan({ tieu_de: `Xoá ${ten}?`, dong_y: 'Xoá', thoi: 'Không xoá', nguy_hiem: true })) {
+      await xoaAnh(khoa);
+      capNhat();
+    }
+  });
+
+  anh.hidden = true;
+  if (nut_chinh) nut_chinh.hidden = true;
+  nut_xoa.hidden = true;
+  if (coAnh(khoa)) capNhat();
+  const cac_nut = [
+    nut(nhan_chup, { bieu_tuong: 'camera', kieu: 'chinh', on: chup }),
+    ve_ngay ? nut('Vẽ ngay', { bieu_tuong: 'brush', kieu: 'phu', on: async () => { await ctx.ve(khoa, ten_ve); capNhat(); } }) : null,
+    nut_chinh,
+    nut_xoa,
+  ];
+  return { vung: h('div', { class: `khung-vung ${lop}`.trim() }, anh, cho_trong), cac_nut };
+}
