@@ -1,6 +1,6 @@
 // Service worker: lưu sẵn vỏ app để mở được khi mất mạng (cache-first).
 // Sửa bất kỳ tệp nào trong danh sách thì tăng PHIEN_BAN để máy của trẻ tải bản mới.
-const PHIEN_BAN = 'v5';
+const PHIEN_BAN = 'v6';
 const KHO = `so-tay-dao-dien-${PHIEN_BAN}`;
 
 const VO_APP = [

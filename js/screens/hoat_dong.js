@@ -78,27 +78,10 @@ export function manHoatDong(so, id) {
     const moVe = async () => { await ve(`${khoa}.ve`, k.hoi); capNhatAnh(); };
     nut_anh.addEventListener('click', moVe);
     if (coAnh(`${khoa}.ve`)) capNhatAnh();
-    let dem = null;
-    if (k.dem) {
-      const so_dem = h('output', { class: 'dem-so', text: String(lay(`${khoa}.dem`, 0)) });
-      const doiDem = (d) => {
-        const n = Math.max(0, lay(`${khoa}.dem`, 0) + d);
-        dat(`${khoa}.dem`, n || undefined);
-        so_dem.textContent = String(n);
-        doi();
-      };
-      dem = h('div', { class: 'dem', role: 'group', 'aria-label': 'Đếm cảnh' },
-        h('span', { class: 'dem-nhan', text: 'Đếm cảnh' }),
-        h('button', { type: 'button', class: 'nut nut-phu dem-nut', 'aria-label': 'Bớt 1 cảnh', on: { click: () => doiDem(-1) } }, '−1'),
-        so_dem,
-        h('button', { type: 'button', class: 'nut nut-chinh dem-nut', 'aria-label': 'Thêm 1 cảnh', on: { click: () => doiDem(1) } }, '+1'),
-        h('p', { class: 'nhac', text: 'Mỗi lần hình trên phim đổi là 1 cảnh.' }));
-    }
     const mau = k.tang ? TANG[k.tang].nen : '#FF7A21';
     return h('section', { class: 'the khoi-o', style: { '--mau': mau } },
       h('div', { class: 'khoi-dau' }, k.tang ? chipTang(k.tang) : null, h('h3', { text: k.hoi })),
       oChu(khoa, k.hoi),
-      dem,
       h('div', { class: 'khoi-duoi' }, nut('Vẽ', { bieu_tuong: 'brush', kieu: 'phu', on: moVe }), nut_anh));
   };
 

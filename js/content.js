@@ -29,8 +29,15 @@ export const AVATAR = [
   { id: 'tai_nghe', ten: 'Tai nghe', icon: 'headphones', nen: '#C8102E', net: '#FFFFFF' },
 ];
 
-const BON_CAU = ['1. Phim kể chuyện gì?', '2. Có những nhân vật nào?', '3. Phim có mấy cảnh?', '4. Em nghe thấy âm thanh gì?'];
-const bonO = (tien_to) => BON_CAU.map((hoi, i) => ({ loai: 'o', id: `${tien_to}${i + 1}`, hoi, dem: i === 2 }));
+// Bốn câu của Phiếu xem phim. Câu 3 hỏi phim xảy ra ở đâu (đếm cảnh để buổi 3, khi lớp đã biết khi nào có cảnh
+// mới); mã "3o" khác mã của câu hỏi số cảnh ở bản 1.1.0, để máy đã dùng bản đó không hiện câu trả lời cũ dưới câu mới.
+const BON_CAU = [
+  ['1', '1. Phim kể chuyện gì?'],
+  ['2', '2. Có những nhân vật nào?'],
+  ['3o', '3. Phim xảy ra ở đâu?'],
+  ['4', '4. Em nghe thấy âm thanh gì?'],
+];
+const bonO = (tien_to) => BON_CAU.map(([ma, hoi]) => ({ loai: 'o', id: `${tien_to}${ma}`, hoi }));
 
 export const LINK_VE_NHA = 'https://www.youtube.com/watch?v=D6pdm8OTdvE';
 
@@ -54,17 +61,13 @@ export const BUOI = [
           { loai: 'muc', ten: 'Phim 1: Not Today', ghi: 'Lần 1: chỉ xem. Lần 2: vừa xem vừa ghi.' },
           ...bonO('nt'),
           { loai: 'muc', ten: 'Phim 2: trailer Thế giới trần trụi' },
+          ...bonO('tg'),
           {
             loai: 'chon',
-            id: 'doan',
-            hoi: 'Em đoán phim kể về gì?',
-            lua_chon: [
-              { id: '1', phu: '1 ngón', nhan: 'Gà có lông đi tìm bạn' },
-              { id: '2', phu: '2 ngón', nhan: 'Đàn gà tìm thế giới mới' },
-              { id: '3', phu: '3 ngón', nhan: 'Gà muốn giống các bạn' },
-            ],
+            id: 'doan_tang_ai',
+            hoi: 'Phim này có AI giúp. Em đoán AI giúp ở tầng nào?',
+            lua_chon: Object.entries(TANG).map(([id, tang], i) => ({ id, phu: `Tầng ${i + 1}`, nhan: tang.ten })),
           },
-          ...bonO('tg'),
         ],
       },
       {
@@ -156,11 +159,11 @@ export const BUOI = [
         ten: 'Bảng phân cảnh của em',
         phu: 'Mỗi ô: Ở đâu? Ai? Làm gì?',
         hinh: 'mai_giai_thich',
-        loi: 'Mỗi lần hình đổi là 1 cảnh, là 1 ô.',
+        loi: 'Đổi nơi, đổi lúc hoặc có chuyện mới thì sang cảnh mới, ô mới.',
         ghi: 'Em vẽ trên giấy rồi chụp lại. Hình que là đủ.',
         khoi: [
           { loai: 'anh_phieu', id: 'anh', nhan: 'Ảnh bảng phân cảnh của em' },
-          { loai: 'so_canh', id: 'so_canh', hoi: 'Phim của em có mấy cảnh?', tu: 4, den: 8, goi_y: 'Bạn 8-9 tuổi làm 4-6 ô, bạn 10-11 tuổi làm 6-8 ô.' },
+          { loai: 'so_canh', id: 'so_canh', hoi: 'Phim của em có mấy cảnh?', tu: 5, den: 8, goi_y: 'Bạn 8-9 tuổi làm 5-6 ô, bạn 10-11 tuổi làm 6-8 ô.' },
           { loai: 'cao_trao', id: 'cao_trao', hoi: 'Cảnh nào là Cao trào?', goi_y: 'Cao trào ít nhất 2 cảnh.' },
         ],
       },

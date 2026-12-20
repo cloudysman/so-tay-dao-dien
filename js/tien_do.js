@@ -12,7 +12,7 @@ export function khoiXong(so, hd, khoi) {
   const khoa = khoaKhoi(so, hd, khoi);
   switch (khoi.loai) {
     case 'o':
-      return coChu(lay(khoa)) || coAnh(`${khoa}.ve`) || (!!khoi.dem && lay(`${khoa}.dem`, 0) > 0);
+      return coChu(lay(khoa)) || coAnh(`${khoa}.ve`);
     case 'chon':
     case 'goi_y':
     case 'phan':

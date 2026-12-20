@@ -378,10 +378,8 @@ export async function xuatAnhBaiLam(buoi, hd) {
       };
       if (k.loai === 'o' || k.loai === 'phan') {
         const nhan = k.tang ? nhanTang(k.tang) : k.phan ? nhanPhan(k.phan) : null;
-        const dem = k.dem ? lay(`${khoa}.dem`, 0) : 0;
         the((c, v, y0) => theCauHoi(c, v, y0, {
           nhan, hoi: k.hoi || PHAN[k.phan].hoi, tra_loi: traLoi(lay(khoa)), anh: hinh.get(`${khoa}.ve`),
-          them: dem ? `Em đếm được ${dem} cảnh.` : null,
         }));
       } else if (k.loai === 'chon') {
         const c = k.lua_chon.find((x) => x.id === lay(khoa));
