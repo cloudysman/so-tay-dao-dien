@@ -381,9 +381,6 @@ export async function xuatAnhBaiLam(buoi, hd) {
         the((c, v, y0) => theCauHoi(c, v, y0, {
           nhan, hoi: k.hoi || PHAN[k.phan].hoi, tra_loi: traLoi(lay(khoa)), anh: hinh.get(`${khoa}.ve`),
         }));
-      } else if (k.loai === 'chon') {
-        const c = k.lua_chon.find((x) => x.id === lay(khoa));
-        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.hoi, tra_loi: c ? `${c.phu}: ${c.nhan}` : null }));
       } else if (k.loai === 'goi_y') {
         the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.hoi, tra_loi: traLoi(lay(khoa)) }));
       } else if (k.loai === 'link') {

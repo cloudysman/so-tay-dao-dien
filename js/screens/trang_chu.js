@@ -1,5 +1,5 @@
 // Trang chủ: "Sổ tay của đạo diễn [biệt danh]", thẻ 10 buổi; buổi đã mở có danh sách hoạt động và ngôi sao.
-import { BUOI } from '../content.js';
+import { BUOI, duongDan } from '../content.js';
 import { lay } from '../db.js';
 import { h, icon, hinhNhanVat, giuDeMo } from '../ui.js';
 import { tienDo, tongSao } from '../tien_do.js';
@@ -27,9 +27,10 @@ function daiNhac() {
 function hangHoatDong(so, hd) {
   const td = tienDo(so, hd);
   return h('li', {},
-    h('a', { class: 'hang-hd', href: `#/b/${so}/${hd.id}` },
+    h('a', { class: 'hang-hd', href: duongDan(so, hd) },
       h('span', { class: `sao ${td.sao ? 'co-sao' : ''}`, 'aria-label': td.sao ? 'Đã có sao' : 'Chưa có sao' }, icon('star', { co: 30, to_mau: td.sao })),
-      h('span', { class: 'hang-hd-ten' }, h('span', { text: hd.ten }), h('small', { text: td.sao ? 'Làm xong rồi' : `Đã làm ${td.xong}/${td.tong}` })),
+      h('span', { class: 'hang-hd-ten' }, h('span', { text: hd.ten }),
+        h('small', { text: td.sao ? 'Làm xong rồi' : hd.tro_choi ? hd.phu : `Đã làm ${td.xong}/${td.tong}` })),
       icon('chevron_right', { co: 26, lop: 'mui-ten' })));
 }
 

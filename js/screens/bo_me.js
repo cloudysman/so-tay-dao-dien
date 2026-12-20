@@ -2,7 +2,7 @@
 import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, xacNhan, thongBao } from '../ui.js';
 
-const PHIEN_BAN_APP = 'Bản thử 1.1.1 (20/12/2026)';
+const PHIEN_BAN_APP = 'Bản thử 1.2.0 (21/12/2026)';
 
 const buoc = (...con) => h('li', {}, ...con);
 

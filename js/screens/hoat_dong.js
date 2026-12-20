@@ -11,7 +11,7 @@ import { khoiBuoi3 } from './khoi_b3.js';
 
 export function manHoatDong(so, id) {
   const tim = timHoatDong(so, id);
-  if (!tim) return null;
+  if (!tim || tim.hd.tro_choi) return null;
   const { buoi, hd } = tim;
   const url_tam = new Set(); // URL ảnh nhỏ cần thu hồi khi rời màn
   const nghe = new Set(); // khối cần vẽ lại khi bài làm đổi (vd. số cảnh đổi thì đổi số nút Cao trào)
@@ -83,17 +83,6 @@ export function manHoatDong(so, id) {
       h('div', { class: 'khoi-dau' }, k.tang ? chipTang(k.tang) : null, h('h3', { text: k.hoi })),
       oChu(khoa, k.hoi),
       h('div', { class: 'khoi-duoi' }, nut('Vẽ', { bieu_tuong: 'brush', kieu: 'phu', on: moVe }), nut_anh));
-  };
-
-  const khoiChon = (k) => {
-    const khoa = khoaKhoi(buoi.so, hd, k);
-    const cac_nut = k.lua_chon.map((c) => h('button', {
-      type: 'button', role: 'radio', class: 'the-chon', 'aria-checked': String(lay(khoa) === c.id),
-      on: { click: () => { dat(khoa, c.id); capNhat(); doi(); } },
-    }, h('span', { class: 'the-chon-phu', text: c.phu }), h('span', { class: 'the-chon-nhan', text: c.nhan }), icon('check', { co: 26, lop: 'the-chon-dau' })));
-    const capNhat = () => cac_nut.forEach((b, i) => b.setAttribute('aria-checked', String(lay(khoa) === k.lua_chon[i].id)));
-    return h('section', { class: 'khoi-chon rong' }, h('h3', { text: k.hoi }),
-      h('div', { class: 'luoi-chon', role: 'radiogroup', 'aria-label': k.hoi }, cac_nut));
   };
 
   const khoiVe = (k) => {
@@ -191,7 +180,7 @@ export function manHoatDong(so, id) {
   };
 
   const DUNG = {
-    muc: khoiMuc, o: khoiO, chon: khoiChon, ve: khoiVe, link: khoiLink, goi_y: khoiGoiY, phan: khoiPhan, khung: khoiKhung, phim: khoiPhim,
+    muc: khoiMuc, o: khoiO, ve: khoiVe, link: khoiLink, goi_y: khoiGoiY, phan: khoiPhan, khung: khoiKhung, phim: khoiPhim,
     ...khoiBuoi3(ctx),
   };
 

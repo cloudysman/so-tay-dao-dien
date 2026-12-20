@@ -1,9 +1,11 @@
 // Tính phần đã làm của từng hoạt động: mỗi hoạt động làm xong hết các khối được một ngôi sao.
+// Trò chơi buổi 1 (tro_choi) không có khối: chơi hết là xong, lưu ở khoá b1.<mã>.xong.
 import { BUOI } from './content.js';
 import { lay, coAnh } from './db.js';
 import { caoTrao, canhCua, nvChinh, nvCoTen } from './buoi3.js';
 
 export const khoaKhoi = (so, hd, khoi) => `b${so}.${hd.id}.${khoi.id}`;
+export const khoaXong = (so, id) => `b${so}.${id}.xong`;
 
 const coChu = (v) => typeof v === 'string' && v.trim() !== '';
 
@@ -13,7 +15,6 @@ export function khoiXong(so, hd, khoi) {
   switch (khoi.loai) {
     case 'o':
       return coChu(lay(khoa)) || coAnh(`${khoa}.ve`);
-    case 'chon':
     case 'goi_y':
     case 'phan':
     case 'cau_mau':
@@ -43,6 +44,10 @@ export function khoiXong(so, hd, khoi) {
 }
 
 export function tienDo(so, hd) {
+  if (hd.tro_choi) {
+    const da_xong = lay(khoaXong(so, hd.id)) === true;
+    return { xong: da_xong ? 1 : 0, tong: 1, sao: da_xong };
+  }
   let xong = 0;
   let tong = 0;
   for (const k of hd.khoi) {

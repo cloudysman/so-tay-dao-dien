@@ -1,5 +1,7 @@
 // Câu chữ của app. Câu hỏi lấy từ lesson plan khoá phim hoạt hình P-AI (buổi 1-3) và slide buổi 1
 // (trang 6, 8, 11, 13, 18, 21, 22); chỗ đổi "con" thành "em" là để app gọi trẻ thống nhất là "em".
+// 5 trò chơi đầu buổi 1 nằm riêng ở noi_dung_b1.js.
+import { HOAT_DONG_B1 } from './noi_dung_b1.js';
 
 // Năm tầng của Ngôi nhà phim, đọc từ móng lên mái (màu, biểu tượng theo bộ slide).
 export const TANG = {
@@ -29,20 +31,11 @@ export const AVATAR = [
   { id: 'tai_nghe', ten: 'Tai nghe', icon: 'headphones', nen: '#C8102E', net: '#FFFFFF' },
 ];
 
-// Bốn câu của Phiếu xem phim. Câu 3 hỏi phim xảy ra ở đâu (đếm cảnh để buổi 3, khi lớp đã biết khi nào có cảnh
-// mới); mã "3o" khác mã của câu hỏi số cảnh ở bản 1.1.0, để máy đã dùng bản đó không hiện câu trả lời cũ dưới câu mới.
-const BON_CAU = [
-  ['1', '1. Phim kể chuyện gì?'],
-  ['2', '2. Có những nhân vật nào?'],
-  ['3o', '3. Phim xảy ra ở đâu?'],
-  ['4', '4. Em nghe thấy âm thanh gì?'],
-];
-const bonO = (tien_to) => BON_CAU.map(([ma, hoi]) => ({ loai: 'o', id: `${tien_to}${ma}`, hoi }));
-
 export const LINK_VE_NHA = 'https://www.youtube.com/watch?v=D6pdm8OTdvE';
 
-// Mỗi buổi: số, tên (theo lộ trình 10 buổi). Buổi đã mở có danh sách hoạt động; mỗi hoạt động là các khối.
-// Loại khối: muc (tiêu đề nhỏ), o (câu hỏi: gõ chữ + vẽ), chon (chọn 1 thẻ), ve (bảng vẽ lớn), link,
+// Mỗi buổi: số, tên (theo lộ trình 10 buổi). Buổi đã mở có danh sách hoạt động; mỗi hoạt động là các khối,
+// trừ trò chơi buổi 1 (tro_choi: true, mở ở #/b1/<mã>, màn riêng trong screens/b1/).
+// Loại khối: muc (tiêu đề nhỏ), o (câu hỏi: gõ chữ + vẽ), ve (bảng vẽ lớn), link,
 // goi_y (ô gõ ngắn kèm thẻ gợi ý), phan (phần kịch bản), khung (khung truyện tranh), phim (chiếu phim nháp);
 // buổi 3: anh_phieu (ảnh tờ phiếu), so_canh, cao_trao, bang_nv (bảng Nhân vật × Cảnh), anh_nv (ảnh tranh dọc),
 // cau_mau (câu giới thiệu), dong_ho (đếm ngược), ve_nv (vẽ từng nhân vật).
@@ -51,40 +44,7 @@ export const BUOI = [
     so: 1,
     ten: 'Phim hoạt hình được làm ra thế nào?',
     hoat_dong: [
-      {
-        id: 'phieu',
-        ten: 'Phiếu xem phim',
-        phu: 'Xem phim như một đạo diễn',
-        hinh: 'pai_ngac_nhien',
-        loi: 'Mắt tinh, tai thính nhé!',
-        khoi: [
-          { loai: 'muc', ten: 'Phim 1: Not Today', ghi: 'Lần 1: chỉ xem. Lần 2: vừa xem vừa ghi.' },
-          ...bonO('nt'),
-          { loai: 'muc', ten: 'Phim 2: trailer Thế giới trần trụi' },
-          ...bonO('tg'),
-          {
-            loai: 'chon',
-            id: 'doan_tang_ai',
-            hoi: 'Phim này có AI giúp. Em đoán AI giúp ở tầng nào?',
-            lua_chon: Object.entries(TANG).map(([id, tang], i) => ({ id, phu: `Tầng ${i + 1}`, nhan: tang.ten })),
-          },
-        ],
-      },
-      {
-        id: 'yeu_thich',
-        ten: 'Phim hoạt hình em yêu thích',
-        phu: 'Nói về phim theo Ngôi nhà phim 5 tầng',
-        hinh: 'mai_mim_cuoi',
-        loi: 'Em nghĩ về một phim hoạt hình em thích nhất nhé.',
-        khoi: [
-          { loai: 've', id: 'canh_nho', nhan: 'Vẽ cảnh em nhớ nhất' },
-          { loai: 'o', id: 'kich_ban', tang: 'kich_ban', hoi: 'Phim kể chuyện gì?' },
-          { loai: 'o', id: 'nhan_vat', tang: 'nhan_vat', hoi: 'Em thích ai?' },
-          { loai: 'o', id: 'canh', tang: 'canh', hoi: 'Cảnh nào em nhớ nhất?' },
-          { loai: 'o', id: 'am_thanh', tang: 'am_thanh', hoi: 'Nhạc nào em nhớ?' },
-          { loai: 'o', id: 'dung_phim', tang: 'dung_phim', hoi: 'Em đoán phim có AI giúp không?' },
-        ],
-      },
+      ...HOAT_DONG_B1.map((hd) => ({ ...hd, tro_choi: true })),
       {
         id: 've_nha',
         ten: 'Bài về nhà',
@@ -101,6 +61,21 @@ export const BUOI = [
           { loai: 'o', id: 'dung_phim', tang: 'dung_phim', hoi: 'Em đoán phim có AI giúp không?' },
           { loai: 'muc', ten: 'Nghĩ trước cho buổi 2' },
           { loai: 'o', id: 'ke_ve_ai', hoi: 'Phim của em sẽ kể về ai?' },
+        ],
+      },
+      {
+        id: 'yeu_thich',
+        ten: 'Phim hoạt hình em yêu thích',
+        phu: 'Nói về phim theo Ngôi nhà phim 5 tầng',
+        hinh: 'mai_mim_cuoi',
+        loi: 'Em nghĩ về một phim hoạt hình em thích nhất nhé.',
+        khoi: [
+          { loai: 've', id: 'canh_nho', nhan: 'Vẽ cảnh em nhớ nhất' },
+          { loai: 'o', id: 'kich_ban', tang: 'kich_ban', hoi: 'Phim kể chuyện gì?' },
+          { loai: 'o', id: 'nhan_vat', tang: 'nhan_vat', hoi: 'Em thích ai?' },
+          { loai: 'o', id: 'canh', tang: 'canh', hoi: 'Cảnh nào em nhớ nhất?' },
+          { loai: 'o', id: 'am_thanh', tang: 'am_thanh', hoi: 'Nhạc nào em nhớ?' },
+          { loai: 'o', id: 'dung_phim', tang: 'dung_phim', hoi: 'Em đoán phim có AI giúp không?' },
         ],
       },
     ],
@@ -236,6 +211,9 @@ export const KHOA_B3 = {
   cao_trao: 'b3.phan_canh.cao_trao',
   bang: 'b3.nhan_vat.bang',
 };
+
+// Địa chỉ mở một hoạt động: trò chơi buổi 1 là #/b1/<mã>, hoạt động khác là #/b/<buổi>/<mã>.
+export const duongDan = (so, hd) => (hd.tro_choi ? `#/b${so}/${hd.id}` : `#/b/${so}/${hd.id}`);
 
 export function timHoatDong(so, id) {
   const buoi = BUOI.find((b) => b.so === Number(so));
