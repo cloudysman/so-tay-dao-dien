@@ -13,6 +13,9 @@ export function docDapAn(id) {
   return hopLe(v) ? v : null;
 }
 
+// Số câu, số thẻ đúng ngay lần thử đầu tiên của một lượt chơi.
+export const demDung = (luot) => luot.muc.filter((m) => (Array.isArray(m.sai) ? m.sai.length === 0 : m.dung === true)).length;
+
 // Mở một lượt chơi mới. Lượt chỉ được đếm khi em làm xong mục đầu tiên.
 export function luotMoi(id) {
   const khoa = khoaDapAn(id);

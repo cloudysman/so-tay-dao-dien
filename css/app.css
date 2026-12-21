@@ -665,6 +665,9 @@ a { color: inherit; }
 .bm-nguy { border-color: #F3A6B5; }
 .bm-cuoi { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
 .bm-mai { width: 72px; height: auto; flex: none; }
+.bm-nhan { display: block; margin: 14px 0 6px; font: 800 18px/1.3 var(--chu-nut); }
+.bm-o-ma { max-width: 260px; font: 900 30px/1.2 var(--chu-tieu-de); letter-spacing: 0.3em; text-align: center; }
+.bm-nop-loi { min-height: 1.3em; margin: 8px 0 0; color: #9B1C31; font-size: 17px; }
 
 /* ---------- Lớp phủ, hộp thoại ---------- */
 .lop-phu {

@@ -1,11 +1,119 @@
-// Mục dành cho bố mẹ, thầy: cách thêm app vào màn hình chính, chỗ lưu bài, xoá toàn bộ bài làm.
+// Mục dành cho bố mẹ, thầy: nộp kết quả cho thầy, xuất PDF, cách thêm app vào màn hình chính, chỗ lưu bài,
+// xoá toàn bộ bài làm.
 import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, xacNhan, thongBao, hopLuuTep } from '../ui.js';
 import { xuatPdfTongKet, xuatPdfCaLop } from '../tong_ket.js';
-
-const PHIEN_BAN_APP = 'Bản thử 1.3.1 (21/12/2026)';
+import { PHIEN_BAN, NGAY_PHIEN_BAN } from '../content.js';
+import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiNeuDoi, lucThayXoa } from '../nop_ket_qua.js';
 
 const buoc = (...con) => h('li', {}, ...con);
+const hai = (n) => String(n).padStart(2, '0');
+const gioPhut = (t) => `${hai(new Date(t).getHours())}:${hai(new Date(t).getMinutes())}`;
+const ngayThang = (t) => `${hai(new Date(t).getDate())}/${hai(new Date(t).getMonth() + 1)}`;
+
+const CHU_GUI = 'biệt danh, hình đại diện, số sao, số phần đã làm của từng hoạt động, số câu đúng ngay lần đầu, số lượt chơi';
+
+function loiRiengTu() {
+  const giu = 'Đổi máy hay xoá dữ liệu trình duyệt thì bài làm mất; muốn giữ, bấm "Xuất PDF tổng kết" ở trên hoặc "Lưu ảnh bài làm về máy" ở mỗi hoạt động.';
+  if (!caiDatNop()) {
+    return `Bài làm chỉ lưu trong máy này (IndexedDB của trình duyệt). App không có tài khoản, không hỏi họ tên thật, và đang không gửi gì đi vì mục Nộp kết quả cho thầy đang tắt. ${giu}`;
+  }
+  return 'Chữ, tranh, ảnh của em chỉ lưu trong máy này (IndexedDB của trình duyệt). Mục Nộp kết quả cho thầy đang bật: '
+    + `máy gửi bảng tóm tắt (${CHU_GUI}) lên máy chủ của lớp (Vercel và Upstash, đặt ở Singapore). `
+    + 'Thầy xoá dữ liệu này khi khoá học kết thúc; dữ liệu cũng tự xoá sau 30 ngày không có bài mới. '
+    + `App không có tài khoản và không hỏi họ tên thật. ${giu}`;
+}
+
+// Thẻ "Nộp kết quả cho thầy": tắt thì có ô mã lớp và nút Bật (thầy đã xoá kết quả của máy thì báo thêm);
+// bật thì hiện lớp, lần gửi gần nhất, nút Gửi lại, nút Tắt.
+function theNop() {
+  const el = h('section', { class: 'the bm-the bm-nop', 'aria-labelledby': 'tieu-de-nop' });
+  const tieuDe = () => h('h2', { id: 'tieu-de-nop' }, icon('star'), ' Nộp kết quả cho thầy');
+
+  const veTat = () => {
+    const o = h('input', {
+      id: 'ma-lop', class: 'o-nhap bm-o-ma', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '9',
+      spellcheck: 'false', enterkeyhint: 'done', placeholder: '6 số', 'aria-describedby': 'loi-ma-lop',
+    });
+    const loi = h('p', { id: 'loi-ma-lop', class: 'bm-nop-loi', role: 'alert' });
+    const nut_bat = nut('Bật nộp kết quả', {
+      bieu_tuong: 'check', kieu: 'chinh',
+      on: async () => {
+        const so = o.value.replace(/[^0-9]/g, '');
+        if (so.length !== 6) {
+          loi.textContent = 'Mã lớp gồm 6 chữ số.';
+          o.focus();
+          return;
+        }
+        nut_bat.disabled = true;
+        loi.textContent = '';
+        try {
+          const da_gui = await batNop(so);
+          thongBao(da_gui ? 'Đã bật. Kết quả đã gửi cho thầy.' : 'Đã bật. App sẽ gửi khi có mạng.', { ms: 3500 });
+        } catch (e) {
+          loi.textContent = e.message;
+          if (nut_bat.isConnected) nut_bat.disabled = false;
+        }
+      },
+    });
+    o.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        nut_bat.click();
+      }
+    });
+    const luc_xoa = lucThayXoa();
+    const bao_xoa = luc_xoa ? [h('p', { class: 'nhac bm-nop-loi', role: 'status' }, icon('alert_triangle', { co: 22 }),
+      h('span', { text: `Thầy đã xoá kết quả của máy này khỏi lớp (ngày ${ngayThang(luc_xoa)}) nên máy đã thôi nộp. Muốn nộp lại, gõ mã lớp rồi bấm Bật nộp kết quả.` }))] : [];
+    el.replaceChildren(tieuDe(), ...bao_xoa,
+      h('p', { text: `Khi bật, máy này tự gửi bảng tóm tắt kết quả để thầy chiếu Bảng vinh danh và xem Sổ lớp: ${CHU_GUI}. Không gửi chữ em viết, tranh vẽ, ảnh chụp hay họ tên thật.` }),
+      h('label', { class: 'bm-nhan', for: 'ma-lop', text: 'Mã lớp (6 số, thầy đọc cho)' }),
+      o, loi,
+      h('div', { class: 'hang-nut' }, nut_bat));
+  };
+
+  const veBat = (c) => {
+    const tt = trangThaiNop();
+    const dong = tt.dang_gui ? 'Đang gửi…'
+      : tt.loi ? tt.loi
+        : tt.luc ? `Đã gửi lúc ${gioPhut(tt.luc)}. Bài mới tự gửi sau vài giây.`
+          : 'Chưa gửi trong lần mở app này. App sẽ tự gửi sau vài giây.';
+    const nut_gui = nut('Gửi lại ngay', {
+      bieu_tuong: 'repeat', kieu: 'phu',
+      on: async () => {
+        const da_gui = await guiNeuDoi({ ep: true });
+        thongBao(da_gui ? 'Đã gửi kết quả cho thầy.' : trangThaiNop().loi || 'Chưa gửi được, app sẽ tự thử lại.', { ms: 4000 });
+      },
+    });
+    const nut_tat = nut('Tắt và rút kết quả', {
+      bieu_tuong: 'x', kieu: 'phu',
+      on: async () => {
+        const dong_y = await xacNhan({
+          tieu_de: 'Tắt nộp kết quả?',
+          loi: 'Máy này ngừng gửi và rút kết quả đã gửi khỏi Bảng vinh danh của lớp. Bài làm trên máy vẫn giữ nguyên.',
+          dong_y: 'Tắt', thoi: 'Không tắt',
+        });
+        if (!dong_y) return;
+        const da_rut = await tatNop();
+        thongBao(da_rut ? 'Đã tắt và rút kết quả của máy này.' : 'Đã tắt trên máy này. Chưa rút được kết quả vì mất mạng, thầy xoá ở Sổ lớp nhé.', { ms: 5000 });
+      },
+    });
+    el.replaceChildren(tieuDe(),
+      h('p', {}, 'Đang bật cho lớp ', h('strong', { text: c.ten_lop || c.ma }), '. Máy tự gửi bảng tóm tắt mỗi khi em làm thêm bài.'),
+      h('p', { class: `nhac${tt.loi ? ' bm-nop-loi' : ''}`, role: 'status' }, icon(tt.loi ? 'alert_triangle' : 'check', { co: 22 }), h('span', { text: dong })),
+      h('div', { class: 'hang-nut' }, nut_gui, nut_tat));
+  };
+
+  const ve = () => {
+    const c = caiDatNop();
+    const dang_go = el.contains(document.activeElement) && document.activeElement.id === 'ma-lop';
+    if (!c && dang_go) return; // đang gõ mã lớp: không vẽ lại kẻo mất chữ đang gõ
+    if (c) veBat(c);
+    else veTat();
+  };
+  ve();
+  return { el, ve };
+}
 
 export function manBoMe() {
   const thong_tin = h('p', { class: 'nhac', text: 'Đang xem dung lượng…' });
@@ -15,15 +123,25 @@ export function manBoMe() {
     thong_tin.textContent = `Bài làm trên máy này đang dùng khoảng ${mb}; ${ben_chu}.`;
   });
 
+  const the_nop = theNop();
+  const rieng_tu = h('p', { text: loiRiengTu() });
+  const khiNopDoi = () => {
+    the_nop.ve();
+    rieng_tu.textContent = loiRiengTu();
+  };
+  suKienNop.addEventListener('doi', khiNopDoi);
+
   const nut_xoa = nut('Xoá toàn bộ bài làm trên máy', {
     bieu_tuong: 'trash', kieu: 'nguy',
     on: async () => {
+      const dang_nop = !!caiDatNop();
       const dong_y = await xacNhan({
         tieu_de: 'Xoá toàn bộ bài làm?',
-        loi: 'Mọi chữ, tranh, ảnh chụp và biệt danh trên máy này sẽ mất hẳn, không lấy lại được.',
+        loi: `Mọi chữ, tranh, ảnh chụp và biệt danh trên máy này sẽ mất hẳn, không lấy lại được.${dang_nop ? ' Kết quả máy này đã nộp cho thầy cũng được rút khỏi bảng của lớp.' : ''}`,
         dong_y: 'Xoá hết', thoi: 'Không xoá', nguy_hiem: true,
       });
       if (!dong_y) return;
+      if (dang_nop) await tatNop();
       await xoaHet();
       thongBao('Đã xoá toàn bộ bài làm trên máy.');
       location.hash = '#/chao';
@@ -74,6 +192,8 @@ export function manBoMe() {
       h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')),
       h('div', { class: 'dau-chu' }, h('h1', { class: 'tieu-de', tabindex: '-1', text: 'Dành cho bố mẹ, thầy' }))),
 
+    the_nop.el,
+
     h('section', { class: 'the bm-the bm-pdf' },
       h('h2', {}, icon('download'), ' Xuất PDF tổng kết'),
       h('p', { text: 'Gom kết quả trò chơi và bài làm trên máy này thành một tệp PDF khổ A4: trang đầu tóm tắt từng hoạt động, các trang sau ghi từng câu, từng thẻ và ảnh bài làm. Gửi tệp cho thầy qua Zalo hoặc in ra.' }),
@@ -106,7 +226,7 @@ export function manBoMe() {
 
     h('section', { class: 'the bm-the' },
       h('h2', {}, icon('lock'), ' Bài làm lưu ở đâu?'),
-      h('p', { text: 'Bài làm chỉ lưu trong máy này (IndexedDB của trình duyệt). App không có tài khoản, không gửi bài đi đâu, không hỏi họ tên thật. Đổi máy hay xoá dữ liệu trình duyệt thì bài làm mất; muốn giữ, bấm "Xuất PDF tổng kết" ở trên hoặc "Lưu ảnh bài làm về máy" ở mỗi hoạt động.' }),
+      rieng_tu,
       thong_tin,
       h('div', { class: 'hang-nut' }, nut('Xin giữ dữ liệu lâu dài', {
         bieu_tuong: 'check', kieu: 'phu',
@@ -118,6 +238,6 @@ export function manBoMe() {
       h('p', { text: 'Dùng khi cho bạn khác mượn máy. Nên xuất PDF tổng kết trước khi xoá.' }),
       h('div', { class: 'hang-nut' }, nut_xoa)),
 
-    h('footer', { class: 'bm-cuoi' }, hinhNhanVat('mai_mim_cuoi', 'bm-mai'), h('p', { class: 'nhac', text: `Sổ tay đạo diễn · ${PHIEN_BAN_APP}` })));
-  return { el };
+    h('footer', { class: 'bm-cuoi' }, hinhNhanVat('mai_mim_cuoi', 'bm-mai'), h('p', { class: 'nhac', text: `Sổ tay đạo diễn · Bản thử ${PHIEN_BAN} (${NGAY_PHIEN_BAN})` })));
+  return { el, don_dep: () => suKienNop.removeEventListener('doi', khiNopDoi) };
 }

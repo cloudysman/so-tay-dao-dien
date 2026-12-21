@@ -1,6 +1,6 @@
-// Service worker: lưu sẵn vỏ app để mở được khi mất mạng (cache-first).
+// Service worker: lưu sẵn vỏ app để mở được khi mất mạng (cache-first). Yêu cầu tới trang khác (máy chủ của lớp) không đi qua đây.
 // Sửa bất kỳ tệp nào trong danh sách thì tăng PHIEN_BAN để máy của trẻ tải bản mới.
-const PHIEN_BAN = 'v10';
+const PHIEN_BAN = 'v11';
 const KHO = `so-tay-dao-dien-${PHIEN_BAN}`;
 
 const VO_APP = [
@@ -21,6 +21,7 @@ const VO_APP = [
   './js/icons.js',
   './js/keo_tha.js',
   './js/ket_qua.js',
+  './js/nop_ket_qua.js',
   './js/music.js',
   './js/noi_dung_b1.js',
   './js/pdf.js',

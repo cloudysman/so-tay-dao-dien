@@ -4,6 +4,7 @@
 //   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động)
 //   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu); mở được cả khi chưa có biệt danh
 //   #/bo-me           mục dành cho bố mẹ, thầy
+// Bài làm lưu trên máy (db.js). Người lớn bật Nộp kết quả cho thầy thì gửi thêm bảng tóm tắt (nop_ket_qua.js).
 import { napTatCa, lay, ghiHet, suKien, xinLuuBen } from './db.js';
 import { h, icon, dongLopPhuKhiRoiMan } from './ui.js';
 import { manChao } from './screens/chao.js';
@@ -15,6 +16,7 @@ import { manTangNao } from './screens/b1/tang_nao.js';
 import { manAiLam } from './screens/b1/ai_lam.js';
 import { manSachLat } from './screens/b1/sach_lat.js';
 import { manTuiMu } from './screens/b1/tui_mu.js';
+import { khoiDongNop } from './nop_ket_qua.js';
 
 const MAN_B1 = new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam', manAiLam], ['sach-lat', manSachLat], ['tui-mu', manTuiMu]]);
 
@@ -107,6 +109,7 @@ async function khoiDong() {
   window.addEventListener('hashchange', veMan);
   veMan();
   if (lay('ho_so')) xinLuuBen();
+  khoiDongNop(); // chỉ gửi khi người lớn đã bật Nộp kết quả cho thầy
 
   suKien.addEventListener('tab-khac-doi', khiTabKhacDoi);
 

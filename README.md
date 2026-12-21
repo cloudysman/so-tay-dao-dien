@@ -15,6 +15,10 @@ Sổ tay của đạo diễn nhí, lớp phim hoạt hình P-AI. App chạy tron
 
 - Không cần tài khoản; em chỉ nhập biệt danh, không ghi họ tên thật.
 - Bài làm (chữ, tranh vẽ, ảnh chụp tranh) chỉ lưu trên máy của em, không gửi lên mạng.
+- Mục "Nộp kết quả cho thầy" mặc định tắt. Khi người lớn bật bằng mã lớp, máy gửi bảng tóm tắt kết quả (biệt danh,
+  hình đại diện, phiên bản app, số sao, số phần đã làm, số câu đúng ngay lần đầu, số lượt chơi của từng hoạt động)
+  lên máy chủ của lớp ở Singapore để thầy xem. Tắt mục này thì kết quả của máy được rút khỏi lớp; dữ liệu trên máy
+  chủ tự xoá sau 30 ngày không có bài mới.
 - Xoá biểu tượng app là xoá luôn sổ tay trên máy đó. Sau mỗi buổi, bấm "Lưu ảnh bài làm về máy" để giữ bản sao.
 
 Phông chữ Nunito theo giấy phép SIL Open Font License (fonts/OFL.txt).

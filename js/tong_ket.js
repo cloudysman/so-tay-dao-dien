@@ -7,7 +7,7 @@ import { BUOI, TANG } from './content.js';
 import { DO_VUI, TANG_NAO, AI_LAM, TUI_MU } from './noi_dung_b1.js';
 import { lay } from './db.js';
 import { tienDo, tongSao, khoaXong } from './tien_do.js';
-import { docDapAn } from './ket_qua.js';
+import { docDapAn, demDung } from './ket_qua.js';
 import { chiaDong, veAvatar, veAnhBaiLam } from './export.js';
 import { ngayHomNay, veBieuTuong } from './ui.js';
 import { taoPdf, docPdfSoTay } from './pdf.js';
@@ -266,8 +266,6 @@ function taoSo(chan_trang) {
 }
 
 // ----- Đọc kết quả -----
-
-const demDung = (luot) => luot.muc.filter((m) => (Array.isArray(m.sai) ? m.sai.length === 0 : m.dung === true)).length;
 
 // Câu ngắn cho một lượt: "Đúng ngay lần đầu 10/13 thẻ" (lượt chưa xong thì ghi số đã làm).
 function tomLuot(luot, tong, don_vi) {
