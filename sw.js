@@ -1,17 +1,19 @@
-// Service worker: lưu sẵn vỏ app để mở được khi mất mạng (cache-first). Yêu cầu tới trang khác (máy chủ của lớp) không đi qua đây.
+// Service worker: lưu sẵn vỏ app để mở được khi mất mạng (cache-first).
+// Chỉ trả lời cho các tệp trong VO_APP và cho lượt mở trang chính (gốc phạm vi: "/" trên Vercel); trang của thầy,
+// /api và trang ở nơi khác đi thẳng ra mạng. Trang chính lưu dưới tên './' (Vercel đổi /index.html thành / bằng chuyển hướng).
 // Sửa bất kỳ tệp nào trong danh sách thì tăng PHIEN_BAN để máy của trẻ tải bản mới.
-const PHIEN_BAN = 'v12';
+const PHIEN_BAN = 'v13';
 const KHO = `so-tay-dao-dien-${PHIEN_BAN}`;
 
 const VO_APP = [
   './',
-  './index.html',
   './manifest.webmanifest',
   './css/app.css',
   './css/b1.css',
   './js/am_thanh.js',
   './js/app.js',
   './js/buoi3.js',
+  './js/chi_tiet.js',
   './js/content.js',
   './js/db.js',
   './js/draw.js',
@@ -122,19 +124,20 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
+const GOC = new URL('./', self.registration.scope).pathname;
+const DUONG_VO = new Set(VO_APP.map((u) => new URL(u, self.registration.scope).pathname));
+
 self.addEventListener('fetch', (e) => {
   const yc = e.request;
-  if (yc.method !== 'GET' || new URL(yc.url).origin !== self.location.origin) return;
+  if (yc.method !== 'GET') return;
+  const url = new URL(yc.url);
+  if (url.origin !== self.location.origin) return;
+  const mo_trang = yc.mode === 'navigate' && url.pathname === GOC;
+  if (!mo_trang && !DUONG_VO.has(url.pathname)) return;
   e.respondWith((async () => {
     const kho = await caches.open(KHO);
-    const co_san = await kho.match(yc, { ignoreSearch: true });
+    const co_san = await kho.match(mo_trang ? './' : yc, { ignoreSearch: true, ignoreVary: true });
     if (co_san) return co_san;
-    try {
-      return await fetch(yc);
-    } catch (loi) {
-      // Mất mạng: mở trang chính từ bản đã lưu
-      if (yc.mode === 'navigate') return (await kho.match('./index.html')) || Response.error();
-      throw loi;
-    }
+    return fetch(yc);
   })());
 });

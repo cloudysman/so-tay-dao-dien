@@ -37,3 +37,13 @@ export function noiSo(ds) {
   if (ds.length <= 1) return ds.join('');
   return `${ds.slice(0, -1).join(', ')} và ${ds[ds.length - 1]}`;
 }
+
+// Câu giới thiệu 20 giây (buổi 3): ghép số cảnh, cảnh Cao trào, nhân vật chính và điều bạn ấy muốn (muon: chữ em gõ).
+export function cauGioiThieu(muon) {
+  const n = soCanh();
+  const ct = caoTrao();
+  const chinh = nvChinh();
+  const m = typeof muon === 'string' ? muon.trim().replace(/[.!?…\s]+$/, '') : '';
+  return `Phim của tớ có ${n || '___'} cảnh. Cao trào là cảnh số ${ct.length ? noiSo(ct) : '___'}. `
+    + `Nhân vật chính là ${chinh ? chinh.ten.trim() : '___'}, bạn ấy muốn ${m || '___'}.`;
+}

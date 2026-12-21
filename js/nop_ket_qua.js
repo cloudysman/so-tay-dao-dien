@@ -1,32 +1,48 @@
 // Nộp kết quả cho thầy: chỉ chạy khi người lớn bật ở mục bố mẹ, thầy (gõ mã lớp 6 số thầy đọc cho).
-// Gửi bảng tóm tắt lên máy chủ của lớp (MAY_CHU) để thầy chiếu Bảng vinh danh và xem Sổ lớp: biệt danh, hình đại diện,
-// phiên bản app, và với mỗi hoạt động em đã làm: buổi, mã, tên, sao, số phần đã làm, số câu (thẻ) đúng ngay lần đầu,
-// số lượt chơi. Không gửi chữ em viết, tranh vẽ, ảnh chụp hay họ tên thật.
-// Đây là tệp duy nhất của app được gọi mạng ra ngoài, và chỉ tới MAY_CHU (cong_cu/kiem_tra.py kiểm).
+// Gửi lên máy chủ của lớp (MAY_CHU) để thầy chiếu Bảng vinh danh và xem Sổ lớp:
+//   bảng tóm tắt: biệt danh, hình đại diện, phiên bản app, và với mỗi hoạt động em đã làm: buổi, mã, tên, sao,
+//   số phần đã làm, số câu (thẻ) đúng ngay lần đầu, số lượt chơi;
+//   chi tiết bài làm của từng buổi (chi_tiet.js): chữ em viết, đáp án em chọn ở trò chơi, các tranh, ảnh có trên máy.
+// Không gửi họ tên thật. Đây là tệp duy nhất của app được gọi mạng ra ngoài, và chỉ tới MAY_CHU (cong_cu/kiem_tra.py kiểm).
 //
-// Cách gửi: mỗi lần bài làm được lưu thì 3 giây sau tính lại bảng tóm tắt; bảng khác lần gửi trước thì gửi bảng mới
-// (bảng mới ghi đè bảng cũ trên máy chủ). Mở app thì gửi một lần. Mất mạng thì thử lại sau 15 giây, 30 giây... tối đa
-// 5 phút một lần; có mạng trở lại hoặc app hiện lại trên màn hình thì xem lại ngay (iPad tắt màn hình có thể làm lỡ
-// hẹn giờ và sự kiện có mạng). Thầy xoá kết quả của máy này (hoặc của cả lớp) thì máy thôi nộp, mục bố mẹ, thầy
-// báo cho người lớn; muốn nộp lại thì gõ lại mã lớp.
+// Cách gửi: mỗi lần bài làm được lưu thì chờ 3 giây yên rồi tính lại bảng tóm tắt và gói chi tiết của từng buổi; em gõ
+// liên tục thì cứ tối đa 20 giây gửi một lần; rời một hoạt động thì gửi sau 1 giây; app bị ẩn thì gửi ngay. Chỉ gửi phần
+// khác lần gửi được gần nhất (gói của buổi chưa đổi thì không gửi lại); một lượt gửi tối đa khoảng 72 KB, còn thì gửi
+// tiếp ngay sau. Phần mới ghi đè phần cũ trên máy chủ. Mở app thì gửi lại tất cả một lần. Mất mạng thì thử lại sau
+// 15 giây, 30 giây... tối đa 5 phút một lần; có mạng trở lại hoặc app hiện lại trên màn hình thì xem lại ngay (iPad tắt
+// màn hình có thể làm lỡ hẹn giờ và sự kiện có mạng). Thầy xoá kết quả của máy này (hoặc của cả lớp) thì máy thôi nộp,
+// mục bố mẹ, thầy báo cho người lớn; muốn nộp lại thì gõ lại mã lớp.
 import { BUOI, PHIEN_BAN } from './content.js';
 import { lay, datNgay, suKien } from './db.js';
 import { tienDo } from './tien_do.js';
 import { docDapAn, demDung } from './ket_qua.js';
+import { goiChiTiet, CAC_BUOI_MO } from './chi_tiet.js';
 
-// Chạy thử bằng serve.py (localhost:8765) thì gửi tới máy chủ thử may_chu_lop/thu/may_chu_thu.mjs (cổng 8788).
+// Địa chỉ của app và máy chủ của lớp (cùng một nơi trên Vercel).
+export const DIA_CHI_APP = 'https://so-tay-dao-dien.vercel.app';
+// App mở ở địa chỉ cũ (GitHub Pages) thì gửi sang DIA_CHI_APP; chạy thử bằng serve.py (cổng 8765) thì gửi tới máy chủ
+// thử may_chu_lop/thu/may_chu_thu.mjs (cổng 8788); còn lại (Vercel, máy chủ thử phục vụ cả app) gửi về chính nơi mở app.
+export const DIA_CHI_CU = location.hostname.endsWith('.github.io');
 const DANG_THU = ['localhost', '127.0.0.1'].includes(location.hostname) && location.port === '8765';
-export const MAY_CHU = DANG_THU ? 'http://localhost:8788' : 'https://so-tay-dao-dien.vercel.app';
+export const MAY_CHU = DANG_THU ? 'http://localhost:8788' : DIA_CHI_CU ? DIA_CHI_APP : '';
 const KHOA = 'nop.cai_dat'; // { ma, ten_lop, thiet_bi, the, luc_bat }; thầy đã xoá: { ma, ten_lop, thiet_bi, da_xoa }
 const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam']);
 const CHO_SAU_KHI_LUU = 3000;
+const CHO_TOI_DA = 20000;
+const CHO_KHI_ROI = 1000;
 const CHO_LAU_NHAT = 5 * 60 * 1000;
+const TOI_DA_LUOT = 72 * 1024; // byte của thân một lượt gửi (máy chủ nhận tối đa 96 KB)
+const TOI_DA_GOI = 24 * 1024; // byte của một gói chi tiết (máy chủ nhận tối đa 24 KB)
+const TOI_DA_KEEPALIVE = 55000; // byte; gửi lúc app bị ẩn (keepalive) trình duyệt chỉ cho tối đa 64 KiB
 
 // Trạng thái gửi trong lần mở app này, để mục bố mẹ, thầy hiện cho người lớn xem.
 //   dang_gui; luc: lần gửi được gần nhất; loi: lời báo lần gửi hỏng gần nhất (null nếu lần cuối gửi được).
 const trang_thai = { dang_gui: false, luc: null, loi: null };
 export const suKienNop = new EventTarget();
 let da_gui = ''; // bảng tóm tắt đã gửi được gần nhất (dạng JSON), để không gửi lại bảng y hệt
+const da_gui_ct = new Map(); // số buổi -> gói chi tiết (JSON) đã gửi gần nhất (máy chủ nhận, hoặc từ chối vì sai dạng)
+const gui_lai_het = new Set(); // các buổi phải gửi lại dù gói không đổi (mở app, Gửi lại ngay, vừa bật)
+let cho_tu = 0; // lúc bài được lưu mà chưa gửi (0: không có bài chờ gửi)
 let hen = null;
 let cho_thu_lai = 15000;
 let can_gui_lai = false;
@@ -66,16 +82,22 @@ class LoiNop extends Error {
   }
 }
 
+const ma_hoa = new TextEncoder();
+const soByte = (chu) => ma_hoa.encode(chu).length;
+
 // Gọi một API của máy chủ lớp. Thân gửi dạng text/plain để trình duyệt không phải hỏi trước (preflight);
-// không gửi cookie, không gửi địa chỉ trang. Quá 10 giây chưa trả lời thì coi như mất mạng.
-async function goi(duong, than) {
+// không gửi cookie, không gửi địa chỉ trang. Quá 20 giây chưa trả lời thì coi như mất mạng.
+// roi_app: app đang bị ẩn, gửi kèm keepalive để trình duyệt gửi nốt (chỉ khi thân đủ nhỏ).
+async function goi(duong, than, { roi_app = false } = {}) {
   const dung = new AbortController();
-  const hen_gio = setTimeout(() => dung.abort(), 10000);
+  const hen_gio = setTimeout(() => dung.abort(), 20000);
+  const chu = JSON.stringify(than);
   let tl;
   try {
     tl = await fetch(`${MAY_CHU}${duong}`, {
       method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(than), signal: dung.signal,
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: chu, signal: dung.signal,
+      keepalive: roi_app && soByte(chu) < TOI_DA_KEEPALIVE,
     });
   } catch {
     throw new LoiNop('mang');
@@ -120,24 +142,74 @@ function henGui(ms) {
   hen = setTimeout(() => guiNeuDoi(), ms);
 }
 
-// Gửi nếu bảng tóm tắt khác lần gửi được gần nhất (ep: gửi cả khi y hệt). Trả về true nếu bảng trên máy chủ đã mới nhất.
-export async function guiNeuDoi({ ep = false } = {}) {
+// Bài vừa được lưu: chờ CHO_SAU_KHI_LUU yên rồi gửi, nhưng không để bài chờ quá CHO_TOI_DA (em gõ liên tục).
+function henSauKhiLuu() {
+  if (!caiDatNop()) return;
+  const bay_gio = Date.now();
+  if (!cho_tu) cho_tu = bay_gio;
+  henGui(Math.max(0, Math.min(CHO_SAU_KHI_LUU, cho_tu + CHO_TOI_DA - bay_gio)));
+}
+
+// Gói chi tiết cần gửi: gói đã đổi so với lần gửi gần nhất, gói phải gửi lại; gói rỗng của buổi chưa từng gửi thì bỏ.
+function goiCanGui() {
+  const ra = [];
+  for (const so of CAC_BUOI_MO) {
+    const goi = goiChiTiet(so);
+    const chu = JSON.stringify(goi);
+    const cu = da_gui_ct.get(so);
+    if (!gui_lai_het.has(so) && (cu !== undefined ? cu === chu : !goi.hd.length)) continue;
+    if (soByte(chu) > TOI_DA_GOI) {
+      // Máy chủ không nhận gói quá lớn: bỏ qua tới khi bài đổi (thầy xem bài này trong PDF tổng kết).
+      console.warn(`Gói chi tiết buổi ${so} quá lớn, không gửi`);
+      da_gui_ct.set(so, chu);
+      gui_lai_het.delete(so);
+      continue;
+    }
+    ra.push({ so, goi, chu });
+  }
+  return ra;
+}
+
+// Gửi bảng tóm tắt và các gói chi tiết đã đổi (ep: gửi lại tất cả). Trả về true nếu máy chủ đã nhận lượt gửi này
+// (hoặc không có gì mới để gửi). roi_app: app đang bị ẩn.
+export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
   clearTimeout(hen);
   const c = caiDatNop();
   if (!c) return false;
+  if (ep) for (const so of CAC_BUOI_MO) gui_lai_het.add(so);
   if (trang_thai.dang_gui) {
     can_gui_lai = true;
     return false;
   }
   const tt = tomTatGui();
   if (!tt.biet_danh) return false; // chưa có hồ sơ: chưa có gì để thầy xem
+  cho_tu = 0;
   const chu = JSON.stringify(tt);
-  if (!ep && chu === da_gui) return true;
+  const cac_goi = goiCanGui();
+  if (!ep && chu === da_gui && !cac_goi.length) return true;
+  // Chia lượt: lượt này lấy các gói vừa TOI_DA_LUOT (luôn có ít nhất một gói nếu còn gói chờ), còn lại gửi ở lượt sau.
+  const luot = [];
+  let co = soByte(chu) + 400;
+  for (const g of cac_goi) {
+    const n = soByte(g.chu);
+    if (luot.length && co + n > TOI_DA_LUOT) break;
+    luot.push(g);
+    co += n;
+  }
   trang_thai.dang_gui = true;
   bao();
   try {
-    await goi('/api/nop', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, tom_tat: tt });
+    const than = { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, tom_tat: tt };
+    if (luot.length) than.chi_tiet = luot.map((g) => g.goi);
+    const kq = await goi('/api/nop', than, { roi_app });
     da_gui = chu;
+    // Gói máy chủ từ chối (ct_loi: sai dạng, quá lớn) cũng ghi là đã gửi: gửi lại y hệt cũng không được, bài đổi thì gửi lại.
+    for (const g of luot) {
+      da_gui_ct.set(g.so, g.chu);
+      gui_lai_het.delete(g.so);
+    }
+    if (Array.isArray(kq?.ct_loi) && kq.ct_loi.length) console.warn('Máy chủ không nhận gói chi tiết của buổi', kq.ct_loi.join(', '));
+    if (luot.length < cac_goi.length) can_gui_lai = true;
     Object.assign(trang_thai, { luc: Date.now(), loi: null });
     cho_thu_lai = 15000;
     return true;
@@ -147,6 +219,7 @@ export async function guiNeuDoi({ ep = false } = {}) {
     if (ma === 'da_xoa') {
       // Thầy đã xoá: bỏ thẻ để máy thôi nộp, giữ mã máy để gõ lại mã lớp thì vẫn là bé này.
       da_gui = '';
+      da_gui_ct.clear();
       try {
         await datNgay(KHOA, { ma: c.ma, ten_lop: c.ten_lop, thiet_bi: c.thiet_bi, da_xoa: Date.now() });
       } catch {
@@ -154,6 +227,7 @@ export async function guiNeuDoi({ ep = false } = {}) {
       }
     } else if (ma !== 'the_sai' && ma !== 'sai_dang') {
       // Mất mạng, máy chủ bận: thử lại sau. Thẻ sai (mã lớp đã đổi), gửi sai dạng thì thử lại cũng không được.
+      if (!cho_tu) cho_tu = Date.now();
       henGui(cho_thu_lai);
       cho_thu_lai = Math.min(cho_thu_lai * 2, CHO_LAU_NHAT);
     }
@@ -187,6 +261,7 @@ export async function batNop(ma_lop) {
   }
   await datNgay(KHOA, { ma: kq.ma, ten_lop: kq.ten_lop, thiet_bi, the: kq.the, luc_bat: Date.now() });
   da_gui = '';
+  da_gui_ct.clear();
   Object.assign(trang_thai, { luc: null, loi: null });
   bao();
   return guiNeuDoi({ ep: true });
@@ -208,6 +283,9 @@ export async function tatNop() {
   }
   await datNgay(KHOA, undefined);
   da_gui = '';
+  da_gui_ct.clear();
+  gui_lai_het.clear();
+  cho_tu = 0;
   Object.assign(trang_thai, { luc: null, loi: null });
   bao();
   return da_rut;
@@ -215,22 +293,28 @@ export async function tatNop() {
 
 // Gọi một lần lúc mở app (sau khi nạp xong bài làm).
 export function khoiDongNop() {
-  suKien.addEventListener('da-luu', () => {
-    if (caiDatNop()) henGui(CHO_SAU_KHI_LUU);
-  });
-  suKien.addEventListener('tab-khac-doi', () => {
-    if (caiDatNop()) henGui(CHO_SAU_KHI_LUU);
-  });
+  suKien.addEventListener('da-luu', henSauKhiLuu);
+  suKien.addEventListener('tab-khac-doi', henSauKhiLuu);
   addEventListener('online', () => {
     if (caiDatNop()) henGui(1000);
   });
-  // Hiện lại (mở lại tab, bật lại màn hình, quay lại trang): gửi nếu bảng đã đổi hoặc lần trước gửi hỏng.
-  const khiHien = () => {
-    if (document.visibilityState === 'visible' && caiDatNop()) henGui(1000);
+  // Rời một hoạt động (đổi địa chỉ #): bài vừa làm gửi sớm.
+  addEventListener('hashchange', () => {
+    if (cho_tu && caiDatNop()) henGui(CHO_KHI_ROI);
+  });
+  // Hiện lại (mở lại tab, bật lại màn hình, quay lại trang): gửi nếu bài đã đổi hoặc lần trước gửi hỏng.
+  // Bị ẩn (về màn hình chính, tắt màn hình, đóng tab): bài còn chờ thì gửi ngay.
+  const khiDoiHien = () => {
+    if (!caiDatNop()) return;
+    if (document.visibilityState === 'visible') henGui(1000);
+    else if (cho_tu) guiNeuDoi({ roi_app: true });
   };
-  document.addEventListener('visibilitychange', khiHien);
+  document.addEventListener('visibilitychange', khiDoiHien);
   addEventListener('pageshow', (e) => {
-    if (e.persisted) khiHien();
+    if (e.persisted) khiDoiHien();
+  });
+  addEventListener('pagehide', () => {
+    if (cho_tu && caiDatNop()) guiNeuDoi({ roi_app: true });
   });
   if (caiDatNop()) setTimeout(() => guiNeuDoi({ ep: true }), 2000);
 }

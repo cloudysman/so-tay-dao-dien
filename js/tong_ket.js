@@ -4,10 +4,10 @@
 // chữ, tranh. Chữ vẽ lên canvas nên tiếng Việt hiện đúng ở mọi máy; mỗi trang là một ảnh JPEG (xem pdf.js).
 // Không dùng chữ "sai": thẻ em phải đặt lại ghi là "cần thử thêm".
 import { BUOI, TANG } from './content.js';
-import { DO_VUI, TANG_NAO, AI_LAM, TUI_MU } from './noi_dung_b1.js';
+import { DO_VUI, TANG_NAO, AI_LAM } from './noi_dung_b1.js';
 import { lay } from './db.js';
 import { tienDo, tongSao, khoaXong } from './tien_do.js';
-import { docDapAn, demDung } from './ket_qua.js';
+import { docDapAn, demDung, docTuiMu } from './ket_qua.js';
 import { chiaDong, veAvatar, veAnhBaiLam } from './export.js';
 import { ngayHomNay, veBieuTuong } from './ui.js';
 import { taoPdf, docPdfSoTay } from './pdf.js';
@@ -277,15 +277,10 @@ function tomLuot(luot, tong, don_vi) {
 
 const TONG_TRO = { 'do-vui': [DO_VUI.cau.length, 'câu'], 'tang-nao': [TANG_NAO.the.length, 'thẻ'], 'ai-lam': [AI_LAM.the.length, 'thẻ'] };
 
+// Câu của lớp ở Túi mù (đủ ba món) và kết quả soi lỗi; chưa đủ ba món thì null.
 function cauTuiMu() {
-  const tt = lay('b1.tui-mu.trang_thai');
-  const loai = ['nhan_vat', 'lam_gi', 'o_dau'];
-  if (!tt?.chon || !loai.every((l) => Number.isInteger(tt.chon[l]) && TUI_MU[l][tt.chon[l]])) return null;
-  const [nv, lam, noi] = loai.map((l) => TUI_MU[l][tt.chon[l]].ten);
-  const cau = TUI_MU.cau_lop(nv, lam, noi).join('');
-  const ten = { nhan_vat: nv, lam_gi: lam, o_dau: noi };
-  const soi = Array.isArray(tt.soi) ? TUI_MU.soi_loi.map((f, j) => ({ hoi: f(ten), kq: tt.soi[j] })) : [];
-  return { cau, soi };
+  const tm = docTuiMu();
+  return tm?.cau ? { cau: tm.cau, soi: tm.soi } : null;
 }
 
 function ketQuaTroChoi(hd) {

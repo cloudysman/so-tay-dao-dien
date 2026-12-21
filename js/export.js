@@ -4,7 +4,7 @@ import { TANG, PHAN, AVATAR, KHOA_PHIM } from './content.js';
 import { lay, layAnh, coAnh } from './db.js';
 import { ngayHomNay, veBieuTuong } from './ui.js';
 import { khoaKhoi } from './tien_do.js';
-import { soCanh, caoTrao, nvCoTen, nvChinh, canhCua, noiSo } from './buoi3.js';
+import { soCanh, caoTrao, nvCoTen, nvChinh, canhCua, noiSo, cauGioiThieu } from './buoi3.js';
 
 const W = 1200;
 const LE = 48; // lề ngoài
@@ -331,15 +331,6 @@ export async function veAnhBaiLam(buoi, hd) {
     return yy - y + DEM;
   };
 
-  const cauGioiThieu = () => {
-    const n = soCanh();
-    const ct = caoTrao();
-    const chinh = nvChinh();
-    const muon = traLoi(lay(k_(hd.khoi.find((x) => x.loai === 'cau_mau'))))?.replace(/[.!?…\s]+$/, '');
-    return `Phim của tớ có ${n || '___'} cảnh. Cao trào là cảnh số ${ct.length ? noiSo(ct) : '___'}. `
-      + `Nhân vật chính là ${chinh ? chinh.ten.trim() : '___'}, bạn ấy muốn ${muon || '___'}.`;
-  };
-
   const dungTrang = (ctx, ve) => {
     let y = LE;
     // Đầu trang
@@ -418,7 +409,7 @@ export async function veAnhBaiLam(buoi, hd) {
         const dong_ho = hd.khoi.find((x) => x.loai === 'dong_ho');
         const da_noi = dong_ho && lay(k_(dong_ho)) === true;
         the((cx, v, y0) => theCauHoi(cx, v, y0, {
-          hoi: 'Câu giới thiệu của em', tra_loi: cauGioiThieu(), them: da_noi ? `Em đã tập nói đủ ${dong_ho.giay} giây.` : null,
+          hoi: 'Câu giới thiệu của em', tra_loi: cauGioiThieu(lay(khoa)), them: da_noi ? `Em đã tập nói đủ ${dong_ho.giay} giây.` : null,
         }));
       } else if (k.loai === 've_nv') {
         const ds = nvCoTen();

@@ -8,6 +8,9 @@ import { khoaKhoi, tienDo } from '../tien_do.js';
 import { xuatAnhBaiLam } from '../export.js';
 import { oAnh } from './o_anh.js';
 import { khoiBuoi3 } from './khoi_b3.js';
+import { caiDatNop } from '../nop_ket_qua.js';
+
+const KHOI_CO_ANH = ['khung', 'anh_phieu', 'anh_nv', 've_nv']; // khối có nút chụp tranh giấy
 
 export function manHoatDong(so, id) {
   const tim = timHoatDong(so, id);
@@ -216,6 +219,12 @@ export function manHoatDong(so, id) {
         hd.ghi ? h('p', { class: 'bt-phu', text: hd.ghi }) : null)),
     hd.khoi.some((k) => ['o', 'phan', 'cau_mau', 've_nv'].includes(k.loai))
       ? h('p', { class: 'nhac nhac-mic' }, icon('microphone', { co: 22 }), h('span', { text: 'Muốn nói thay vì gõ? Bấm nút micro trên bàn phím.' }))
+      : null,
+    // Máy đang nộp kết quả cho thầy: nhắc em bài làm ở đây thầy sẽ xem.
+    caiDatNop()
+      ? h('p', { class: 'nhac nhac-gui' }, icon('users', { co: 22 }), h('span', {
+        text: `Thầy sẽ xem bài em làm ở đây. Em không ghi họ tên thật, địa chỉ hay số điện thoại nhé.${hd.khoi.some((k) => KHOI_CO_ANH.includes(k.loai)) ? ' Khi chụp ảnh, em chỉ chụp tranh em vẽ thôi.' : ''}`,
+      }))
       : null,
     // Tiêu đề các khối là h3. Hoạt động không mở đầu bằng một mục (h2) thì có một h2 ẩn, để trình đọc màn hình
     // thấy dàn ý đúng bậc: tên hoạt động (h1), bài làm (h2), từng khối (h3).

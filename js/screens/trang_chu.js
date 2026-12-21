@@ -3,7 +3,7 @@ import { BUOI, duongDan } from '../content.js';
 import { lay } from '../db.js';
 import { h, icon, hinhNhanVat, giuDeMo } from '../ui.js';
 import { tienDo, tongSao } from '../tien_do.js';
-import { oAvatar, daiNhacLuuBai } from './chao.js';
+import { oAvatar, daiNhacLuuBai, daiDiaChiMoi } from './chao.js';
 
 function hangHoatDong(so, hd) {
   const td = tienDo(so, hd);
@@ -47,7 +47,7 @@ export function manTrangChu() {
         h('h1', { class: 'tieu-de', tabindex: '-1' }, 'Sổ tay của đạo diễn ', h('span', { class: 'biet-danh', text: ho_so.biet_danh })),
         h('p', { class: 'tong-sao' }, icon('star', { co: 24, to_mau: true }), h('span', { text: `Em có ${sao} ngôi sao` }))),
       hinhNhanVat('pai_vui_chao', 'chu-pai')),
-    daiNhacLuuBai(true),
+    daiDiaChiMoi() || daiNhacLuuBai(true),
     h('ol', { class: 'luoi-buoi' }, da_mo.map(theBuoi)),
     sap_mo.length ? h('ol', { class: 'luoi-buoi', start: String(sap_mo[0].so) }, sap_mo.map(theBuoi)) : null,
     h('footer', { class: 'chu-cuoi' }, nut_bo_me));

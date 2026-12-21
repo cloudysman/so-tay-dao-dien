@@ -1,9 +1,11 @@
 // Màn chào lần đầu (và màn đổi hình đại diện, biệt danh): Pai và Mai chào, em chọn hình và gõ biệt danh.
 import { AVATAR } from '../content.js';
 import { lay, datNgay, xinLuuBen } from '../db.js';
-import { h, icon, nut, hinhNhanVat } from '../ui.js';
+import { h, icon, nut, hinhNhanVat, thongBao } from '../ui.js';
+import { DIA_CHI_APP, DIA_CHI_CU } from '../nop_ket_qua.js';
 
 let da_an_nhac = false; // bấm "Để sau", "Đã hiểu" thì ẩn dải nhắc đến lần mở app sau
+let da_an_dia_chi = false;
 
 // Safari trên iPad, iPhone mà chưa mở từ màn hình chính.
 function moBangSafariIOS() {
@@ -25,6 +27,31 @@ export function daiNhacLuuBai(da_co_bai) {
       : h('p', {}, h('strong', { text: 'Thêm vào màn hình chính trước khi bắt đầu' }), ' để bài làm không bị mất. ',
         'Thầy hoặc bố mẹ bấm nút Chia sẻ ', icon('share_ios', { co: 20 }), ', chọn Thêm vào MH chính, rồi mở app bằng biểu tượng Pai.'),
     h('button', { type: 'button', class: 'nut nut-phu', on: { click: () => { da_an_nhac = true; el.remove(); } } }, da_co_bai ? 'Đã hiểu' : 'Để sau'));
+  return el;
+}
+
+// Dải báo địa chỉ mới, chỉ hiện khi app mở ở địa chỉ cũ (GitHub Pages). Ở địa chỉ cũ app vẫn nộp được kết quả cho thầy,
+// nhưng mỗi địa chỉ có chỗ lưu riêng: bài đã làm không tự chuyển sang địa chỉ mới.
+export function daiDiaChiMoi() {
+  if (!DIA_CHI_CU || da_an_dia_chi) return null;
+  const ten_mien = new URL(DIA_CHI_APP).host;
+  const chep = async () => {
+    try {
+      await navigator.clipboard.writeText(DIA_CHI_APP);
+      thongBao('Đã chép địa chỉ mới.');
+    } catch {
+      thongBao(`Chưa chép được. Thầy gõ địa chỉ: ${ten_mien}`, { ms: 5000 });
+    }
+  };
+  const el = h('aside', { class: 'dai-nhac dai-dia-chi', 'aria-label': 'Địa chỉ mới của sổ tay' },
+    icon('alert_triangle', { co: 30 }),
+    h('div', { class: 'dai-dia-chi-chu' },
+      h('p', {}, h('strong', { text: 'Sổ tay đã chuyển sang địa chỉ mới:' })),
+      h('p', { class: 'dia-chi-moi', text: ten_mien }),
+      h('p', { text: 'Thầy hoặc bố mẹ mở Safari, gõ địa chỉ này, bấm Chia sẻ rồi chọn Thêm vào MH chính. '
+        + 'Bài đã làm ở địa chỉ cũ không tự chuyển sang; muốn giữ thì xuất PDF tổng kết ở mục Dành cho bố mẹ, thầy.' })),
+    h('div', { class: 'hang-nut' }, nut('Chép địa chỉ', { bieu_tuong: 'copy', kieu: 'phu', on: chep }),
+      h('button', { type: 'button', class: 'nut nut-phu', on: { click: () => { da_an_dia_chi = true; el.remove(); } } }, 'Để sau')));
   return el;
 }
 
@@ -69,7 +96,8 @@ export function manChao({ sua }) {
   }
 
   const el = h('main', { class: 'man man-chao' },
-    sua ? h('div', { class: 'dau' }, h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left'))) : daiNhacLuuBai(false),
+    sua ? h('div', { class: 'dau' }, h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')))
+      : daiDiaChiMoi() || daiNhacLuuBai(false),
     h('div', { class: 'chao-canh' },
       hinhNhanVat('pai_chao_lon', 'chao-pai'),
       h('p', { class: 'bong-thoai', text: 'Chào đạo diễn nhí!' }),
