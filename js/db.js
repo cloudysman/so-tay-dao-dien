@@ -1,9 +1,12 @@
 // Lưu bài làm trên máy bằng IndexedDB. Không gửi gì ra ngoài.
 // Kho "kv": hồ sơ, chữ, số đếm, lựa chọn (giữ bản sao trong bộ nhớ để đọc nhanh).
 // Kho "anh": tranh vẽ và ảnh chụp, mỗi bản ghi { blob, loai: 've' | 'anh', goc?, cat?, t } (blob, goc cất dạng ArrayBuffer).
+// Mốc t của từng ảnh còn được giữ ở kv KHOA_PHIEN_ANH ({ [khoá ảnh]: t }), ghi cùng giao dịch với ảnh, để biết ảnh nào
+// vừa đổi mà không phải đọc cả ảnh (nop_ket_qua.js dùng để gửi lại ảnh thu nhỏ khi em sửa tranh).
 
 const TEN_DB = 'so_tay_dao_dien';
 const PHIEN_BAN_DB = 1;
+const KHOA_PHIEN_ANH = 'anh.t';
 const CHO_GHI_MS = 0; // ghi ở lượt kế tiếp, xem dat()
 
 const bo_nho = new Map();
@@ -40,12 +43,13 @@ function mo() {
   return dang_mo;
 }
 
+// kho: tên một kho (viec nhận kho đó) hoặc mảng tên kho (viec nhận cả giao dịch).
 async function giaoDich(kho, che_do, viec, thu_lai = true) {
   const db = await mo();
   try {
     return await new Promise((ok, loi) => {
       const tx = db.transaction(kho, che_do);
-      const ket_qua = viec(tx.objectStore(kho));
+      const ket_qua = viec(Array.isArray(kho) ? tx : tx.objectStore(kho));
       tx.oncomplete = () => ok(ket_qua?.result);
       tx.onerror = () => loi(tx.error);
       tx.onabort = () => loi(tx.error);
@@ -78,6 +82,7 @@ async function nhanTuTabKhac(tin) {
     if (dang_cho.has(tin.khoa)) return; // tab này đang có thay đổi mới hơn chờ ghi
     if (gia_tri === undefined) bo_nho.delete(tin.khoa);
     else bo_nho.set(tin.khoa, gia_tri);
+    if (tin.im) return; // trạng thái nội bộ (xem datIm): không phải bài làm, màn hình không cần vẽ lại
   } else if (tin?.loai === 'anh') {
     if (tin.co) khoa_anh.add(tin.khoa);
     else khoa_anh.delete(tin.khoa);
@@ -150,6 +155,21 @@ export function datNgay(khoa, gia_tri) {
   return ghi(khoa);
 }
 
+// Ghi ngay một trạng thái nội bộ của app (không phải bài làm của em, ví dụ các ảnh thu nhỏ đã gửi cho thầy): không hiện
+// "Đã lưu", không báo bài đã đổi; các tab khác chỉ nạp lại giá trị. Trả về true nếu ghi xong.
+export async function datIm(khoa, gia_tri) {
+  if (gia_tri === undefined) bo_nho.delete(khoa);
+  else bo_nho.set(khoa, gia_tri);
+  try {
+    await giaoDich('kv', 'readwrite', (s) => (gia_tri === undefined ? s.delete(khoa) : s.put(gia_tri, khoa)));
+  } catch (e) {
+    console.warn('Không ghi được', khoa, e);
+    return false;
+  }
+  baoTabKhac({ loai: 'kv', khoa, im: true });
+  return true;
+}
+
 // Ghi ngay mọi thứ đang chờ (khi rời trang hoặc chuyển app).
 export function ghiHet() {
   return Promise.all([...dang_cho.keys()].map((k) => {
@@ -160,6 +180,35 @@ export function ghiHet() {
 
 export function coAnh(khoa) {
   return khoa_anh.has(khoa);
+}
+
+// Mốc của bản ảnh đang có trên máy (lúc em lưu), 0 nếu chưa biết (ảnh lưu từ bản app cũ).
+export function phienAnh(khoa) {
+  return Number(bo_nho.get(KHOA_PHIEN_ANH)?.[khoa]) || 0;
+}
+
+// Ghi (gia_tri là bản ghi) hoặc xoá (gia_tri undefined) một ảnh, cùng mốc của nó trong KHOA_PHIEN_ANH, trong một giao dịch.
+// Mốc trong bộ nhớ đổi trước khi ghi để hai lần lưu ảnh liền nhau không làm mất mốc của nhau; ghi hỏng thì trả lại mốc cũ.
+async function ghiAnh(khoa, gia_tri) {
+  const moc_cu = bo_nho.get(KHOA_PHIEN_ANH)?.[khoa];
+  const doiMoc = (moc) => {
+    const p = { ...(bo_nho.get(KHOA_PHIEN_ANH) || {}) };
+    if (moc) p[khoa] = moc;
+    else delete p[khoa];
+    bo_nho.set(KHOA_PHIEN_ANH, p);
+  };
+  doiMoc(gia_tri?.t);
+  try {
+    await giaoDich(['anh', 'kv'], 'readwrite', (tx) => {
+      if (gia_tri === undefined) tx.objectStore('anh').delete(khoa);
+      else tx.objectStore('anh').put(gia_tri, khoa);
+      tx.objectStore('kv').put(bo_nho.get(KHOA_PHIEN_ANH), KHOA_PHIEN_ANH);
+    });
+  } catch (e) {
+    doiMoc(moc_cu);
+    throw e;
+  }
+  baoTabKhac({ loai: 'kv', khoa: KHOA_PHIEN_ANH, im: true });
 }
 
 // Safari ở chế độ riêng tư (và trang mở bằng trình duyệt riêng của vài app) không cho cất Blob vào IndexedDB
@@ -189,7 +238,7 @@ export async function layAnh(khoa) {
 export async function datAnh(khoa, ban_ghi) {
   try {
     const gia_tri = await catBlob({ ...ban_ghi, t: Date.now() }); // chuyển xong mới mở giao dịch: giao dịch không chờ việc khác
-    await giaoDich('anh', 'readwrite', (s) => s.put(gia_tri, khoa));
+    await ghiAnh(khoa, gia_tri);
   } catch (e) {
     console.warn('Không lưu được ảnh', khoa, e);
     suKien.dispatchEvent(new Event('loi-luu'));
@@ -203,7 +252,7 @@ export async function datAnh(khoa, ban_ghi) {
 
 export async function xoaAnh(khoa) {
   try {
-    await giaoDich('anh', 'readwrite', (s) => s.delete(khoa));
+    await ghiAnh(khoa, undefined);
   } catch (e) {
     console.warn('Không xoá được ảnh', khoa, e);
     suKien.dispatchEvent(new Event('loi-luu'));

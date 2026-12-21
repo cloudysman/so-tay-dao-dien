@@ -2,7 +2,8 @@
 // Gửi lên máy chủ của lớp (MAY_CHU) để thầy chiếu Bảng vinh danh và xem Sổ lớp:
 //   bảng tóm tắt: biệt danh, hình đại diện, phiên bản app, và với mỗi hoạt động em đã làm: buổi, mã, tên, sao,
 //   số phần đã làm, số câu (thẻ) đúng ngay lần đầu, số lượt chơi;
-//   chi tiết bài làm của từng buổi (chi_tiet.js): chữ em viết, đáp án em chọn ở trò chơi, các tranh, ảnh có trên máy.
+//   chi tiết bài làm của từng buổi (chi_tiet.js): chữ em viết, đáp án em chọn ở trò chơi, các tranh, ảnh có trên máy;
+//   ảnh thu nhỏ của từng tranh, ảnh (anh_nho.js: JPEG cạnh dài tối đa 720 px, không còn EXIF), gửi riêng từng ảnh.
 // Không gửi họ tên thật. Đây là tệp duy nhất của app được gọi mạng ra ngoài, và chỉ tới MAY_CHU (cong_cu/kiem_tra.py kiểm).
 //
 // Cách gửi: mỗi lần bài làm được lưu thì chờ 3 giây yên rồi tính lại bảng tóm tắt và gói chi tiết của từng buổi; em gõ
@@ -12,11 +13,16 @@
 // 15 giây, 30 giây... tối đa 5 phút một lần; có mạng trở lại hoặc app hiện lại trên màn hình thì xem lại ngay (iPad tắt
 // màn hình có thể làm lỡ hẹn giờ và sự kiện có mạng). Thầy xoá kết quả của máy này (hoặc của cả lớp) thì máy thôi nộp,
 // mục bố mẹ, thầy báo cho người lớn; muốn nộp lại thì gõ lại mã lớp.
+//
+// Ảnh thu nhỏ: sau mỗi lần nộp được, máy gửi lần lượt từng ảnh mới hoặc vừa sửa (so mốc của ảnh, db.js phienAnh) và
+// xoá trên máy chủ ảnh em đã xoá; chỉ khi app đang hiện trên màn hình. Ảnh gửi được thì gói chi tiết ghi lúc gửi (luc)
+// để Sổ lớp biết mà đọc ảnh; luc 0: ảnh chưa gửi; luc 1: thầy đã xoá bản ảnh này (máy không gửi lại bản đó).
 import { BUOI, PHIEN_BAN } from './content.js';
-import { lay, datNgay, suKien } from './db.js';
+import { lay, datNgay, datIm, suKien, layAnh, phienAnh } from './db.js';
 import { tienDo } from './tien_do.js';
 import { docDapAn, demDung } from './ket_qua.js';
 import { goiChiTiet, CAC_BUOI_MO } from './chi_tiet.js';
+import { anhNho } from './anh_nho.js';
 
 // Địa chỉ của app và máy chủ của lớp (cùng một nơi trên Vercel).
 export const DIA_CHI_APP = 'https://so-tay-dao-dien.vercel.app';
@@ -26,6 +32,7 @@ export const DIA_CHI_CU = location.hostname.endsWith('.github.io');
 const DANG_THU = ['localhost', '127.0.0.1'].includes(location.hostname) && location.port === '8765';
 export const MAY_CHU = DANG_THU ? 'http://localhost:8788' : DIA_CHI_CU ? DIA_CHI_APP : '';
 const KHOA = 'nop.cai_dat'; // { ma, ten_lop, thiet_bi, the, luc_bat }; thầy đã xoá: { ma, ten_lop, thiet_bi, da_xoa }
+const KHOA_ANH = 'nop.anh'; // ảnh thu nhỏ đã gửi: { [khoá ảnh]: { t, luc } } (t: mốc của bản đã gửi)
 const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam']);
 const CHO_SAU_KHI_LUU = 3000;
 const CHO_TOI_DA = 20000;
@@ -34,10 +41,12 @@ const CHO_LAU_NHAT = 5 * 60 * 1000;
 const TOI_DA_LUOT = 72 * 1024; // byte của thân một lượt gửi (máy chủ nhận tối đa 96 KB)
 const TOI_DA_GOI = 24 * 1024; // byte của một gói chi tiết (máy chủ nhận tối đa 24 KB)
 const TOI_DA_KEEPALIVE = 55000; // byte; gửi lúc app bị ẩn (keepalive) trình duyệt chỉ cho tối đa 64 KiB
+const NGHI_GIUA_ANH = 300; // ms nghỉ giữa hai ảnh, để máy không giật khi em đang vẽ
 
 // Trạng thái gửi trong lần mở app này, để mục bố mẹ, thầy hiện cho người lớn xem.
-//   dang_gui; luc: lần gửi được gần nhất; loi: lời báo lần gửi hỏng gần nhất (null nếu lần cuối gửi được).
-const trang_thai = { dang_gui: false, luc: null, loi: null };
+//   dang_gui; luc: lần gửi được gần nhất; loi: lời báo lần gửi hỏng gần nhất (null nếu lần cuối gửi được);
+//   anh_cho: số tranh, ảnh chờ gửi; anh_du: máy đã gửi đủ số ảnh tối đa, ảnh mới không gửi thêm.
+const trang_thai = { dang_gui: false, luc: null, loi: null, anh_cho: 0, anh_du: false };
 export const suKienNop = new EventTarget();
 let da_gui = ''; // bảng tóm tắt đã gửi được gần nhất (dạng JSON), để không gửi lại bảng y hệt
 const da_gui_ct = new Map(); // số buổi -> gói chi tiết (JSON) đã gửi gần nhất (máy chủ nhận, hoặc từ chối vì sai dạng)
@@ -46,6 +55,10 @@ let cho_tu = 0; // lúc bài được lưu mà chưa gửi (0: không có bài c
 let hen = null;
 let cho_thu_lai = 15000;
 let can_gui_lai = false;
+let dang_gui_anh = false;
+let hen_anh = null;
+let cho_thu_lai_anh = 15000;
+const bo_qua_anh = new Set(); // khoá ảnh không gửi được trong lần mở app này (ảnh hỏng, quá lớn, máy đã đủ ảnh)
 
 const LOI = {
   sai_ma_lop: 'Mã lớp chưa đúng. Hỏi lại thầy mã lớp 6 số nhé.',
@@ -55,6 +68,7 @@ const LOI = {
   da_xoa: 'Thầy đã xoá kết quả của máy này khỏi lớp nên máy thôi nộp.',
   gui_qua_nhanh: 'Máy gửi dồn dập quá, app sẽ tự gửi lại sau ít phút.',
   chua_cau_hinh: 'Máy chủ của lớp chưa sẵn sàng. Báo thầy nhé.',
+  chua_nop: 'Máy chưa nộp kết quả lần nào, app sẽ gửi tranh, ảnh sau.',
   nguon_la: 'Bản app này chưa nộp được kết quả. Mở app bằng Safari hoặc Chrome theo đường dẫn thầy gửi.',
   mang: 'Chưa kết nối được máy chủ (máy đang mất mạng?). App sẽ tự gửi lại khi có mạng.',
 };
@@ -150,11 +164,17 @@ function henSauKhiLuu() {
   henGui(Math.max(0, Math.min(CHO_SAU_KHI_LUU, cho_tu + CHO_TOI_DA - bay_gio)));
 }
 
+// Lúc ảnh thu nhỏ của khoá đó đã gửi lên (gói chi tiết ghi lại để Sổ lớp đọc ảnh); 0 nếu bản ảnh đang có chưa gửi.
+function lucAnh(khoa) {
+  const g = lay(KHOA_ANH)?.[khoa];
+  return g && g.t === phienAnh(khoa) ? Number(g.luc) || 0 : 0;
+}
+
 // Gói chi tiết cần gửi: gói đã đổi so với lần gửi gần nhất, gói phải gửi lại; gói rỗng của buổi chưa từng gửi thì bỏ.
 function goiCanGui() {
   const ra = [];
   for (const so of CAC_BUOI_MO) {
-    const goi = goiChiTiet(so);
+    const goi = goiChiTiet(so, { lucAnh });
     const chu = JSON.stringify(goi);
     const cu = da_gui_ct.get(so);
     if (!gui_lai_het.has(so) && (cu !== undefined ? cu === chu : !goi.hd.length)) continue;
@@ -186,7 +206,10 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
   cho_tu = 0;
   const chu = JSON.stringify(tt);
   const cac_goi = goiCanGui();
-  if (!ep && chu === da_gui && !cac_goi.length) return true;
+  if (!ep && chu === da_gui && !cac_goi.length) {
+    henGuiAnh(1000); // không có gì mới để nộp, nhưng có thể còn ảnh chờ gửi (app vừa hiện lại, vừa có mạng)
+    return true;
+  }
   // Chia lượt: lượt này lấy các gói vừa TOI_DA_LUOT (luôn có ít nhất một gói nếu còn gói chờ), còn lại gửi ở lượt sau.
   const luot = [];
   let co = soByte(chu) + 400;
@@ -212,14 +235,16 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
     if (luot.length < cac_goi.length) can_gui_lai = true;
     Object.assign(trang_thai, { luc: Date.now(), loi: null });
     cho_thu_lai = 15000;
+    henGuiAnh(1000);
     return true;
   } catch (e) {
     const ma = e instanceof LoiNop ? e.ma : 'loi_may_chu';
     trang_thai.loi = loiNop(ma);
     if (ma === 'da_xoa') {
-      // Thầy đã xoá: bỏ thẻ để máy thôi nộp, giữ mã máy để gõ lại mã lớp thì vẫn là bé này.
+      // Thầy đã xoá: bỏ thẻ để máy thôi nộp, giữ mã máy để gõ lại mã lớp thì vẫn là bé này. Ảnh trên máy chủ cũng đã xoá.
       da_gui = '';
       da_gui_ct.clear();
+      await quenAnhDaGui();
       try {
         await datNgay(KHOA, { ma: c.ma, ten_lop: c.ten_lop, thiet_bi: c.thiet_bi, da_xoa: Date.now() });
       } catch {
@@ -239,6 +264,99 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
       can_gui_lai = false;
       henGui(500);
     }
+  }
+}
+
+// ----- Ảnh thu nhỏ -----
+
+function henGuiAnh(ms) {
+  clearTimeout(hen_anh);
+  hen_anh = setTimeout(guiAnh, ms);
+}
+
+// Máy chủ không còn ảnh nào của máy này (rút, thầy xoá, bật lại): quên các ảnh đã gửi để lần sau gửi lại từ đầu.
+async function quenAnhDaGui() {
+  clearTimeout(hen_anh);
+  bo_qua_anh.clear();
+  Object.assign(trang_thai, { anh_cho: 0, anh_du: false });
+  await datIm(KHOA_ANH, undefined);
+}
+
+// Việc tiếp theo: xoá trên máy chủ ảnh em đã xoá trên máy (không còn trong bài làm), rồi gửi ảnh mới hoặc vừa sửa.
+function viecAnh() {
+  const co = new Set();
+  for (const so of CAC_BUOI_MO) {
+    for (const hd of goiChiTiet(so).hd) for (const m of hd.muc) for (const a of m.anh || []) co.add(a.khoa);
+  }
+  const da = lay(KHOA_ANH) || {};
+  const xoa = Object.keys(da).filter((k) => !co.has(k));
+  const gui = [...co].filter((k) => !bo_qua_anh.has(k) && da[k]?.t !== phienAnh(k));
+  return { khoa: xoa[0] || gui[0] || null, xoa: xoa.length > 0, so_cho: gui.length };
+}
+
+async function guiMotAnh(c, khoa) {
+  const t = phienAnh(khoa);
+  const ban_ghi = await layAnh(khoa);
+  const du_lieu = ban_ghi?.blob ? await anhNho(ban_ghi.blob) : null;
+  if (!du_lieu) throw new LoiNop('sai_dang'); // ảnh hỏng hoặc quá lớn: bỏ qua trong lần mở app này
+  if (phienAnh(khoa) !== t) return; // em vừa sửa tranh trong lúc thu nhỏ: vòng sau gửi bản mới
+  const kq = await goi('/api/anh', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, khoa, t, anh: du_lieu });
+  await datIm(KHOA_ANH, { ...(lay(KHOA_ANH) || {}), [khoa]: { t, luc: kq?.bi_xoa ? 1 : Number(kq?.luc) || 1 } });
+  henSauKhiLuu(); // gửi lại gói chi tiết có lúc gửi ảnh mới
+}
+
+async function xoaAnhDaGui(c, khoa) {
+  if (Number(lay(KHOA_ANH)?.[khoa]?.luc) > 1) {
+    await goi('/api/anh', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, khoa, xoa: true });
+  }
+  const da = { ...(lay(KHOA_ANH) || {}) };
+  delete da[khoa];
+  await datIm(KHOA_ANH, da);
+}
+
+// Gửi lần lượt các ảnh còn chờ, mỗi lần một ảnh. Mất mạng, máy chủ bận thì thử lại sau 15 giây, 30 giây... tối đa
+// 5 phút; máy chưa nộp kết quả hoặc thầy đã xoá thì để lần nộp kết quả kế tiếp xử lý rồi gửi tiếp.
+async function guiAnh() {
+  clearTimeout(hen_anh);
+  if (dang_gui_anh) return;
+  dang_gui_anh = true;
+  let cho = 0;
+  try {
+    for (;;) {
+      const c = caiDatNop();
+      if (!c || document.visibilityState !== 'visible') break;
+      const viec = viecAnh();
+      if (viec.so_cho !== trang_thai.anh_cho) {
+        trang_thai.anh_cho = viec.so_cho;
+        bao();
+      }
+      if (!viec.khoa) break;
+      try {
+        await (viec.xoa ? xoaAnhDaGui(c, viec.khoa) : guiMotAnh(c, viec.khoa));
+        cho_thu_lai_anh = 15000;
+      } catch (e) {
+        const ma = e instanceof LoiNop ? e.ma : 'loi_may_chu';
+        if (['sai_dang', 'qua_lon', 'qua_nhieu_anh'].includes(ma)) {
+          bo_qua_anh.add(viec.khoa);
+          if (ma === 'qua_nhieu_anh' && !trang_thai.anh_du) {
+            trang_thai.anh_du = true;
+            bao();
+          }
+          continue;
+        }
+        if (['chua_nop', 'da_xoa', 'the_sai'].includes(ma)) {
+          henGui(1000);
+        } else {
+          cho = cho_thu_lai_anh;
+          cho_thu_lai_anh = Math.min(cho_thu_lai_anh * 2, CHO_LAU_NHAT);
+        }
+        break;
+      }
+      await new Promise((ok) => { setTimeout(ok, NGHI_GIUA_ANH); });
+    }
+  } finally {
+    dang_gui_anh = false;
+    if (cho) henGuiAnh(cho);
   }
 }
 
@@ -262,6 +380,7 @@ export async function batNop(ma_lop) {
   await datNgay(KHOA, { ma: kq.ma, ten_lop: kq.ten_lop, thiet_bi, the: kq.the, luc_bat: Date.now() });
   da_gui = '';
   da_gui_ct.clear();
+  await quenAnhDaGui();
   Object.assign(trang_thai, { luc: null, loi: null });
   bao();
   return guiNeuDoi({ ep: true });
@@ -285,6 +404,7 @@ export async function tatNop() {
   da_gui = '';
   da_gui_ct.clear();
   gui_lai_het.clear();
+  await quenAnhDaGui();
   cho_tu = 0;
   Object.assign(trang_thai, { luc: null, loi: null });
   bao();

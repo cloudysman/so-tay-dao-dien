@@ -14,6 +14,9 @@ const ngayThang = (t) => `${hai(new Date(t).getDate())}/${hai(new Date(t).getMon
 
 const CHU_GUI = 'biệt danh, hình đại diện, số sao, số phần đã làm của từng hoạt động, số câu đúng ngay lần đầu, số lượt chơi';
 const CHU_BAI_LAM = 'chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi';
+const CHU_ANH = 'ảnh thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp)';
+const CHU_CAC_THU = `bảng tóm tắt (${CHU_GUI}); ${CHU_BAI_LAM}; ${CHU_ANH}`;
+const TOI_DA_ANH_MAY = 60; // bằng TOI_DA_ANH_MAY ở máy chủ (may_chu_lop/lib/bao_ve.js)
 const TEN_MIEN = new URL(DIA_CHI_APP).host;
 
 function loiRiengTu() {
@@ -22,8 +25,7 @@ function loiRiengTu() {
     return `Bài làm chỉ lưu trong máy này (IndexedDB của trình duyệt). App không có tài khoản, không hỏi họ tên thật, và đang không gửi gì đi vì mục Nộp kết quả cho thầy đang tắt. ${giu}`;
   }
   return 'Chữ, tranh, ảnh của em lưu trong máy này (IndexedDB của trình duyệt). Mục Nộp kết quả cho thầy đang bật: '
-    + `máy gửi bảng tóm tắt (${CHU_GUI}) và ${CHU_BAI_LAM} lên máy chủ của lớp (Vercel và Upstash, đặt ở Singapore); `
-    + 'tranh vẽ, ảnh chụp không gửi. '
+    + `máy gửi lên máy chủ của lớp (Vercel và Upstash, đặt ở Singapore) ${CHU_CAC_THU}. `
     + 'Thầy xoá dữ liệu này khi khoá học kết thúc; dữ liệu cũng tự xoá sau 30 ngày không có bài mới. '
     + `App không có tài khoản và không hỏi họ tên thật. ${giu}`;
 }
@@ -70,8 +72,8 @@ function theNop() {
     const bao_xoa = luc_xoa ? [h('p', { class: 'nhac bm-nop-loi', role: 'status' }, icon('alert_triangle', { co: 22 }),
       h('span', { text: `Thầy đã xoá kết quả của máy này khỏi lớp (ngày ${ngayThang(luc_xoa)}) nên máy đã thôi nộp. Muốn nộp lại, gõ mã lớp rồi bấm Bật nộp kết quả.` }))] : [];
     el.replaceChildren(tieuDe(), ...bao_xoa,
-      h('p', { text: `Khi bật, máy này tự gửi kết quả lên máy chủ của lớp để thầy xem ngay trên Sổ lớp và chiếu Bảng vinh danh: ${CHU_GUI}, cùng ${CHU_BAI_LAM}. `
-        + 'Tranh vẽ, ảnh chụp chỉ lưu trên máy này. App không hỏi họ tên thật: em dùng biệt danh và không ghi họ tên thật vào bài.' }),
+      h('p', { text: `Khi bật, máy này tự gửi lên máy chủ của lớp để thầy xem ngay trên Sổ lớp và chiếu Bảng vinh danh: ${CHU_CAC_THU}. `
+        + 'App không hỏi họ tên thật: em dùng biệt danh, không ghi họ tên thật vào bài, và khi chụp ảnh thì chỉ chụp tranh em vẽ.' }),
       h('label', { class: 'bm-nhan', for: 'ma-lop', text: 'Mã lớp (6 số, thầy đọc cho)' }),
       o, loi,
       h('div', { class: 'hang-nut' }, nut_bat));
@@ -83,6 +85,8 @@ function theNop() {
       : tt.loi ? tt.loi
         : tt.luc ? `Đã gửi lúc ${gioPhut(tt.luc)}. Bài mới tự gửi sau vài giây.`
           : 'Chưa gửi trong lần mở app này. App sẽ tự gửi sau vài giây.';
+    const dong_anh = tt.anh_du ? ` Máy đã gửi đủ ${TOI_DA_ANH_MAY} tranh, ảnh; tranh, ảnh mới chỉ lưu trên máy này.`
+      : tt.anh_cho ? ` Còn ${tt.anh_cho} tranh, ảnh chờ gửi.` : '';
     const nut_gui = nut('Gửi lại ngay', {
       bieu_tuong: 'repeat', kieu: 'phu',
       on: async () => {
@@ -95,7 +99,7 @@ function theNop() {
       on: async () => {
         const dong_y = await xacNhan({
           tieu_de: 'Tắt nộp kết quả?',
-          loi: 'Máy này ngừng gửi; kết quả và bài làm đã gửi được rút khỏi Sổ lớp và Bảng vinh danh. Bài làm trên máy vẫn giữ nguyên.',
+          loi: 'Máy này ngừng gửi; kết quả và bài làm đã gửi (cả tranh, ảnh) được rút khỏi Sổ lớp và Bảng vinh danh. Bài làm trên máy vẫn giữ nguyên.',
           dong_y: 'Tắt', thoi: 'Không tắt',
         });
         if (!dong_y) return;
@@ -104,8 +108,8 @@ function theNop() {
       },
     });
     el.replaceChildren(tieuDe(),
-      h('p', {}, 'Đang bật cho lớp ', h('strong', { text: c.ten_lop || c.ma }), '. Máy tự gửi kết quả và bài làm mỗi khi em làm thêm bài.'),
-      h('p', { class: `nhac${tt.loi ? ' bm-nop-loi' : ''}`, role: 'status' }, icon(tt.loi ? 'alert_triangle' : 'check', { co: 22 }), h('span', { text: dong })),
+      h('p', {}, 'Đang bật cho lớp ', h('strong', { text: c.ten_lop || c.ma }), '. Máy tự gửi kết quả và bài làm (chữ, đáp án, ảnh thu nhỏ của tranh, ảnh) mỗi khi em làm thêm bài.'),
+      h('p', { class: `nhac${tt.loi ? ' bm-nop-loi' : ''}`, role: 'status' }, icon(tt.loi ? 'alert_triangle' : 'check', { co: 22 }), h('span', { text: dong + dong_anh })),
       h('div', { class: 'hang-nut' }, nut_gui, nut_tat));
   };
 
