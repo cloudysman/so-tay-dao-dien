@@ -68,8 +68,24 @@ export function nut(chu, { bieu_tuong, kieu = 'phu', lop = '', on, nhan } = {}) 
     bieu_tuong ? icon(bieu_tuong) : null, chu ? h('span', { text: chu }) : null);
 }
 
+// Cỡ thật (rộng, cao) của ảnh nhân vật trong www/img. Có sẵn width, height thì trình duyệt giữ đúng chỗ cho ảnh
+// trước khi ảnh tải xong: chữ và nút bên dưới không bị đẩy xuống ngay lúc bé đang chạm (cong_cu/kiem_tra.py soát bảng này).
+const CO_HINH = {
+  mai_cuoi_tit: [350, 419], mai_giai_thich: [387, 411], mai_kinh_lup_lon: [463, 512], mai_mim_cuoi: [356, 411],
+  mai_soi_kinh_lup: [372, 408], pai_chao_lon: [458, 512], pai_co_y_tuong: [378, 482], pai_cuoi_lon: [351, 451],
+  pai_dang_nghi: [345, 447], pai_ngac_nhien: [338, 443], pai_vui_chao: [394, 442],
+};
+
+// Đặt (hoặc đổi) ảnh nhân vật cho một thẻ img: đường dẫn cùng cỡ thật của ảnh.
+export function datHinhNhanVat(img, ten) {
+  const [rong, cao] = CO_HINH[ten] || [0, 0];
+  if (rong) Object.assign(img, { width: rong, height: cao });
+  img.src = `img/${ten}.png`;
+  return img;
+}
+
 export function hinhNhanVat(ten, lop = '') {
-  return h('img', { src: `img/${ten}.png`, alt: '', class: lop, draggable: 'false', decoding: 'async' });
+  return datHinhNhanVat(h('img', { alt: '', class: lop, draggable: 'false', decoding: 'async' }), ten);
 }
 
 export function cho(ms) {
@@ -81,36 +97,67 @@ export function ngayHomNay(d = new Date()) {
   return `${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-// Chặn trang phía sau cuộn khi có lớp phủ.
+// Khi có lớp phủ: trang phía sau không cuộn, không nhận chạm và phím Tab (inert), chỉ lớp phủ dùng được.
 let so_lop_phu = 0;
 function khoaCuon(bat) {
   so_lop_phu += bat ? 1 : -1;
   document.documentElement.classList.toggle('dang-phu', so_lop_phu > 0);
+  document.getElementById('app')?.toggleAttribute('inert', so_lop_phu > 0);
 }
 
+// Các lớp phủ đang mở và việc làm khi em rời màn hình (nút quay lại của điện thoại, vuốt lùi của Safari).
+const lop_dang_mo = new Map();
+
+// Lớp phủ vừa mở hay vừa đóng: cú chạm đi liền sau (chạm đúp, chạm liên tục của em đang vội) không rơi vào lớp phủ
+// vừa hiện (đóng mất, bấm nhầm Tiếp) hay vào nút nằm bên dưới lớp phủ vừa đóng (mở lại bảng vẽ, hộp xem trước...).
+// Bấm bằng bàn phím (detail = 0) thì không chặn.
+const CHO_CHAM_LAI = 300;
+let chan_cham_den = -Infinity;
+const chanChamTrong = (ms) => { chan_cham_den = Math.max(chan_cham_den, performance.now() + ms); };
+document.addEventListener('click', (e) => {
+  if (e.detail > 0 && performance.now() < chan_cham_den) {
+    e.stopPropagation();
+    e.preventDefault();
+  }
+}, true);
+
 // Mở một lớp phủ toàn màn hình. Trả về { el, dong }.
-export function moLopPhu(lop, { nhan = '' } = {}) {
+// khi_roi_man: việc làm khi em rời màn hình lúc lớp phủ còn mở (mặc định: đóng lớp phủ).
+// cho_cham: bao lâu (ms) sau khi mở thì lớp phủ mới nhận chạm; lớp phủ hiện chậm sau cú chạm (túi lắc xong mới mở)
+// thì để lâu hơn, vì em vẫn đang chạm tiếp.
+export function moLopPhu(lop, { nhan = '', khi_roi_man = null, cho_cham = CHO_CHAM_LAI } = {}) {
   const tu_truoc = document.activeElement;
   const el = h('div', { class: `lop-phu ${lop}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': nhan });
+  document.querySelectorAll('.thong-bao').forEach((cu) => cu.remove()); // thông báo cũ không đè lên nút của lớp phủ
   document.body.append(el);
   khoaCuon(true);
+  chanChamTrong(cho_cham);
   let da_dong = false;
-  return {
+  const lp = {
     el,
     dong() {
       if (da_dong) return;
       da_dong = true;
+      chanChamTrong(CHO_CHAM_LAI);
+      lop_dang_mo.delete(lp);
       el.remove();
       khoaCuon(false);
       if (tu_truoc && document.contains(tu_truoc)) tu_truoc.focus({ preventScroll: true });
     },
   };
+  lop_dang_mo.set(lp, khi_roi_man || (() => lp.dong()));
+  return lp;
+}
+
+// Đổi màn hình: đóng mọi lớp phủ còn mở (hộp hỏi coi như em chọn "Thôi", bảng vẽ thì lưu rồi đóng).
+export function dongLopPhuKhiRoiMan() {
+  [...lop_dang_mo.values()].reverse().forEach((viec) => viec());
 }
 
 // Hộp xác nhận tự làm (không dùng window.confirm). Trả về Promise<boolean>.
 export function xacNhan({ tieu_de, loi = '', dong_y = 'Đồng ý', thoi = 'Thôi', nguy_hiem = false, hinh = 'mai_giai_thich' }) {
   return new Promise((ok) => {
-    const lp = moLopPhu('hop-xac-nhan', { nhan: tieu_de });
+    const lp = moLopPhu('hop-xac-nhan', { nhan: tieu_de, khi_roi_man: () => xong(false) });
     const xong = (kq) => {
       document.removeEventListener('keydown', phim);
       lp.dong();
@@ -155,20 +202,26 @@ export function tuCao(o) {
 }
 
 // Nút phải giữ một lúc mới chạy (mục dành cho bố mẹ, thầy).
+// Chỉ tính một ngón tay: đặt thêm ngón thứ hai (hay cả bàn tay) là huỷ. Nút đã rời trang thì không mở.
 export function giuDeMo(el, ms, khi_xong) {
   let hen = null;
   const huy = () => {
     clearTimeout(hen);
+    hen = null;
     el.classList.remove('dang-giu');
+  };
+  const batDau = () => {
+    el.classList.add('dang-giu');
+    hen = setTimeout(() => {
+      huy();
+      if (el.isConnected) khi_xong();
+    }, ms);
   };
   el.style.setProperty('--giu-ms', `${ms}ms`);
   el.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
-    el.classList.add('dang-giu');
-    hen = setTimeout(() => {
-      huy();
-      khi_xong();
-    }, ms);
+    if (hen) huy();
+    else batDau();
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, huy));
   el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -176,8 +229,8 @@ export function giuDeMo(el, ms, khi_xong) {
   el.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
       e.preventDefault();
-      el.classList.add('dang-giu');
-      hen = setTimeout(() => { huy(); khi_xong(); }, ms);
+      huy();
+      batDau();
     }
   });
   el.addEventListener('keyup', huy);
@@ -220,7 +273,7 @@ async function luuQuaAndroid(tep) {
 // App Android: lưu qua vỏ app. iPad: chia sẻ (chạy ngay trong lần bấm nút để Safari cho phép).
 // Máy tính và trình duyệt khác: tải xuống.
 export function hopLuuTep({ tieu_de, tep, xem_truoc }) {
-  const lp = moLopPhu('hop-xac-nhan', { nhan: tieu_de });
+  const lp = moLopPhu('hop-xac-nhan', { nhan: tieu_de, khi_roi_man: () => dong() });
   const url = URL.createObjectURL(tep);
   const dong = () => {
     URL.revokeObjectURL(url);

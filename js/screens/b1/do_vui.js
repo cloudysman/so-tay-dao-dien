@@ -8,12 +8,19 @@ import { keu, timGiongViet, docTo, dungDoc } from '../../am_thanh.js';
 import { xao, lapLanh } from '../../hieu_ung.js';
 import { khungB1, oLoiNhac, manKet, nutTiep, nutChoiLai } from './khung.js';
 
+// Bé hay chạm đúp: lần chạm thứ hai không được lọt sang nút vừa hiện ở cùng chỗ (Kiểm tra thành Câu tiếp,
+// Câu tiếp thành thẻ của câu sau), nên trong nửa giây sau khi màn đổi, app chưa nhận chạm (bàn phím vẫn nhận:
+// lần bấm từ bàn phím có e.detail bằng 0).
+const CHO_CHAM_MS = 500;
+
 export function manDoVui() {
   const k = khungB1('do-vui');
   const so_cau = DO_VUI.cau.length;
   let i = 0;
   let giong = null;
   let doc = () => '';
+  let doi_luc = 0;
+  const vuaDoi = (e) => e.detail > 0 && performance.now() - doi_luc < CHO_CHAM_MS;
 
   const nut_doc = nut('Nghe đọc', { bieu_tuong: 'speakerphone', kieu: 'phu', on: () => docTo(doc(), giong) });
   nut_doc.hidden = true;
@@ -41,7 +48,8 @@ export function manDoVui() {
     const cuoi = i === so_cau - 1;
     const nut_tiep = nut(cuoi ? 'Xong' : 'Câu tiếp', {
       bieu_tuong: 'chevron_right', kieu: 'chinh', lop: 'nut-to',
-      on: () => {
+      on: (e) => {
+        if (vuaDoi(e)) return;
         i += 1;
         if (i < so_cau) veCau();
         else ket();
@@ -52,6 +60,7 @@ export function manDoVui() {
     // Chấm: thẻ đúng có dấu tích, thẻ em chọn sai có dấu x, thẻ sai em không chọn mờ đi.
     const cham = () => {
       da_cham = true;
+      doi_luc = performance.now();
       const dung_het = ds.every((d, j) => !!d.dung === chon.has(j));
       ds.forEach((d, j) => {
         const b = o[j];
@@ -74,8 +83,8 @@ export function manDoVui() {
       nut_tiep.focus({ preventScroll: true });
     };
 
-    o.forEach((b, j) => b.addEventListener('click', () => {
-      if (da_cham) return;
+    o.forEach((b, j) => b.addEventListener('click', (e) => {
+      if (da_cham || vuaDoi(e)) return;
       keu('cham');
       if (!c.nhieu) {
         chon.add(j);
@@ -89,7 +98,8 @@ export function manDoVui() {
       nut_kiem.disabled = chon.size === 0;
     }));
 
-    const cac_cham = h('div', { class: 'dv-tien-do', 'aria-label': `Câu ${i + 1} trên ${so_cau}` },
+    // Các chấm tiến độ chỉ để nhìn: chip "Câu 1/4" bên cạnh đã ghi số câu cho trình đọc màn hình.
+    const cac_cham = h('div', { class: 'dv-tien-do', 'aria-hidden': 'true' },
       DO_VUI.cau.map((_, j) => h('span', { class: j < i ? 'xong' : j === i ? 'dang' : '' })));
     k.than.replaceChildren(h('section', { class: `dv-cau${c.nhieu ? ' nhieu' : ''}` },
       h('div', { class: 'dv-dau-cau' },
@@ -99,6 +109,8 @@ export function manDoVui() {
       h('div', { class: `dv-luoi dv-${ds.length}`, role: 'group', 'aria-label': c.hoi }, o),
       h('div', { class: 'dv-cuoi' }, nhac.el, h('div', { class: 'dv-nut' }, nut_kiem, nut_tiep))));
     o[0].focus({ preventScroll: true });
+    window.scrollTo(0, 0); // điện thoại: em đã cuộn xuống bấm Câu tiếp, câu hỏi mới phải hiện ở đầu màn
+    doi_luc = performance.now();
   };
 
   const ket = () => {

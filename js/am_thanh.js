@@ -15,7 +15,8 @@ function layCtx() {
     if (!AC) return null;
     ctx = new AC();
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  // 'suspended' (chưa chạm), 'interrupted' (Safari: iPad khoá màn hình, có cuộc gọi): thử mở lại
+  if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -34,6 +35,11 @@ export function chuanBiTieng() {
   if (ctx?.state === 'running') return;
   ['pointerup', 'keydown'].forEach((ev) => document.addEventListener(ev, moKhoa, true));
 }
+
+// Quay lại app sau khi iPad khoá màn hình hay chuyển app: tiếng có thể đã bị ngắt, lần chạm sau mở lại.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && ctx) chuanBiTieng();
+});
 
 function not(c, { f, f2, t = 0, dai = 0.16, kieu = 'triangle', to = 0.2 }) {
   const t0 = c.currentTime + t;

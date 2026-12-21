@@ -118,7 +118,8 @@ function xoay90(nguon) {
 // Trả về { blob, goc, cat } hoặc null nếu em bấm Huỷ.
 export function catAnh(nguon_vao, cat_cu = null, { ti_le = 4 / 3 } = {}) {
   let nguon = nguon_vao;
-  const lp = moLopPhu('cat-anh', { nhan: 'Chỉnh khung tranh' });
+  let huy = null; // gán ở cuối hàm
+  const lp = moLopPhu('cat-anh', { nhan: 'Chỉnh khung tranh', khi_roi_man: () => huy?.() });
   const canvas = h('canvas', { class: 'ca-canvas', 'aria-label': 'Kéo ảnh để chỉnh khung' });
   const ctx = canvas.getContext('2d');
   const vung = h('div', { class: 'ca-giua' }, canvas);
@@ -229,6 +230,7 @@ export function catAnh(nguon_vao, cat_cu = null, { ti_le = 4 / 3 } = {}) {
       lp.dong();
       xong(kq);
     };
+    huy = () => ket_thuc(null);
     const nut_xong = nut('Xong', {
       bieu_tuong: 'check', kieu: 'chinh',
       on: async () => {

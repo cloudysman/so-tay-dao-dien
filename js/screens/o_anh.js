@@ -22,8 +22,7 @@ export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay
     ctx.doi();
   };
   const luu = async (kq) => {
-    await datAnh(khoa, { blob: kq.blob, loai: 'anh', goc: kq.goc, cat: kq.cat });
-    capNhat();
+    if (await datAnh(khoa, { blob: kq.blob, loai: 'anh', goc: kq.goc, cat: kq.cat })) capNhat();
   };
   const chup = async () => {
     const tep = await chonAnh();
@@ -42,15 +41,21 @@ export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay
     const kq = await catAnh(nguon, null, { ti_le });
     if (kq) await luu(kq);
   };
+  let dang_chinh = false; // chạm đúp Chỉnh khung: chỉ mở một khung cắt
   nut_chinh?.addEventListener('click', async () => {
-    const bg = await layAnh(khoa);
-    if (!bg?.goc) return;
-    const kq = await catAnh(await canvasTuBlob(bg.goc), bg.cat, { ti_le });
-    if (kq) await luu(kq);
+    if (dang_chinh) return;
+    dang_chinh = true;
+    try {
+      const bg = await layAnh(khoa);
+      if (!bg?.goc) return;
+      const kq = await catAnh(await canvasTuBlob(bg.goc), bg.cat, { ti_le });
+      if (kq) await luu(kq);
+    } finally {
+      dang_chinh = false;
+    }
   });
   nut_xoa.addEventListener('click', async () => {
-    if (await xacNhan({ tieu_de: `Xoá ${ten}?`, dong_y: 'Xoá', thoi: 'Không xoá', nguy_hiem: true })) {
-      await xoaAnh(khoa);
+    if (await xacNhan({ tieu_de: `Xoá ${ten}?`, dong_y: 'Xoá', thoi: 'Không xoá', nguy_hiem: true }) && await xoaAnh(khoa)) {
       capNhat();
     }
   });

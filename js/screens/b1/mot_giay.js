@@ -41,7 +41,9 @@ export function motGiay({ so_hinh: N, nguon }) {
     await Promise.all(hinh.map((img) => img.decode?.().catch(() => {})));
     const t0 = performance.now();
     const buoc = (t) => {
-      const ms = t - t0;
+      // Mốc thời gian requestAnimationFrame đưa vào có thể sớm hơn t0 (đo bằng performance.now() ngay trước đó)
+      // một chút: không để ms âm, kẻo số tranh về 0, vòng phát dừng giữa chừng và nút Phát bị khoá
+      const ms = Math.max(0, t - t0);
       const n = Math.min(N, Math.floor(ms / (1000 / N)) + 1);
       if (n !== dang) ve(n);
       vach.style.width = `${Math.min(100, ms / 10)}%`;

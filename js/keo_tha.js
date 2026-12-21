@@ -5,10 +5,16 @@
 // taoKeoTha({ goc, cho_dat, khiDat, khiChon, khiChamTrong })
 //   cho_dat: [{ id, el }] các chỗ đặt; khiDat(the, id) trả về true nếu thẻ đặt đúng (người gọi cho thẻ bay vào
 //   bằng bayVao), false nếu sai (thẻ kéo thì trượt về chỗ cũ, thẻ chạm thì lắc nhẹ và vẫn đang chọn).
-import { chuyenDong, lac } from './hieu_ung.js';
+import { chuyenDong, itChuyenDong, lac } from './hieu_ung.js';
 
 const NGUONG = 8; // kéo xa hơn chừng này (px) mới tính là kéo, gần hơn là chạm
 const CHO_CLICK = 600; // ms: cú click đến trong khoảng này sau khi đã xử lý lúc nhấc tay thì bỏ qua
+const CHO_SAU_KHI_DAT = 1500; // ms: chạm thêm vào chỗ đặt ngay sau khi đặt đúng (chạm đúp, ấn thẻ vào) thì bỏ qua
+// Màn nhỏ (điện thoại xoay ngang, chữ phóng to) có chỗ đặt nằm ngoài màn hình: giữ thẻ đang kéo ở sát mép trên
+// (ngay dưới đầu trang) hay mép dưới màn hình thì trang tự cuộn, thẻ vẫn nằm dưới ngón tay.
+const MEP_CUON = 56; // px: vùng sát mép bắt đầu cuộn
+const TOC_CUON = 9; // px mỗi khung hình khi ngón tay sát hẳn mép (chừng 540 px mỗi giây), vào mép ít thì cuộn chậm hơn
+const CHO_CUON = 250; // ms: giữ ở mép chừng này mới cuộn, lướt qua mép hay thả nhanh ở mép thì không cuộn
 const vi_tri = new WeakMap(); // thẻ vừa thả đang lệch bao nhiêu so với chỗ cũ, để bayVao bay tiếp từ đó
 
 const dienTichChung = (a, b) =>
@@ -17,6 +23,7 @@ const dienTichChung = (a, b) =>
 export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTrong = () => {} }) {
   let chon = null; // thẻ đang chọn bằng cách chạm
   let keo = null; // { the, id, x0, y0, dx, dy, dang_keo, dich }
+  let luc_dat_dung = -Infinity; // lúc vừa đặt đúng một thẻ: lời khen, lý do của Pai không bị lời nhắc chạm thay mất
   // Chạm được xử lý ngay lúc nhấc tay (pointerup), vì có lúc trình duyệt không gửi click sau một cú chạm nhanh.
   // Cú click đi kèm cú chạm đó (hoặc đi sau một lần kéo) thì bỏ qua. Click từ bàn phím không có pointerup
   // đi trước nên vẫn được xử lý.
@@ -57,27 +64,69 @@ export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTro
       .then(() => the.getAnimations?.().forEach((a) => a.cancel()));
   };
 
+  // Thẻ đi theo ngón tay (cộng cả đoạn trang đã tự cuộn), đánh dấu chỗ đặt đang ở dưới ngón tay.
+  const datThe = () => {
+    keo.dx = keo.x - keo.x0 + window.scrollX - keo.sx0;
+    keo.dy = keo.y - keo.y0 + window.scrollY - keo.sy0;
+    keo.the.style.transform = `translate(${keo.dx}px, ${keo.dy}px) rotate(${Math.max(-6, Math.min(6, keo.dx / 40))}deg)`;
+    keo.dich = dichTai(keo.x, keo.y, keo.the.getBoundingClientRect());
+    danhDau(keo.dich);
+  };
+
+  let hen_cuon = 0;
+  const tuCuon = (bay_gio) => {
+    hen_cuon = 0;
+    if (!keo?.dang_keo || !goc.isConnected) return; // ngón kia đã bấm sang màn khác thì thôi cuộn
+    const dau = goc.closest('.man')?.querySelector('.dau');
+    const day_dau = Math.max(0, dau ? dau.getBoundingClientRect().bottom : 0); // phần nằm trên đây bị thanh tiêu đề che
+    const tren = day_dau + MEP_CUON;
+    const duoi = window.innerHeight - MEP_CUON;
+    let sau = keo.y < tren ? keo.y - tren : keo.y > duoi ? keo.y - duoi : 0; // ngón tay vào vùng mép bao nhiêu px
+    // Chỉ cuộn khi phía đó còn chỗ đặt bị khuất: chỗ đặt nào cũng đang thấy thì kéo chậm sát mép cũng không cuộn
+    const conKhuat = (huong) => cho_dat.some(({ el }) => {
+      const r = el.getBoundingClientRect();
+      return huong > 0 ? r.bottom > window.innerHeight + 1 : r.top < day_dau - 1;
+    });
+    if (sau && !conKhuat(sau)) sau = 0;
+    if (!sau) {
+      keo.vao_mep = null;
+      return;
+    }
+    keo.vao_mep ??= bay_gio;
+    if (bay_gio - keo.vao_mep >= CHO_CUON) {
+      const truoc = window.scrollY;
+      window.scrollBy(0, Math.sign(sau) * Math.max(2, Math.round(Math.min(1, Math.abs(sau) / MEP_CUON) * TOC_CUON)));
+      if (window.scrollY === truoc) {
+        keo.vao_mep = null; // đã tới đầu hoặc cuối trang
+        return;
+      }
+      datThe();
+    }
+    hen_cuon = requestAnimationFrame(tuCuon);
+  };
+
   const di = (e) => {
     if (!keo || e.pointerId !== keo.id) return;
-    keo.dx = e.clientX - keo.x0;
-    keo.dy = e.clientY - keo.y0;
+    keo.x = e.clientX;
+    keo.y = e.clientY;
     if (!keo.dang_keo) {
-      if (Math.hypot(keo.dx, keo.dy) < NGUONG) return;
+      if (Math.hypot(keo.x - keo.x0, keo.y - keo.y0) < NGUONG) return;
       keo.dang_keo = true;
       boChon();
       keo.the.classList.add('dang-keo');
       goc.classList.add('dang-keo-the');
     }
     e.preventDefault();
-    keo.the.style.transform = `translate(${keo.dx}px, ${keo.dy}px) rotate(${Math.max(-6, Math.min(6, keo.dx / 40))}deg)`;
-    keo.dich = dichTai(e.clientX, e.clientY, keo.the.getBoundingClientRect());
-    danhDau(keo.dich);
+    datThe();
+    if (!hen_cuon) hen_cuon = requestAnimationFrame(tuCuon);
   };
 
   const len = (e) => {
     if (!keo || e.pointerId !== keo.id) return;
-    const { the, dang_keo, dich, dx, dy } = keo;
+    const { the, dang_keo, dich, dx, dy, sy0 } = keo;
     keo = null;
+    cancelAnimationFrame(hen_cuon);
+    hen_cuon = 0;
     ['pointermove', 'pointerup', 'pointercancel'].forEach((ev) => window.removeEventListener(ev, ev === 'pointermove' ? di : len));
     danhDau(null);
     goc.classList.remove('dang-keo-the');
@@ -86,21 +135,34 @@ export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTro
       if (e.type === 'pointerup') chonThe(the); // chỉ là chạm
       return;
     }
-    if (e.type === 'pointercancel' || !dich) {
+    // Thẻ trượt về chỗ cũ; trang đã tự cuộn làm chỗ cũ khuất đi thì cuộn lại cho em thấy thẻ
+    const veCho = () => {
+      the.style.transform = '';
+      const r = the.getBoundingClientRect(); // chỗ cũ của thẻ
       traVe(the, dx, dy);
+      if (window.scrollY === sy0) return;
+      const tren = Math.max(0, goc.closest('.man')?.querySelector('.dau')?.getBoundingClientRect().bottom || 0);
+      const lech = r.top < tren ? r.top - tren - 16 : r.bottom > window.innerHeight ? r.bottom - window.innerHeight + 16 : 0;
+      if (lech) window.scrollBy({ top: lech, behavior: itChuyenDong() ? 'auto' : 'smooth' });
+    };
+    if (e.type === 'pointercancel' || !dich) {
+      veCho();
       return;
     }
     vi_tri.set(the, { dx, dy });
-    if (!khiDat(the, dich.id)) {
+    if (khiDat(the, dich.id)) {
+      luc_dat_dung = performance.now();
+    } else {
       vi_tri.delete(the);
-      traVe(the, dx, dy);
+      veCho();
     }
   };
 
   const xuong = (e) => {
     if (keo || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const the = e.currentTarget;
-    keo = { the, id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, dang_keo: false, dich: null };
+    keo = { the, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, sx0: window.scrollX, sy0: window.scrollY,
+      dx: 0, dy: 0, dang_keo: false, dich: null, vao_mep: null };
     try {
       the.setPointerCapture(e.pointerId);
     } catch {
@@ -127,12 +189,13 @@ export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTro
   const chamDich = (d) => {
     if (keo) return;
     if (!chon) {
-      khiChamTrong(d.id);
+      if (performance.now() - luc_dat_dung > CHO_SAU_KHI_DAT) khiChamTrong(d.id);
       return;
     }
     const the = chon;
     vi_tri.set(the, { dx: 0, dy: 0 });
     if (khiDat(the, d.id)) {
+      luc_dat_dung = performance.now();
       boChon();
     } else {
       vi_tri.delete(the);

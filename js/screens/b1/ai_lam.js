@@ -76,6 +76,10 @@ export function manAiLam() {
         keu('dung');
         nhac.hien('pai_cuoi_lon', `${CHUNG.dung} ${t.vi_sao}`, 'dung');
         bayVao(the, o[id]).then(() => {
+          if (!k.el.isConnected) { // em đã rời trò khi thẻ còn đang bay: thẻ cuối thì vẫn được sao
+            if (i + 1 >= tong) k.xong({ im_lang: true });
+            return;
+          }
           the.remove();
           o[id].querySelector('.al-dem').append(h('i', { style: { '--nen': TANG[t.tang].nen, '--chu': TANG[t.tang].chu } },
             icon(TANG[t.tang].icon, { co: 18 })));

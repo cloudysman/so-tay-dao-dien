@@ -47,9 +47,17 @@ export function manHoatDong(so, id) {
     return ban_ghi;
   };
 
+  // Mỗi lúc chỉ một bảng vẽ: chạm đúp vào Vẽ, vào ảnh nhỏ thì cú chạm sau bị bỏ qua (mở bảng phải chờ nạp tranh cũ).
+  let dang_ve = false;
   const ve = async (khoa, tieu_de) => {
-    const cu = await layAnh(khoa);
-    await moBangVe({ tieu_de, anh_cu: cu?.blob, khi_luu: (blob) => datAnh(khoa, { blob, loai: 've' }).then(doi) });
+    if (dang_ve) return;
+    dang_ve = true;
+    try {
+      const cu = await layAnh(khoa);
+      await moBangVe({ tieu_de, anh_cu: cu?.blob, khi_luu: (blob) => datAnh(khoa, { blob, loai: 've' }).then((da_luu) => { doi(); return da_luu; }) });
+    } finally {
+      dang_ve = false;
+    }
   };
 
   const chipTang = (t) => h('span', { class: 'chip', style: { '--nen': TANG[t].nen, '--chu': TANG[t].chu } },
@@ -189,7 +197,7 @@ export function manHoatDong(so, id) {
     b.disabled = true;
     try {
       const tep = await xuatAnhBaiLam(buoi, hd);
-      hopLuuTep({ tieu_de: 'Ảnh bài làm của em', tep, xem_truoc: 'anh' });
+      if (b.isConnected) hopLuuTep({ tieu_de: 'Ảnh bài làm của em', tep, xem_truoc: 'anh' }); // em đã rời màn thì thôi
     } catch (loi) {
       console.warn(loi);
       thongBao('Chưa tạo được ảnh, em thử lại nhé.');
@@ -209,6 +217,9 @@ export function manHoatDong(so, id) {
     hd.khoi.some((k) => ['o', 'phan', 'cau_mau', 've_nv'].includes(k.loai))
       ? h('p', { class: 'nhac nhac-mic' }, icon('microphone', { co: 22 }), h('span', { text: 'Muốn nói thay vì gõ? Bấm nút micro trên bàn phím.' }))
       : null,
+    // Tiêu đề các khối là h3. Hoạt động không mở đầu bằng một mục (h2) thì có một h2 ẩn, để trình đọc màn hình
+    // thấy dàn ý đúng bậc: tên hoạt động (h1), bài làm (h2), từng khối (h3).
+    hd.khoi[0]?.loai === 'muc' ? null : h('h2', { class: 'an', text: 'Bài làm của em' }),
     h('div', { class: 'luoi-khoi' }, hd.khoi.map((k) => DUNG[k.loai](k))),
     h('footer', { class: 'hd-cuoi' }, tien_do,
       nut('Lưu ảnh bài làm về máy', { bieu_tuong: 'download', kieu: 'phu', on: luuAnhBaiLam })));

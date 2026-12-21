@@ -3,6 +3,31 @@ import { AVATAR } from '../content.js';
 import { lay, datNgay, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat } from '../ui.js';
 
+let da_an_nhac = false; // bấm "Để sau", "Đã hiểu" thì ẩn dải nhắc đến lần mở app sau
+
+// Safari trên iPad, iPhone mà chưa mở từ màn hình chính.
+function moBangSafariIOS() {
+  const ua = navigator.userAgent;
+  const la_ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const da_them = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  return la_ios && !da_them;
+}
+
+// Dải nhắc cho thầy, bố mẹ. App ở màn hình chính có kho lưu riêng, tách khỏi Safari, nên:
+// chưa có bài thì nhắc thêm app trước khi bắt đầu; đã có bài trong Safari thì không giục thêm (app mới sẽ trống), chỉ nhắc mở đều.
+export function daiNhacLuuBai(da_co_bai) {
+  if (da_an_nhac || !moBangSafariIOS()) return null;
+  const el = h('aside', { class: 'dai-nhac', 'aria-label': 'Nhắc cách giữ bài làm' },
+    icon(da_co_bai ? 'alert_triangle' : 'square_plus', { co: 30 }),
+    da_co_bai
+      ? h('p', {}, h('strong', { text: 'Bài làm đang lưu trong Safari.' }),
+        ' Em mở sổ tay ít nhất mỗi tuần một lần để Safari không tự xoá bài nhé.')
+      : h('p', {}, h('strong', { text: 'Thêm vào màn hình chính trước khi bắt đầu' }), ' để bài làm không bị mất. ',
+        'Thầy hoặc bố mẹ bấm nút Chia sẻ ', icon('share_ios', { co: 20 }), ', chọn Thêm vào MH chính, rồi mở app bằng biểu tượng Pai.'),
+    h('button', { type: 'button', class: 'nut nut-phu', on: { click: () => { da_an_nhac = true; el.remove(); } } }, da_co_bai ? 'Đã hiểu' : 'Để sau'));
+  return el;
+}
+
 export function oAvatar(id, co = 56) {
   const a = AVATAR.find((x) => x.id === id) || AVATAR[0];
   return h('span', { class: 'avatar', style: { '--nen': a.nen, '--net': a.net, width: `${co}px`, height: `${co}px` } },
@@ -37,12 +62,14 @@ export function manChao({ sua }) {
     nut_bat_dau.disabled = true;
     await datNgay('ho_so', { avatar: chon, biet_danh });
     xinLuuBen();
-    if (location.hash === '#/') window.dispatchEvent(new HashChangeEvent('hashchange'));
+    // Em mở thẳng một hoạt động (quét mã QR bài về nhà) khi chưa có biệt danh: chọn xong thì vào luôn hoạt động đó.
+    const vao_luon = !sua && !/^#?\/?(chao)?$/.test(location.hash);
+    if (vao_luon || location.hash === '#/') window.dispatchEvent(new HashChangeEvent('hashchange'));
     else location.hash = '#/';
   }
 
   const el = h('main', { class: 'man man-chao' },
-    sua ? h('div', { class: 'dau' }, h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left'))) : null,
+    sua ? h('div', { class: 'dau' }, h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left'))) : daiNhacLuuBai(false),
     h('div', { class: 'chao-canh' },
       hinhNhanVat('pai_chao_lon', 'chao-pai'),
       h('p', { class: 'bong-thoai', text: 'Chào đạo diễn nhí!' }),

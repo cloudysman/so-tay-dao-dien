@@ -3,6 +3,7 @@
 // Bước 5: phim AI làm xong thì soi lỗi cùng Mai, thầy chạm Đúng hoặc Chưa đúng cho từng câu.
 // Bước 6 (mở được khi soi lỗi xong): 24 tranh của 1 giây phim thử, em tìm tranh AI vẽ chưa đúng; câu nối sang bài về nhà.
 // Lựa chọn lưu trên máy (khoá b1.tui-mu.trang_thai): tải lại trang hay quay lại từ Flow vẫn còn.
+// Nút "Làm lại từ đầu" luôn có ở cuối màn khi đã có lựa chọn (thầy chạy thử trước giờ học, lớp trước dùng máy này).
 import { TUI_MU } from '../../noi_dung_b1.js';
 import { lay, dat } from '../../db.js';
 import { h, icon, nut, hinhNhanVat, thongBao, xacNhan, moLopPhu, cho, tuCao } from '../../ui.js';
@@ -44,12 +45,15 @@ const hinhMon = (mon, lop) => (mon.anh ? hinhNhanVat(mon.anh, lop)
 // trong câu của lớp và câu lệnh cho Flow, tên giữ chữ thường.
 const nhanMon = (mon) => mon.ten.charAt(0).toUpperCase() + mon.ten.slice(1);
 
+const soiMoi = () => TUI_MU.soi_loi.map(() => null);
+const CHO_NHAP_MS = 300; // nhấp đúp nút Tiếp, Bốc túi khác: cú nhấp thứ hai không rơi vào thứ vừa hiện ở bước mới
+
 const trangThaiMoi = () => ({
   buoc: 0,
   xep: Object.fromEntries(LOAI.map((l) => [l, xao(TUI_MU[l].map((_, i) => i))])), // túi j đựng món xep[l][j]
   mo: Object.fromEntries(LOAI.map((l) => [l, []])), // các túi đã mở
   chon: Object.fromEntries(LOAI.map((l) => [l, null])), // món lớp đã chọn
-  soi: TUI_MU.soi_loi.map(() => null), // true: Đúng, false: Chưa đúng
+  soi: soiMoi(), // true: Đúng, false: Chưa đúng
 });
 
 const hopLe = (t) => !!t && Number.isInteger(t.buoc) && t.buoc >= 0 && t.buoc < TUI_MU.buoc.length
@@ -65,7 +69,9 @@ export function manTuiMu() {
 
   // Lớp phủ khoe món vừa bốc, phim 24 tranh đang phát: dừng khi rời bước hoặc rời màn.
   let lo = null;
+  let doi_luc = 0; // lúc màn vừa đổi (sang bước khác, đóng lớp phủ)
   const dongLo = () => {
+    if (lo) doi_luc = performance.now();
     lo?.dong();
     lo = null;
   };
@@ -78,6 +84,15 @@ export function manTuiMu() {
   while (!denDuoc(tt.buoc)) tt.buoc -= 1;
 
   const vung = h('div', { class: 'tm-vung' });
+  vung.addEventListener('click', (e) => {
+    if (e.detail > 0 && performance.now() - doi_luc < CHO_NHAP_MS) { // bàn phím (detail = 0) vẫn bấm được ngay
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+  const nut_lam_lai = nut('Làm lại từ đầu', { bieu_tuong: 'repeat', kieu: 'phu', on: () => lamLai() });
+  const chan = h('div', { class: 'tm-chan' }, nut_lam_lai);
+  const laMoi = () => tt.buoc === 0 && LOAI.every((l) => !tt.mo[l].length && tt.chon[l] === null) && tt.soi.every((v) => v === null);
   const nut_buoc = TUI_MU.buoc.map((ten, b) => h('button', { type: 'button', class: 'tm-buoc', on: { click: () => denBuoc(b) } },
     h('b', { text: String(b + 1) }), h('span', { text: ten })));
   // Bước đã xong (có dấu tích): đã bốc túi; câu của lớp khi đã sang bước sau; soi lỗi khi đã chấm đủ 4 câu.
@@ -86,12 +101,15 @@ export function manTuiMu() {
     if (b === 3) return tt.buoc > 3 || soiXong();
     return b === 4 && soiXong();
   };
-  const capNhatBuoc = () => nut_buoc.forEach((el, b) => {
-    el.disabled = !denDuoc(b);
-    if (b === tt.buoc) el.setAttribute('aria-current', 'step');
-    else el.removeAttribute('aria-current');
-    el.classList.toggle('xong', daXong(b));
-  });
+  const capNhatBuoc = () => {
+    nut_buoc.forEach((el, b) => {
+      el.disabled = !denDuoc(b);
+      if (b === tt.buoc) el.setAttribute('aria-current', 'step');
+      else el.removeAttribute('aria-current');
+      el.classList.toggle('xong', daXong(b));
+    });
+    chan.hidden = laMoi() || tt.buoc === TUI_MU.buoc.length - 1;
+  };
 
   function denBuoc(b) {
     if (!denDuoc(b)) return;
@@ -103,6 +121,7 @@ export function manTuiMu() {
   function ve() {
     dungPhim?.();
     dungPhim = null;
+    doi_luc = performance.now();
     vung.replaceChildren(tt.buoc < LOAI.length ? buocTui(tt.buoc) : [buocCau, buocSoi, buocMotGiay][tt.buoc - LOAI.length]());
     capNhatBuoc();
   }
@@ -128,9 +147,11 @@ export function manTuiMu() {
           type: 'button', class: `tm-tui${da_mo ? ' da-mo' : ''}${da_mo && tt.chon[l] === m ? ' dang-chon' : ''}`,
           style: { '--mau': MAU_TUI[j % MAU_TUI.length] }, 'aria-label': da_mo ? `Túi số ${j + 1}: ${nhanMon(mon)}` : `Túi số ${j + 1}`,
         },
+        // Số túi đứng trước tên món, cách một dấu cách, đúng thứ tự trong tên nút ("Túi số 1: Pai")
+        // để lệnh giọng nói gọi được bằng chữ đang hiện.
+        h('span', { class: 'tm-so', text: String(j + 1) }), ' ',
         da_mo ? h('span', { class: 'tm-tui-mo' }, hinhMon(mon, 'tm-tui-hinh'), h('span', { class: 'tm-tui-ten', text: nhanMon(mon) }))
-          : tuSvg(SVG_TUI, 'tm-tui-ve'),
-        h('span', { class: 'tm-so', text: String(j + 1) }));
+          : tuSvg(SVG_TUI, 'tm-tui-ve'));
         el.addEventListener('click', () => moTui(j, el));
         return el;
       }));
@@ -141,7 +162,7 @@ export function manTuiMu() {
       const hinh = h('div', { class: 'tm-lo-hinh' }, hinhMon(mon, 'tm-lo-anh'));
       const nut_sang = nutSangBuoc(b + 1, 'chinh');
       dongLo();
-      lo = moLopPhu('tm-lo', { nhan: nhanMon(mon) });
+      lo = moLopPhu('tm-lo', { nhan: nhanMon(mon), cho_cham: 600 });
       const lop = lo.el;
       lop.append(h('div', { class: 'tm-lo-the' },
         hinh,
@@ -162,9 +183,11 @@ export function manTuiMu() {
         keu('lac');
         el.classList.add('dang-lac');
         await cho(itChuyenDong() ? 0 : 650);
-        tt.mo[l].push(j);
         dang_mo = false;
+        if (!luoi.isConnected) return; // thầy đã sang bước khác (hoặc rời Túi mù) khi túi còn đang lắc
+        tt.mo[l].push(j);
       }
+      if (tt.chon[l] !== m) tt.soi = soiMoi(); // đổi món thì câu của lớp đổi, phải soi lỗi lại
       tt.chon[l] = m;
       luu();
       veTui();
@@ -178,6 +201,7 @@ export function manTuiMu() {
       tt.xep[l] = xao(tt.xep[l]);
       tt.mo[l] = [];
       tt.chon[l] = null;
+      tt.soi = soiMoi();
       luu();
       keu('lac');
       veTui();
@@ -295,7 +319,7 @@ export function manTuiMu() {
     ve();
   }
 
-  k.than.replaceChildren(h('ol', { class: 'tm-thanh', 'aria-label': 'Các bước' }, nut_buoc.map((b) => h('li', {}, b))), vung);
+  k.than.replaceChildren(h('ol', { class: 'tm-thanh', 'aria-label': 'Các bước' }, nut_buoc.map((b) => h('li', {}, b))), vung, chan);
   ve();
   return { el: k.el, don_dep: k.don_dep };
 }

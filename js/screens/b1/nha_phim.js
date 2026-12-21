@@ -1,5 +1,6 @@
 // Ngôi nhà phim 5 tầng, vẽ từ móng lên mái: Kịch bản (móng), Nhân vật, Cảnh, Âm thanh, Dựng phim (mái).
-// Mỗi tầng có màu, biểu tượng, tên và câu hỏi của tầng. nut: tầng là nút (chỗ đặt thẻ).
+// Mỗi tầng có màu, biểu tượng, tên và câu hỏi của tầng. nut: tầng là nút (chỗ đặt thẻ); tên nút lấy đúng chữ
+// đang hiện (tên tầng rồi câu hỏi), để trình đọc màn hình và lệnh giọng nói gọi đúng chữ em nhìn thấy.
 import { TANG } from '../../content.js';
 import { HOI_TANG } from '../../noi_dung_b1.js';
 import { h, icon } from '../../ui.js';
@@ -14,7 +15,6 @@ export function nhaPhim({ nut = false } = {}) {
       type: nut ? 'button' : undefined,
       class: `nha-tang nha-${id}`,
       dataset: { tang: id },
-      'aria-label': nut ? `Tầng ${t.ten}: ${HOI_TANG[id]}` : undefined,
       style: { '--nen': t.nen, '--chu': t.chu },
     },
     h('span', { class: 'nha-icon' }, icon(t.icon, { co: 24 })),

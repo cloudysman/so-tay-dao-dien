@@ -99,7 +99,9 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
   let thay_doi = false;
   let hen_luu = null;
 
-  const lp = moLopPhu('bang-ve', { nhan: `Bảng vẽ: ${tieu_de}` });
+  let roiMan = null; // gán ở cuối hàm: lưu tranh rồi đóng bảng vẽ
+  const lp = moLopPhu('bang-ve', { nhan: `Bảng vẽ: ${tieu_de}`, khi_roi_man: () => roiMan?.() });
+  const luc_mo = performance.now(); // cú chạm thứ hai của lần chạm đúp nút Vẽ không thành một chấm trên tranh
   const canvas = h('canvas', { class: 'bv-canvas', 'aria-label': 'Khung vẽ' });
   const ctx = canvas.getContext('2d');
   const vung = h('div', { class: 'bv-giua' }, canvas);
@@ -121,9 +123,7 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
   };
   const ro = new ResizeObserver(doCo);
 
-  const luu = async () => {
-    clearTimeout(hen_luu);
-    hen_luu = null;
+  const luuMot = async () => {
     if (!thay_doi) return;
     thay_doi = false;
     const ra = document.createElement('canvas');
@@ -131,8 +131,22 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
     ra.height = XUAT_H;
     veTatCa(ra.getContext('2d'), XUAT_W, XUAT_H, nen, cac_net);
     const blob = await new Promise((ok) => ra.toBlob(ok, 'image/png'));
-    await khi_luu(blob);
-    trang_thai.textContent = 'Đã lưu';
+    if (!blob || (await khi_luu(blob)) === false) {
+      thay_doi = true; // chưa lưu được (máy hết chỗ...): lần lưu sau thử lại
+      trang_thai.textContent = 'Chưa lưu được';
+      return;
+    }
+    // Em vẽ thêm nét trong lúc đang lưu thì nét đó chưa có trong bản vừa lưu: chưa ghi "Đã lưu", đợi lần lưu kế tiếp
+    trang_thai.textContent = thay_doi ? '' : 'Đã lưu';
+  };
+  // Các lần lưu nối tiếp nhau: bấm Xong đúng lúc đang tự lưu thì chờ lần đó xong rồi mới đóng,
+  // nên ảnh nhỏ ngoài màn hình luôn là tranh mới nhất.
+  let dang_luu = Promise.resolve();
+  const luu = () => {
+    clearTimeout(hen_luu);
+    hen_luu = null;
+    dang_luu = dang_luu.catch(() => {}).then(luuMot);
+    return dang_luu;
   };
   const henLuu = () => {
     thay_doi = true;
@@ -180,7 +194,7 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
   };
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (con_tro !== null || e.button > 0) return;
+    if (con_tro !== null || e.button > 0 || performance.now() - luc_mo < 300) return;
     e.preventDefault();
     con_tro = e.pointerId;
     try {
@@ -260,12 +274,18 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
       bieu_tuong: 'check', kieu: 'chinh',
       on: async () => {
         nut_xong.disabled = true;
-        await luu();
+        await luu().catch((e) => console.warn('Không lưu được tranh', e)); // lưu lỗi: bảng vẽ vẫn đóng
         ro.disconnect();
         lp.dong();
         xong();
       },
     });
+    // Em rời màn khi đang vẽ: đóng bảng vẽ ngay, nét đã vẽ vẫn được lưu.
+    roiMan = () => {
+      ro.disconnect();
+      lp.dong();
+      luu().catch((e) => console.warn('Không lưu được tranh', e)).then(xong);
+    };
     lp.el.append(
       h('div', { class: 'bv-dau' }, h('h2', { class: 'bv-tieu-de', text: tieu_de }), trang_thai, nut_xong),
       vung,

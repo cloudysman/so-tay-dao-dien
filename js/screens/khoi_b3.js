@@ -102,6 +102,7 @@ export function khoiBuoi3(ctx) {
 
     const than = h('tbody');
     const hang = new Map(); // id -> phần tử của dòng
+    let luc_xoa = -Infinity; // lúc vừa xoá một dòng
     const nut_them = nut('Thêm nhân vật', { bieu_tuong: 'plus', kieu: 'phu', on: () => them() });
     const nhac_du = h('p', { class: 'nhac', text: 'Bảng có tối đa 6 nhân vật.' });
 
@@ -144,11 +145,13 @@ export function khoiBuoi3(ctx) {
       const xoa = nut('', {
         bieu_tuong: 'trash', kieu: 'phu', lop: 'nut-tron', nhan: `Xoá dòng nhân vật ${i + 1}`,
         on: async () => {
+          if (performance.now() - luc_xoa < 500) return; // chạm đúp: dòng dưới vừa dồn lên đúng chỗ này
           const ten = nv.ten.trim();
           if ((ten || nv.canh.length) && !(await xacNhan({ tieu_de: ten ? `Xoá ${ten} khỏi bảng?` : 'Xoá dòng này?', dong_y: 'Xoá', thoi: 'Không xoá', nguy_hiem: true }))) return;
           ds = ds.filter((x) => x.id !== nv.id);
           if (chinh === nv.id) chinh = null;
           if (!ds.length) ds = [moiNv()];
+          luc_xoa = performance.now();
           luu();
           veLai();
         },
@@ -223,7 +226,10 @@ export function khoiBuoi3(ctx) {
   const cauMauKhoi = (k) => {
     const khoa = khoaCua(k);
     const p1 = lay(KHOA_PHIM.phan[0], '').trim();
-    if (lay(khoa) === undefined && p1) dat(khoa, p1);
+    if (lay(khoa) === undefined && p1 && !lay(`${khoa}.da_dien_san`)) { // chỉ điền sẵn một lần
+      dat(khoa, p1);
+      dat(`${khoa}.da_dien_san`, true);
+    }
     const n = soCanh();
     const ct = caoTrao();
     const chinh = nvChinh();
@@ -277,7 +283,7 @@ export function khoiBuoi3(ctx) {
       vach.setAttribute('stroke-dashoffset', (CHU_VI * (1 - con / TONG)).toFixed(2));
     };
     const buoc = (bay_gio) => {
-      con = Math.max(0, con - (bay_gio - moc));
+      con = Math.max(0, con - Math.max(0, bay_gio - moc)); // khung hình đầu có thể mang mốc sớm hơn moc
       moc = bay_gio;
       ve();
       if (con > 0) hen = requestAnimationFrame(buoc);

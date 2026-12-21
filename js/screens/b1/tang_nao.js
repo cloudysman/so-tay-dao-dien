@@ -56,6 +56,10 @@ export function manTangNao() {
         nhac.hien('pai_cuoi_lon', CHUNG.dung, 'dung');
         const tang = nha.tang[id];
         bayVao(the, tang).then(() => {
+          if (!k.el.isConnected) { // em đã rời trò khi thẻ còn đang bay: thẻ cuối thì vẫn được sao
+            if (i + 1 >= tong) k.xong({ im_lang: true });
+            return;
+          }
           the.remove();
           tang.querySelector('.nha-dem').append(theNho());
           lapLanh(tang);

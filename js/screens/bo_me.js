@@ -2,7 +2,7 @@
 import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, xacNhan, thongBao } from '../ui.js';
 
-const PHIEN_BAN_APP = 'Bản thử 1.2.0 (21/12/2026)';
+const PHIEN_BAN_APP = 'Bản thử 1.2.1 (21/12/2026)';
 
 const buoc = (...con) => h('li', {}, ...con);
 
@@ -42,7 +42,9 @@ export function manBoMe() {
         buoc('Chọn ', h('strong', { text: 'Thêm vào MH chính' }), ' (Add to Home Screen), rồi bấm ', h('strong', { text: 'Thêm' }), '.'),
         buoc('Từ nay mở app bằng biểu tượng Pai trên màn hình chính.')),
       h('p', { class: 'nhac' }, icon('alert_triangle', { co: 22 }),
-        h('span', { text: 'Nếu chỉ mở bằng Safari, Safari có thể tự xoá bài làm khi trang không được mở 7 ngày liền. App đã thêm vào màn hình chính không bị xoá kiểu này.' }))),
+        h('span', { text: 'Nếu chỉ mở bằng Safari, Safari có thể tự xoá bài làm sau 7 ngày dùng Safari mà không mở trang này. App đã thêm vào màn hình chính không bị xoá kiểu này.' })),
+      h('p', { class: 'nhac' }, icon('alert_triangle', { co: 22 }),
+        h('span', { text: 'App ở màn hình chính có chỗ lưu riêng: bài đã làm trong Safari không chuyển sang app. Nên thêm app trước khi em bắt đầu làm bài.' }))),
 
     h('section', { class: 'the bm-the' },
       h('h2', {}, icon('device_mobile'), ' Điện thoại Android (Chrome)'),

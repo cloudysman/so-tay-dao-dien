@@ -5,7 +5,7 @@
 //   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu); mở được cả khi chưa có biệt danh
 //   #/bo-me           mục dành cho bố mẹ, thầy
 import { napTatCa, lay, ghiHet, suKien, xinLuuBen } from './db.js';
-import { h, icon } from './ui.js';
+import { h, icon, dongLopPhuKhiRoiMan } from './ui.js';
 import { manChao } from './screens/chao.js';
 import { manTrangChu } from './screens/trang_chu.js';
 import { manHoatDong } from './screens/hoat_dong.js';
@@ -20,10 +20,22 @@ const MAN_B1 = new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam
 
 const goc = document.getElementById('app');
 let don_dep = null;
+let co_ban_moi = false; // bản mới đã cài xong trong lúc em đang dùng app
+let can_ve_lai = false; // tab khác vừa đổi bài trong lúc tab này nằm nền
+let hen_ve_lai = null;
 
 function veMan() {
   const phan = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  // Có bản mới: chờ em về trang chủ mới tải lại trang, không cắt ngang lúc em đang chơi, đang làm bài.
+  if (co_ban_moi && phan.length === 0) {
+    co_ban_moi = false;
+    ghiHet().finally(() => location.reload());
+    return;
+  }
+  can_ve_lai = false;
+  clearTimeout(hen_ve_lai);
   const co_ho_so = !!lay('ho_so');
+  dongLopPhuKhiRoiMan(); // hộp hỏi, bảng vẽ... của màn cũ không được nằm lại trên màn mới
   don_dep?.();
   don_dep = null;
   let man = null;
@@ -38,21 +50,48 @@ function veMan() {
   man.el.querySelector('h1')?.focus({ preventScroll: true });
 }
 
+// Tab khác (cùng app, cùng máy) vừa ghi bài: vẽ lại màn hình để em thấy bài mới nhất, không sửa tiếp trên bài cũ.
+// Em đang gõ chữ hoặc đang mở bảng vẽ, hộp hỏi thì để đến lúc em quay lại tab này hoặc sang màn khác.
+function khiTabKhacDoi() {
+  const dang_go = document.activeElement?.matches?.('input, textarea, [contenteditable="true"]');
+  const dang_phu = document.documentElement.classList.contains('dang-phu');
+  if (document.visibilityState !== 'visible' || dang_go || dang_phu) {
+    can_ve_lai = true;
+    return;
+  }
+  clearTimeout(hen_ve_lai);
+  hen_ve_lai = setTimeout(veMan, 150); // tab kia ghi nhiều mục liền nhau thì chỉ vẽ lại một lần
+}
+
 // Dấu "Đã lưu" nhỏ ở góc trên mỗi lần ghi xong.
 function dauDaLuu() {
   const el = h('div', { class: 'da-luu', role: 'status', 'aria-live': 'polite' });
   document.body.append(el);
   let hen = null;
+  let dang_hien = '';
   const hien = (chu, loi = false) => {
-    el.replaceChildren(icon(loi ? 'alert_triangle' : 'check', { co: 20 }), h('span', { text: chu }));
-    el.classList.toggle('loi', loi);
+    // Đang hiện đúng lời này (em gõ liền tay, chữ nào cũng được ghi) thì chỉ kéo dài thời gian hiện: không vẽ lại,
+    // để trình đọc màn hình không đọc lại "Đã lưu" sau mỗi chữ.
+    const moi = `${loi}:${chu}`;
+    if (moi !== dang_hien) {
+      el.replaceChildren(icon(loi ? 'alert_triangle' : 'check', { co: 20 }), h('span', { text: chu }));
+      el.classList.toggle('loi', loi);
+      dang_hien = moi;
+    }
     el.classList.add('hien');
     clearTimeout(hen);
-    hen = setTimeout(() => el.classList.remove('hien'), loi ? 4000 : 1400);
+    hen = setTimeout(() => {
+      el.classList.remove('hien');
+      dang_hien = '';
+    }, loi ? 4000 : 1400);
   };
   suKien.addEventListener('da-luu', () => hien('Đã lưu'));
   suKien.addEventListener('loi-luu', () => hien('Chưa lưu được, em báo thầy nhé', true));
 }
+
+// Safari có thêm sự kiện cử chỉ riêng (gesturestart, gesturechange): chặn cả hai để chụm hai ngón không phóng to
+// cả trang. Chữ vẫn phóng to được bằng nút "Aa" của Safari hoặc tính năng Thu phóng trong cài đặt Trợ năng của máy.
+for (const loai of ['gesturestart', 'gesturechange']) document.addEventListener(loai, (e) => e.preventDefault(), { passive: false });
 
 async function khoiDong() {
   try {
@@ -69,14 +108,43 @@ async function khoiDong() {
   veMan();
   if (lay('ho_so')) xinLuuBen();
 
-  // Ghi ngay phần đang chờ khi em chuyển app hoặc tắt màn hình
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ghiHet(); });
-  window.addEventListener('pagehide', () => ghiHet());
+  suKien.addEventListener('tab-khac-doi', khiTabKhacDoi);
 
   // Service worker chỉ chạy được ở secure context (https hoặc localhost)
+  let dang_ky = null;
+  let luc_hoi_ban_moi = Date.now();
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch((e) => console.warn('Chưa đăng ký được service worker', e));
+    // Trang đã do một service worker quản lý mà nay đổi sang service worker khác: đó là bản mới. Lần đầu mở app,
+    // service worker đầu tiên nhận quản lý trang thì không tính; bản mới cài sau đó trong cùng lần mở thì vẫn tính.
+    let da_co = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (da_co) co_ban_moi = true;
+      da_co = true;
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then((r) => { dang_ky = r; })
+      .catch((e) => console.warn('Chưa đăng ký được service worker', e));
   }
+
+  document.addEventListener('visibilitychange', () => {
+    // Ghi ngay phần đang chờ khi em chuyển app hoặc tắt màn hình
+    if (document.visibilityState === 'hidden') {
+      ghiHet();
+      return;
+    }
+    if (can_ve_lai) veMan();
+    // iPad để app mở nhiều ngày liền: mỗi lần em quay lại app thì hỏi xem có bản mới không (cách nhau ít nhất 5 phút).
+    if (dang_ky && Date.now() - luc_hoi_ban_moi > 5 * 60 * 1000) {
+      luc_hoi_ban_moi = Date.now();
+      dang_ky.update().catch(() => {});
+    }
+  });
+  window.addEventListener('pagehide', () => ghiHet());
+  // Trình duyệt mở lại trang từ bộ nhớ đệm (bấm quay lại): tab khác có thể đã ghi bài trong lúc đó, nạp lại cho chắc.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    napTatCa().then(veMan, (loi) => console.warn('Không nạp lại được bài làm', loi));
+  });
 }
 
 khoiDong();

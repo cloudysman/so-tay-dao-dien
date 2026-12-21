@@ -93,7 +93,7 @@ export function moPhim({ biet_danh, khung, khi_xem_het }) {
   const nhac = actx ? taoNhac(actx, actx.destination) : null;
   let tat_tieng = false;
 
-  const lp = moLopPhu('phim', { nhan: 'Chiếu phim nháp' });
+  const lp = moLopPhu('phim', { nhan: 'Chiếu phim nháp', khi_roi_man: () => thoat() });
   const canvas = h('canvas', { class: 'ph-canvas', width: W, height: H, 'aria-label': 'Phim nháp' });
   const ctx = canvas.getContext('2d');
   const man = h('div', { class: 'ph-man' }, canvas);
@@ -113,6 +113,7 @@ export function moPhim({ biet_danh, khung, khi_xem_het }) {
   let raf = 0;
   let cho_het = null; // hàm gọi khi phim chạy hết (dùng lúc ghi phim)
   let dang_ghi = false;
+  let da_thoat = false;
 
   const veMoDau = (tl) => {
     ctx.fillStyle = KEM;
@@ -233,7 +234,7 @@ export function moPhim({ biet_danh, khung, khi_xem_het }) {
 
   const vong = (bay_gio) => {
     if (!dang_chay) return;
-    t = Math.min(TONG, t + (bay_gio - moc) / 1000);
+    t = Math.min(TONG, t + Math.max(0, bay_gio - moc) / 1000); // khung hình đầu có thể mang mốc sớm hơn moc
     moc = bay_gio;
     veLuc(t);
     if (t >= TONG) {
@@ -268,11 +269,13 @@ export function moPhim({ biet_danh, khung, khi_xem_het }) {
     chay();
   }
   async function thoat() {
+    da_thoat = true;
     dang_chay = false;
     cancelAnimationFrame(raf);
     nhac?.dung();
     ro.disconnect();
     lp.dong();
+    cho_het?.(); // đang ghi phim: dừng ghi
     await actx?.close();
   }
 
@@ -325,9 +328,14 @@ export function moPhim({ biet_danh, khung, khi_xem_het }) {
     cho_het = null;
     mr.stop();
     await da_dung;
-    nhac.dau_ra.disconnect(dich);
+    try {
+      nhac.dau_ra.disconnect(dich);
+    } catch {
+      // âm thanh đã đóng khi thoát
+    }
     luong.getTracks().forEach((tr) => tr.stop());
     dang_ghi = false;
+    if (da_thoat) return; // em thoát (hoặc rời màn) giữa lúc ghi: bỏ phim dở
     thong_tin.textContent = '';
     capNhatNut();
     const loai = kieu_ghi.split(';')[0];
@@ -366,6 +374,7 @@ export function moPhim({ biet_danh, khung, khi_xem_het }) {
   ]).catch(() => {});
   veLuc(0);
   nap.then(() => {
+    if (da_thoat) return; // em đã thoát trước khi phim nạp xong
     veLuc(0);
     chay();
   });

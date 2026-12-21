@@ -66,7 +66,7 @@ function sachLat(khiDoi, khiDaXem) {
     }
     const t0 = performance.now();
     const buoc = (t) => {
-      const x = Math.min(1, (t - t0) / ms);
+      const x = Math.min(1, Math.max(0, (t - t0) / ms)); // khung hình đầu có thể mang mốc sớm hơn t0
       datGoc(tu + (den - tu) * muot(x));
       if (x < 1) raf = requestAnimationFrame(buoc);
       else ok();
