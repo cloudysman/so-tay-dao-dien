@@ -1,9 +1,9 @@
 // Mục dành cho bố mẹ, thầy: cách thêm app vào màn hình chính, chỗ lưu bài, xoá toàn bộ bài làm.
 import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, xacNhan, thongBao, hopLuuTep } from '../ui.js';
-import { xuatPdfTongKet } from '../tong_ket.js';
+import { xuatPdfTongKet, xuatPdfCaLop } from '../tong_ket.js';
 
-const PHIEN_BAN_APP = 'Bản thử 1.3.0 (21/12/2026)';
+const PHIEN_BAN_APP = 'Bản thử 1.3.1 (21/12/2026)';
 
 const buoc = (...con) => h('li', {}, ...con);
 
@@ -48,6 +48,27 @@ export function manBoMe() {
     },
   });
 
+  // Gộp PDF cả lớp: thầy chọn các tệp PDF tổng kết của từng bé đã nhận được.
+  const chon_tep = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true, 'aria-hidden': 'true', tabindex: '-1' });
+  const nut_gop = nut('Chọn các tệp PDF để gộp', { bieu_tuong: 'users', kieu: 'phu', on: () => chon_tep.click() });
+  chon_tep.addEventListener('change', async () => {
+    const ds = [...chon_tep.files];
+    chon_tep.value = '';
+    if (!ds.length) return;
+    nut_gop.disabled = true;
+    thongBao('Đang gộp PDF, chờ một chút nhé.');
+    try {
+      const { tep, bia, so_be, bo_qua } = await xuatPdfCaLop(ds);
+      if (bo_qua.length) thongBao(`Bỏ qua ${bo_qua.length} tệp không phải PDF tổng kết của một bé: ${bo_qua.join(', ')}`, { ms: 6000 });
+      if (tep && nut_gop.isConnected) hopLuuTep({ tieu_de: `PDF cả lớp (${so_be} bé)`, tep, xem_truoc: 'pdf', anh_xem: bia });
+    } catch (loi) {
+      console.warn('Không gộp được PDF', loi);
+      thongBao('Chưa gộp được PDF, thử lại nhé.', { ms: 4000 });
+    } finally {
+      nut_gop.disabled = false;
+    }
+  });
+
   const el = h('main', { class: 'man man-bo-me' },
     h('header', { class: 'dau' },
       h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')),
@@ -57,6 +78,12 @@ export function manBoMe() {
       h('h2', {}, icon('download'), ' Xuất PDF tổng kết'),
       h('p', { text: 'Gom kết quả trò chơi và bài làm trên máy này thành một tệp PDF khổ A4: trang đầu tóm tắt từng hoạt động, các trang sau ghi từng câu, từng thẻ và ảnh bài làm. Gửi tệp cho thầy qua Zalo hoặc in ra.' }),
       h('div', { class: 'hang-nut' }, nut_pdf)),
+
+    h('section', { class: 'the bm-the bm-gop' },
+      h('h2', {}, icon('users'), ' Gộp PDF cả lớp (dành cho thầy)'),
+      h('p', { text: 'Thầy nhận PDF tổng kết của từng bé (qua Zalo), lưu về máy, rồi chọn tất cả các tệp ở đây. App gộp thành một tệp: trang đầu có bảng so kết quả buổi 1 của cả lớp, sau đó là các trang của từng bé.' }),
+      chon_tep,
+      h('div', { class: 'hang-nut' }, nut_gop)),
 
     h('section', { class: 'the bm-the' },
       h('h2', {}, icon('device_ipad'), ' Thêm app vào màn hình chính (iPad)'),

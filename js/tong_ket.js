@@ -10,7 +10,7 @@ import { tienDo, tongSao, khoaXong } from './tien_do.js';
 import { docDapAn } from './ket_qua.js';
 import { chiaDong, veAvatar, veAnhBaiLam } from './export.js';
 import { ngayHomNay, veBieuTuong } from './ui.js';
-import { taoPdf } from './pdf.js';
+import { taoPdf, docPdfSoTay } from './pdf.js';
 
 const RONG = 1240; // khổ A4 ở khoảng 150 điểm ảnh mỗi inch
 const CAO = 1754;
@@ -203,7 +203,51 @@ function taoSo(chan_trang) {
     y += 30;
   };
 
+  // Bảng nhiều cột (bảng cả lớp): hàng đầu là tên cột; ô "Xong" màu xanh, "Chưa" màu xám.
+  const bang = (cot, cac_hang) => {
+    const font_dau = `24px ${DAM}`;
+    const font_o = `26px ${THUONG}`;
+    const dong_dau = cot.map((c) => doDong(c.ten, font_dau, c.rong - 16));
+    const cao_dau = Math.max(...dong_dau.map((d) => d.length)) * 32 + 24;
+    const veDau = () => {
+      can(cao_dau + 70);
+      let x = LE;
+      ctx.fillStyle = THAN;
+      ctx.fillRect(LE, y, RONG_CHU, cao_dau);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = font_dau;
+      ctx.textBaseline = 'top';
+      cot.forEach((c, j) => {
+        dong_dau[j].forEach((d, k) => ctx.fillText(d, x + 8, y + 12 + k * 32));
+        x += c.rong;
+      });
+      y += cao_dau;
+    };
+    veDau();
+    cac_hang.forEach((hang_o, i) => {
+      const dong_o = cot.map((c, j) => doDong(String(hang_o[j] ?? ''), j === 0 ? `26px ${DAM}` : font_o, c.rong - 16));
+      const cao = Math.max(...dong_o.map((d) => d.length)) * 36 + 22;
+      if (y + cao > CAO - CHAN) { trangMoi(); veDau(); }
+      ctx.fillStyle = i % 2 ? '#FFFFFF' : NEN_NHAT;
+      ctx.fillRect(LE, y, RONG_CHU, cao);
+      let x = LE;
+      cot.forEach((c, j) => {
+        const v = String(hang_o[j] ?? '');
+        ctx.font = j === 0 ? `26px ${DAM}` : font_o;
+        ctx.fillStyle = j === 0 ? THAN : v === 'Xong' ? XANH : v === 'Chưa' ? MO : THAN;
+        dong_o[j].forEach((d, k) => ctx.fillText(d, x + 8, y + 11 + k * 36));
+        x += c.rong;
+      });
+      ctx.strokeStyle = VIEN;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(LE, y, RONG_CHU, cao);
+      y += cao;
+    });
+    y += 24;
+  };
+
   return {
+    bang,
     get ctx() { if (!canvas) trangMoi(); return ctx; },
     get y() { return y; },
     set y(v) { y = v; },
@@ -250,6 +294,8 @@ function ketQuaTroChoi(hd) {
   const xong = lay(khoaXong(1, hd.id)) === true;
   const da = TONG_TRO[hd.id] ? docDapAn(hd.id) : null;
   let ket_qua = '';
+  let o = xong ? 'Xong' : 'Chưa';
+  if (da) o = `${demDung(da.lan_dau)}/${da.lan_dau.muc.length}`;
   if (da) {
     const [tong, don_vi] = TONG_TRO[hd.id];
     ket_qua = `Đúng ngay lần đầu: ${tomLuot(da.lan_dau, tong, don_vi)}.`;
@@ -263,14 +309,15 @@ function ketQuaTroChoi(hd) {
     if (tm) ket_qua = `Câu của lớp: ${tm.cau}`;
   }
   const do_dang = !xong && (!!da || (hd.id === 'tui-mu' && !!cauTuiMu()));
-  return { tinh_trang: { chu: xong ? 'Đã xong' : do_dang ? 'Đang làm' : 'Chưa làm', xong, do_dang }, ket_qua };
+  if (!da && !xong && do_dang) o = 'Đang làm';
+  return { tinh_trang: { chu: xong ? 'Đã xong' : do_dang ? 'Đang làm' : 'Chưa làm', xong, do_dang }, ket_qua, o };
 }
 
 function ketQuaHoatDong(so, hd) {
   const td = tienDo(so, hd);
-  if (td.sao) return { tinh_trang: { chu: 'Đã xong', xong: true }, ket_qua: '' };
-  if (td.xong > 0) return { tinh_trang: { chu: `Đã làm ${td.xong}/${td.tong}`, do_dang: true }, ket_qua: '' };
-  return { tinh_trang: { chu: 'Chưa làm' }, ket_qua: '' };
+  if (td.sao) return { tinh_trang: { chu: 'Đã xong', xong: true }, ket_qua: '', o: 'Xong' };
+  if (td.xong > 0) return { tinh_trang: { chu: `Đã làm ${td.xong}/${td.tong}`, do_dang: true }, ket_qua: '', o: `${td.xong}/${td.tong} phần` };
+  return { tinh_trang: { chu: 'Chưa làm' }, ket_qua: '', o: 'Chưa' };
 }
 
 // ----- Tạo PDF -----
@@ -305,12 +352,14 @@ export async function xuatPdfTongKet() {
     ? lay(khoaXong(b.so, hd.id)) === true || !!(TONG_TRO[hd.id] && docDapAn(hd.id)) || (hd.id === 'tui-mu' && !!cauTuiMu())
     : tienDo(b.so, hd).xong > 0));
   const chua_lam = da_mo.filter((b) => b.so !== 1 && !coLam(b)).map((b) => b.so);
+  const tom_tat = { v: 1, biet_danh, luc: luc.toISOString(), sao: tongSao(), hd: [] };
   for (const b of da_mo) {
     if (chua_lam.includes(b.so)) continue;
     s.tieuDe(`Buổi ${b.so}. ${b.ten}`, { co: 36 });
     for (const hd of b.hoat_dong) {
       const kq = hd.tro_choi ? ketQuaTroChoi(hd) : ketQuaHoatDong(b.so, hd);
       s.hang(hd.ten, kq.tinh_trang, kq.ket_qua);
+      tom_tat.hd.push({ so: b.so, id: hd.id, o: kq.o });
     }
   }
   if (chua_lam.length) s.doan(`Buổi ${chua_lam.join(', ')}: bé chưa làm bài.`, { mau: MO, sau: 6 });
@@ -384,10 +433,76 @@ export async function xuatPdfTongKet() {
   }
 
   const trang = await s.xong();
-  const pdf = taoPdf(trang, { tieu_de: `Tổng kết bài làm của ${biet_danh}`, biet_danh });
+  const pdf = taoPdf(trang, { tieu_de: `Tổng kết bài làm của ${biet_danh}`, biet_danh, tom_tat: JSON.stringify(tom_tat) });
   return {
     tep: new File([pdf], tenTep(biet_danh, luc), { type: 'application/pdf' }),
     bia: new Blob([trang[0].jpeg], { type: 'image/jpeg' }),
     so_trang: trang.length,
+  };
+}
+
+// ----- Gộp PDF cả lớp -----
+
+const TEN_NGAN = { 'do-vui': 'Đố vui', 'tang-nao': 'Tầng nào đây?', 'ai-lam': 'Ai làm việc này?', 'sach-lat': 'Sách lật',
+  'tui-mu': 'Túi mù', ve_nha: 'Bài về nhà', yeu_thich: 'Phim em yêu thích' };
+
+// cac_tep: các tệp PDF tổng kết của từng bé (xuất từ app). Trả về tệp gộp: trang đầu có bảng so kết quả buổi 1
+// của cả lớp, sau đó là các trang của từng bé (giữ nguyên ảnh trang, không nén lại). bo_qua: tên các tệp không đọc được.
+export async function xuatPdfCaLop(cac_tep) {
+  await Promise.all([document.fonts?.load(`40px ${TIEU_DE}`), document.fonts?.load(`30px ${DAM}`)]).catch(() => {});
+  const cac_be = [];
+  const bo_qua = [];
+  for (const tep of cac_tep) {
+    let doc = null;
+    try {
+      doc = docPdfSoTay(await tep.arrayBuffer());
+    } catch (e) {
+      console.warn('Không đọc được tệp', tep.name, e);
+    }
+    if (doc) cac_be.push(doc);
+    else bo_qua.push(tep.name);
+  }
+  if (!cac_be.length) return { tep: null, bia: null, so_be: 0, bo_qua };
+  cac_be.sort((a, b) => a.biet_danh.localeCompare(b.biet_danh, 'vi'));
+
+  const luc = new Date();
+  const s = taoSo('Sổ tay đạo diễn · Tổng kết cả lớp');
+  const ctx = s.ctx;
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = CAM;
+  ctx.font = `30px ${DAM}`;
+  ctx.fillText('Sổ tay đạo diễn · Lớp phim hoạt hình P-AI', LE, LE);
+  ctx.fillStyle = THAN;
+  ctx.font = `60px ${TIEU_DE}`;
+  ctx.fillText('Tổng kết cả lớp', LE, LE + 40);
+  s.y = LE + 130;
+  s.doan(`Gộp lúc ${hai(luc.getHours())}:${hai(luc.getMinutes())} ngày ${ngayHomNay(luc)}, ${cac_be.length} bé: ${cac_be.map((b) => b.biet_danh).join(', ')}.`,
+    { font: `29px ${THUONG}`, mau: MO, sau: 10 });
+
+  const b1 = BUOI.find((b) => b.so === 1);
+  const cot_hd = b1.hoat_dong.map((hd) => ({ id: hd.id, ten: TEN_NGAN[hd.id] || hd.ten }));
+  const rong_ten = 190;
+  const rong_o = Math.floor((RONG_CHU - rong_ten) / cot_hd.length);
+  s.tieuDe('Buổi 1. Phim hoạt hình được làm ra thế nào?', { co: 34, giu: 300 });
+  s.bang([{ ten: 'Bé', rong: rong_ten }, ...cot_hd.map((c) => ({ ten: c.ten, rong: rong_o }))],
+    cac_be.map((be) => [be.biet_danh, ...cot_hd.map((c) => {
+      const o = be.tom_tat?.hd?.find((x) => x.so === 1 && x.id === c.id)?.o;
+      return o || (be.tom_tat ? 'Chưa' : '?');
+    })]));
+  s.doan('Ba trò Đố vui, Tầng nào đây?, Ai làm việc này?: số câu hoặc số thẻ bé làm đúng ngay lần đầu / số bé đã làm, tính ở lượt chơi đầu. '
+    + 'Xong: đã làm hết. Chưa: chưa làm. Chi tiết từng câu, từng thẻ ở các trang của từng bé phía sau.', { font: `26px ${THUONG}`, mau: MO, cao_dong: 38, sau: 10 });
+  if (cac_be.some((be) => !be.tom_tat)) {
+    s.doan('Dấu ?: tệp của bé xuất từ bản cũ, chưa có bảng tóm tắt; xem trang của bé phía sau.', { font: `26px ${THUONG}`, mau: MO, cao_dong: 38, sau: 10 });
+  }
+  s.doan(`Các trang sau lần lượt là tổng kết của từng bé: ${cac_be.map((be) => `${be.biet_danh} (${be.trang.length} trang)`).join(', ')}.`,
+    { font: `26px ${THUONG}`, mau: MO, cao_dong: 38, sau: 10 });
+  const bia = await s.xong();
+  const trang = [...bia, ...cac_be.flatMap((be) => be.trang)];
+  const pdf = taoPdf(trang, { tieu_de: 'Tổng kết cả lớp' });
+  return {
+    tep: new File([pdf], `tong-ket-ca-lop-${luc.getFullYear()}-${hai(luc.getMonth() + 1)}-${hai(luc.getDate())}.pdf`, { type: 'application/pdf' }),
+    bia: new Blob([bia[0].jpeg], { type: 'image/jpeg' }),
+    so_be: cac_be.length,
+    bo_qua,
   };
 }

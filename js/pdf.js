@@ -16,8 +16,8 @@ const ngayPdf = (d) => {
 };
 
 // trang: [{ jpeg: Uint8Array, rong, cao }] (cỡ ảnh tính bằng điểm ảnh).
-// thong_tin: { tieu_de, biet_danh } ghi vào phần thông tin của tệp.
-export function taoPdf(trang, { tieu_de = '', biet_danh = '' } = {}) {
+// thong_tin: { tieu_de, biet_danh, tom_tat } ghi vào phần thông tin của tệp (tom_tat: chuỗi JSON để gộp PDF cả lớp).
+export function taoPdf(trang, { tieu_de = '', biet_danh = '', tom_tat = '' } = {}) {
   const phan = [];
   const vi_tri = [];
   let do_dai = 0;
@@ -41,7 +41,7 @@ export function taoPdf(trang, { tieu_de = '', biet_danh = '' } = {}) {
   moDoiTuong(2);
   them(`<< /Type /Pages /Kids [${trang.map((_, k) => `${soTrang(k)} 0 R`).join(' ')}] /Count ${trang.length} >>\nendobj\n`);
   moDoiTuong(3);
-  them(`<< /Title ${chuoiHex(tieu_de)} /Producer ${chuoiHex('Sổ tay đạo diễn')} /SoTayBietDanh ${chuoiHex(biet_danh)} /CreationDate (${ngayPdf(new Date())}) >>\nendobj\n`);
+  them(`<< /Title ${chuoiHex(tieu_de)} /Producer ${chuoiHex('Sổ tay đạo diễn')} /SoTayBietDanh ${chuoiHex(biet_danh)}${tom_tat ? ` /SoTayTomTat ${chuoiHex(tom_tat)}` : ''} /CreationDate (${ngayPdf(new Date())}) >>\nendobj\n`);
   trang.forEach((t, k) => {
     const so = soTrang(k);
     moDoiTuong(so);
@@ -62,4 +62,39 @@ export function taoPdf(trang, { tieu_de = '', biet_danh = '' } = {}) {
   them(bang);
   them(`trailer\n<< /Size ${so_doi_tuong} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${bat_dau_bang}\n%%EOF\n`);
   return new Blob(phan, { type: 'application/pdf' });
+}
+
+const giaiHex = (hex) => {
+  let s = '';
+  for (let i = hex.startsWith('FEFF') ? 4 : 0; i + 3 < hex.length; i += 4) s += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+  return s;
+};
+
+// Đọc lại một PDF tổng kết do taoPdf tạo: biệt danh, tóm tắt, ảnh các trang (đúng thứ tự trang).
+// Không phải PDF tổng kết của một bé (tệp khác, hoặc tệp đã gộp cả lớp) thì trả về null.
+export function docPdfSoTay(buf) {
+  const b = new Uint8Array(buf);
+  const chu = new TextDecoder('latin1').decode(b); // mỗi byte một ký tự: vị trí trong chuỗi khớp vị trí byte
+  if (!chu.startsWith('%PDF-')) return null;
+  const ten = /\/SoTayBietDanh <([0-9A-F]*)>/.exec(chu);
+  if (!ten || !giaiHex(ten[1])) return null;
+  const tt = /\/SoTayTomTat <([0-9A-F]*)>/.exec(chu);
+  let tom_tat = null;
+  try {
+    tom_tat = tt ? JSON.parse(giaiHex(tt[1])) : null;
+  } catch {
+    tom_tat = null;
+  }
+  const trang = [];
+  const re = /\/Subtype \/Image \/Width (\d+) \/Height (\d+) [^>]*?\/Length (\d+) >>\nstream\n/g;
+  let m = re.exec(chu);
+  while (m) {
+    const dau = m.index + m[0].length;
+    const dai = Number(m[3]);
+    if (dau + dai > b.length) return null;
+    trang.push({ jpeg: b.slice(dau, dau + dai), rong: Number(m[1]), cao: Number(m[2]) });
+    re.lastIndex = dau + dai;
+    m = re.exec(chu);
+  }
+  return trang.length ? { biet_danh: giaiHex(ten[1]), tom_tat, trang } : null;
 }
