@@ -1,6 +1,6 @@
 // Service worker: lưu sẵn vỏ app để mở được khi mất mạng (cache-first).
 // Sửa bất kỳ tệp nào trong danh sách thì tăng PHIEN_BAN để máy của trẻ tải bản mới.
-const PHIEN_BAN = 'v8';
+const PHIEN_BAN = 'v9';
 const KHO = `so-tay-dao-dien-${PHIEN_BAN}`;
 
 const VO_APP = [
@@ -20,10 +20,13 @@ const VO_APP = [
   './js/hieu_ung.js',
   './js/icons.js',
   './js/keo_tha.js',
+  './js/ket_qua.js',
   './js/music.js',
   './js/noi_dung_b1.js',
+  './js/pdf.js',
   './js/photo.js',
   './js/tien_do.js',
+  './js/tong_ket.js',
   './js/ui.js',
   './js/screens/bo_me.js',
   './js/screens/chao.js',

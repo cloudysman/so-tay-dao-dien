@@ -42,7 +42,7 @@ async function napBlob(khoa) {
 }
 
 // Chia chữ thành dòng vừa bề rộng (giữ xuống dòng của em; từ quá dài thì bẻ theo ký tự).
-function chiaDong(ctx, chu, rong) {
+export function chiaDong(ctx, chu, rong) {
   const ra = [];
   for (const doan of String(chu).split('\n')) {
     let dong = '';
@@ -129,7 +129,7 @@ function chip(ctx, ve, x, y, { chu, nen, mau, icon }) {
 const nhanTang = (t) => ({ chu: TANG[t].ten, nen: TANG[t].nen, mau: TANG[t].chu, icon: TANG[t].icon });
 const nhanPhan = (p) => ({ chu: PHAN[p].ten, nen: PHAN[p].nen, mau: PHAN[p].chu, icon: PHAN[p].icon });
 
-function veAvatar(ctx, id, cx, cy, r) {
+export function veAvatar(ctx, id, cx, cy, r) {
   const a = AVATAR.find((x) => x.id === id) || AVATAR[0];
   ctx.fillStyle = a.nen;
   ctx.beginPath();
@@ -139,7 +139,7 @@ function veAvatar(ctx, id, cx, cy, r) {
   veBieuTuong(ctx, a.icon, cx - co / 2, cy - co / 2, co, a.net);
 }
 
-export async function xuatAnhBaiLam(buoi, hd) {
+export async function veAnhBaiLam(buoi, hd) {
   await Promise.all([document.fonts?.load(`40px ${TIEU_DE}`), document.fonts?.load(`30px ${DAM}`)]).catch(() => {});
   const ho_so = lay('ho_so') || {};
   const k_ = (k) => khoaKhoi(buoi.so, hd, k);
@@ -450,6 +450,11 @@ export async function xuatAnhBaiLam(buoi, hd) {
   const ctx = canvas.getContext('2d');
   ctx.scale(tl, tl);
   dungTrang(ctx, true);
+  return canvas;
+}
+
+export async function xuatAnhBaiLam(buoi, hd) {
+  const canvas = await veAnhBaiLam(buoi, hd);
   const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
   return new File([blob], `bai-lam-buoi-${buoi.so}-${hd.id.replace(/_/g, '-')}.png`, { type: 'image/png' });
 }

@@ -7,6 +7,7 @@ import { h, icon, nut } from '../../ui.js';
 import { keu, timGiongViet, docTo, dungDoc } from '../../am_thanh.js';
 import { xao, lapLanh } from '../../hieu_ung.js';
 import { khungB1, oLoiNhac, manKet, nutTiep, nutChoiLai } from './khung.js';
+import { luotMoi } from '../../ket_qua.js';
 
 // Bé hay chạm đúp: lần chạm thứ hai không được lọt sang nút vừa hiện ở cùng chỗ (Kiểm tra thành Câu tiếp,
 // Câu tiếp thành thẻ của câu sau), nên trong nửa giây sau khi màn đổi, app chưa nhận chạm (bàn phím vẫn nhận:
@@ -20,6 +21,7 @@ export function manDoVui() {
   let giong = null;
   let doc = () => '';
   let doi_luc = 0;
+  let luot = luotMoi('do-vui'); // đáp án em chọn, để thầy xem trong PDF tổng kết
   const vuaDoi = (e) => e.detail > 0 && performance.now() - doi_luc < CHO_CHAM_MS;
 
   const nut_doc = nut('Nghe đọc', { bieu_tuong: 'speakerphone', kieu: 'phu', on: () => docTo(doc(), giong) });
@@ -62,6 +64,12 @@ export function manDoVui() {
       da_cham = true;
       doi_luc = performance.now();
       const dung_het = ds.every((d, j) => !!d.dung === chon.has(j));
+      luot.them({
+        hoi: c.hoi,
+        chon: ds.filter((_, j) => chon.has(j)).map((d) => d.chu),
+        dap_an: c.dap_an.filter((d) => d.dung).map((d) => d.chu),
+        dung: dung_het,
+      });
       ds.forEach((d, j) => {
         const b = o[j];
         b.setAttribute('aria-disabled', 'true');
@@ -119,10 +127,11 @@ export function manDoVui() {
       tieu_de: DO_VUI.ket.tieu_de,
       cau_noi: DO_VUI.ket.cau_noi,
       cac_nut: [
-        nutChoiLai(() => { i = 0; veCau(); }),
+        nutChoiLai(() => { i = 0; luot = luotMoi('do-vui'); veCau(); }),
         nutTiep(DO_VUI.ket.tiep, '#/b1/tang-nao'),
       ],
     }));
+    luot.xong();
     k.xong();
   };
 

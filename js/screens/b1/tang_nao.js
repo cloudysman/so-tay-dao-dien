@@ -7,6 +7,7 @@ import { xao, lac, lapLanh } from '../../hieu_ung.js';
 import { taoKeoTha, bayVao } from '../../keo_tha.js';
 import { khungB1, oLoiNhac, manKet, nutTiep, nutChoiLai } from './khung.js';
 import { nhaPhim } from './nha_phim.js';
+import { luotMoi } from '../../ket_qua.js';
 
 const theNho = () => h('i');
 
@@ -31,6 +32,8 @@ export function manTangNao() {
     let i = 0;
     let dung_ngay = 0;
     let sai_the_nay = false;
+    const luot = luotMoi('tang-nao'); // các chỗ em đặt thử, để thầy xem trong PDF tổng kết
+    let da_thu = [];
     const nha = nhaPhim({ nut: true });
     const nhac = oLoiNhac('mai_giai_thich', TANG_NAO.loi_dau);
     const dem = h('p', { class: 'kt-dem', 'aria-live': 'polite' });
@@ -46,12 +49,15 @@ export function manTangNao() {
         const t = bo[i];
         if (t.tang !== id) {
           sai_the_nay = true;
+          da_thu.push(id);
           keu('sai');
           lac(nha.tang[id]);
           nhac.hien('mai_soi_kinh_lup', TANG_NAO.goi_y[t.tang], 'sai');
           return false;
         }
         if (!sai_the_nay) dung_ngay += 1;
+        luot.them({ chu: t.chu, dung: t.tang, sai: da_thu });
+        if (i + 1 >= tong) luot.xong();
         keu('dung');
         nhac.hien('pai_cuoi_lon', CHUNG.dung, 'dung');
         const tang = nha.tang[id];
@@ -75,6 +81,7 @@ export function manTangNao() {
 
     function hienThe() {
       sai_the_nay = false;
+      da_thu = [];
       dem.textContent = `Thẻ ${i + 1}/${tong}`;
       const the = h('button', { type: 'button', class: 'kt-the' }, h('span', { class: 'kt-the-chu', text: bo[i].chu }));
       kt.them(the);

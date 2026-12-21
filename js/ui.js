@@ -257,7 +257,8 @@ async function luuQuaAndroid(tep) {
     const kq = String(window.SoTayAndroid.luuTep(await docBase64(tep), tep.name, tep.type));
     if (kq.startsWith('ok')) {
       const la_phim = tep.type.startsWith('video/');
-      thongBao(la_phim ? 'Đã lưu phim vào máy' : 'Đã lưu vào thư viện ảnh của máy', { hinh: 'pai_cuoi_lon' });
+      const la_anh = tep.type.startsWith('image/');
+      thongBao(la_phim ? 'Đã lưu phim vào máy' : la_anh ? 'Đã lưu vào thư viện ảnh của máy' : 'Đã lưu tệp vào máy', { hinh: 'pai_cuoi_lon' });
     } else if (kq === 'can_quyen') {
       thongBao('Máy vừa hỏi quyền lưu. Em bấm Lưu về máy thêm lần nữa nhé.', { ms: 4500 });
     } else {
@@ -272,11 +273,13 @@ async function luuQuaAndroid(tep) {
 // Mở hộp xem trước một tệp (ảnh hoặc phim) rồi lưu về máy.
 // App Android: lưu qua vỏ app. iPad: chia sẻ (chạy ngay trong lần bấm nút để Safari cho phép).
 // Máy tính và trình duyệt khác: tải xuống.
-export function hopLuuTep({ tieu_de, tep, xem_truoc }) {
+export function hopLuuTep({ tieu_de, tep, xem_truoc, anh_xem }) {
   const lp = moLopPhu('hop-xac-nhan', { nhan: tieu_de, khi_roi_man: () => dong() });
   const url = URL.createObjectURL(tep);
+  const url_xem = anh_xem ? URL.createObjectURL(anh_xem) : url; // PDF: xem trước bằng ảnh trang đầu
   const dong = () => {
     URL.revokeObjectURL(url);
+    if (url_xem !== url) URL.revokeObjectURL(url_xem);
     lp.dong();
   };
   const app_android = !!window.SoTayAndroid;
@@ -308,7 +311,7 @@ export function hopLuuTep({ tieu_de, tep, xem_truoc }) {
   };
   const anh = xem_truoc === 'phim'
     ? h('video', { src: url, controls: true, playsInline: true, class: 'hop-xem-truoc' })
-    : h('img', { src: url, alt: tieu_de, class: 'hop-xem-truoc' });
+    : h('img', { src: url_xem, alt: tieu_de, class: 'hop-xem-truoc' });
   lp.el.append(h('div', { class: 'hop hop-rong' },
     h('h2', { class: 'hop-tieu-de', text: tieu_de }),
     anh,

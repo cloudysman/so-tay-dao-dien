@@ -9,6 +9,7 @@ import { xao, lac, lapLanh } from '../../hieu_ung.js';
 import { taoKeoTha, bayVao } from '../../keo_tha.js';
 import { khungB1, oLoiNhac, manKet, nutTiep, nutChoiLai } from './khung.js';
 import { nhaPhim } from './nha_phim.js';
+import { luotMoi } from '../../ket_qua.js';
 
 const chipTang = (id) => h('span', { class: 'chip', style: { '--nen': TANG[id].nen, '--chu': TANG[id].chu } },
   icon(TANG[id].icon, { co: 20 }), h('span', { text: TANG[id].ten }));
@@ -45,6 +46,8 @@ export function manAiLam() {
     let i = 0;
     let dung_ngay = 0;
     let sai_the_nay = false;
+    const luot = luotMoi('ai-lam'); // các chỗ em đặt thử, để thầy xem trong PDF tổng kết
+    let da_thu = [];
     const nhac = oLoiNhac('mai_giai_thich', AI_LAM.loi_dau);
     const dem = h('p', { class: 'kt-dem', 'aria-live': 'polite' });
     const o_the = h('div', { class: 'kt-o-the' });
@@ -67,12 +70,15 @@ export function manAiLam() {
         const t = bo[i];
         if (t.ai !== id) {
           sai_the_nay = true;
+          da_thu.push(id);
           keu('sai');
           lac(o[id]);
           nhac.hien('mai_soi_kinh_lup', AI_LAM.goi_y[t.ai], 'sai');
           return false;
         }
         if (!sai_the_nay) dung_ngay += 1;
+        luot.them({ chu: t.chu, dung: t.ai, sai: da_thu });
+        if (i + 1 >= tong) luot.xong();
         keu('dung');
         nhac.hien('pai_cuoi_lon', `${CHUNG.dung} ${t.vi_sao}`, 'dung');
         bayVao(the, o[id]).then(() => {
@@ -96,6 +102,7 @@ export function manAiLam() {
 
     function hienThe() {
       sai_the_nay = false;
+      da_thu = [];
       const t = bo[i];
       dem.textContent = `Thẻ ${i + 1}/${tong}`;
       const the = h('button', { type: 'button', class: 'kt-the al-the', style: { '--nen': TANG[t.tang].nen } },
