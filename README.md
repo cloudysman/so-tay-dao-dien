@@ -21,8 +21,9 @@ chuyển sang địa chỉ mới, muốn giữ thì xuất PDF tổng kết tron
 - Mục "Nộp kết quả cho thầy" mặc định tắt. Khi người lớn bật bằng mã lớp, máy gửi lên máy chủ của lớp ở Singapore
   bảng tóm tắt kết quả (biệt danh, hình đại diện, phiên bản app, số sao, số phần đã làm, số câu đúng ngay lần đầu,
   số lượt chơi của từng hoạt động), chữ em viết, đáp án em chọn ở trò chơi và ảnh thu nhỏ của tranh em vẽ, ảnh em
-  chụp (không kèm vị trí hay giờ chụp), để thầy xem. Tắt mục này thì kết quả của máy được rút khỏi lớp; dữ liệu trên
-  máy chủ tự xoá sau 30 ngày không có bài mới.
+  chụp (không kèm vị trí hay giờ chụp), để thầy xem. Khi em ở trang chủ, máy còn hỏi máy chủ thầy đã mở buổi nào
+  (chỉ gửi mã của máy). Tắt mục này thì kết quả của máy được rút khỏi lớp; dữ liệu trên máy chủ tự xoá sau 30 ngày
+  không có bài mới.
 - Xoá biểu tượng app là xoá luôn sổ tay trên máy đó. Sau mỗi buổi, bấm "Lưu ảnh bài làm về máy" để giữ bản sao.
 
 Phông chữ Nunito theo giấy phép SIL Open Font License (fonts/OFL.txt).

@@ -159,5 +159,5 @@ export function goiChiTiet(so, { lucAnh = () => 0 } = {}) {
   return { v: 1, so, hd };
 }
 
-// Các buổi đã mở (có hoạt động), để gửi gói của từng buổi.
-export const CAC_BUOI_MO = BUOI.filter((b) => b.hoat_dong).map((b) => b.so);
+// Các buổi có hoạt động trong app, để gửi gói của từng buổi (gửi cả buổi thầy đang khoá).
+export const CAC_BUOI_CO_HD = BUOI.filter((b) => b.hoat_dong).map((b) => b.so);

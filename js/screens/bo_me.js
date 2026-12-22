@@ -1,10 +1,12 @@
-// Mục dành cho bố mẹ, thầy: nộp kết quả cho thầy, xuất PDF, cách thêm app vào màn hình chính, chỗ lưu bài,
-// xoá toàn bộ bài làm.
+// Mục dành cho bố mẹ, thầy: nộp kết quả cho thầy, các buổi em được làm, xuất PDF, cách thêm app vào màn hình chính,
+// chỗ lưu bài, xoá toàn bộ bài làm.
 import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, xacNhan, thongBao, hopLuuTep } from '../ui.js';
 import { xuatPdfTongKet, xuatPdfCaLop } from '../tong_ket.js';
 import { PHIEN_BAN, NGAY_PHIEN_BAN } from '../content.js';
 import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiNeuDoi, lucThayXoa, DIA_CHI_APP } from '../nop_ket_qua.js';
+import { CAC_BUOI_CO_HD } from '../chi_tiet.js';
+import { buoiMo, buoiThay, buoiTam, theoThay, datBuoi, hoiNgay, suKienBuoi } from '../mo_buoi.js';
 import { daiDiaChiMoi } from './chao.js';
 
 const buoc = (...con) => h('li', {}, ...con);
@@ -26,6 +28,7 @@ function loiRiengTu() {
   }
   return 'Chữ, tranh, ảnh của em lưu trong máy này (IndexedDB của trình duyệt). Mục Nộp kết quả cho thầy đang bật: '
     + `máy gửi lên máy chủ của lớp (Vercel và Upstash, đặt ở Singapore) ${CHU_CAC_THU}. `
+    + 'Khi em ở trang chủ, máy còn hỏi máy chủ thầy đã mở buổi nào (chỉ gửi mã của máy). '
     + 'Thầy xoá dữ liệu này khi khoá học kết thúc; dữ liệu cũng tự xoá sau 30 ngày không có bài mới. '
     + `App không có tài khoản và không hỏi họ tên thật. ${giu}`;
 }
@@ -73,6 +76,7 @@ function theNop() {
       h('span', { text: `Thầy đã xoá kết quả của máy này khỏi lớp (ngày ${ngayThang(luc_xoa)}) nên máy đã thôi nộp. Muốn nộp lại, gõ mã lớp rồi bấm Bật nộp kết quả.` }))] : [];
     el.replaceChildren(tieuDe(), ...bao_xoa,
       h('p', { text: `Khi bật, máy này tự gửi lên máy chủ của lớp để thầy xem ngay trên Sổ lớp và chiếu Bảng vinh danh: ${CHU_CAC_THU}. `
+        + 'Máy cũng mở, khoá các buổi theo thầy chọn ở Sổ lớp. '
         + 'App không hỏi họ tên thật: em dùng biệt danh, không ghi họ tên thật vào bài, và khi chụp ảnh thì chỉ chụp tranh em vẽ.' }),
       h('label', { class: 'bm-nhan', for: 'ma-lop', text: 'Mã lớp (6 số, thầy đọc cho)' }),
       o, loi,
@@ -124,6 +128,60 @@ function theNop() {
   return { el, ve };
 }
 
+// Thẻ "Buổi em được làm" (mo_buoi.js). Máy đang bật nộp: các buổi theo thầy mở ở Sổ lớp, có nút hỏi lại thầy ngay; buổi
+// thầy chưa mở thì người lớn mở tạm được (lúc mất mạng), máy hỏi lại được thầy thì bỏ phần mở tạm. Máy chưa bật: người
+// lớn mở, khoá từng buổi trên máy.
+function theBuoiHoc() {
+  const el = h('section', { class: 'the bm-the bm-buoi', 'aria-labelledby': 'tieu-de-buoi' });
+  let da_ve = '';
+  const ve = () => {
+    const thay = theoThay();
+    const mo = buoiMo();
+    const cua_thay = buoiThay();
+    const chu_ky = JSON.stringify([thay, [...mo], [...cua_thay], [...buoiTam()]]);
+    if (chu_ky === da_ve) return;
+    da_ve = chu_ky;
+    const dang_chon = el.contains(document.activeElement) ? document.activeElement.dataset.buoi : null;
+    const cac_nut = CAC_BUOI_CO_HD.map((so) => {
+      if (thay && cua_thay.has(so)) {
+        return h('button', { type: 'button', class: 'nut nut-phu bm-buoi-nut mo', 'aria-pressed': 'true', disabled: true, dataset: { buoi: so } },
+          icon('check'), h('span', { text: `Buổi ${so}: thầy đã mở` }));
+      }
+      const dang_mo = mo.has(so);
+      const chu = !dang_mo ? 'đang khoá' : thay ? 'mở tạm' : 'đang mở';
+      return h('button', {
+        type: 'button', class: `nut nut-phu bm-buoi-nut${dang_mo ? ' mo' : ''}`, 'aria-pressed': String(dang_mo), dataset: { buoi: so },
+        on: { click: () => datBuoi(so, !dang_mo) },
+      }, icon(dang_mo ? 'check' : 'lock'), h('span', { text: `Buổi ${so}: ${chu}` }));
+    });
+    const loi = thay
+      ? 'Máy đang nộp kết quả nên các buổi mở, khoá theo thầy chọn ở Sổ lớp; khi em ở trang chủ, máy hỏi lại thầy 20 giây một lần. '
+        + 'Mất mạng mà cần mở ngay thì bấm mở tạm buổi đó ở đây; hỏi lại được thầy thì máy theo thầy.'
+      : 'Buổi đang khoá thì em không vào được, để em tập trung vào buổi đang học. Bấm để mở hoặc khoá từng buổi trên máy này. '
+        + 'Bật Nộp kết quả cho thầy thì máy theo các buổi thầy mở ở Sổ lớp.';
+    const nut_hoi = thay ? nut('Hỏi lại thầy ngay', {
+      bieu_tuong: 'repeat', kieu: 'phu',
+      on: async (e) => {
+        const b = e.currentTarget;
+        b.disabled = true;
+        const duoc = await hoiNgay();
+        if (b.isConnected) b.disabled = false;
+        const ds = [...buoiThay()];
+        thongBao(!duoc ? 'Chưa hỏi được thầy (máy đang mất mạng?). Thử lại sau ít phút nhé.'
+          : ds.length ? `Thầy đang mở buổi ${ds.join(', ')}.` : 'Thầy đang khoá mọi buổi.', { ms: 4000 });
+      },
+    }) : null;
+    // replaceChildren đổi null thành chữ "null", nên chỉ đưa vào các phần có thật.
+    el.replaceChildren(h('h2', { id: 'tieu-de-buoi' }, icon('key'), ' Buổi em được làm'),
+      h('p', { text: loi }),
+      h('div', { class: 'hang-nut bm-buoi-ds' }, cac_nut),
+      ...(nut_hoi ? [h('div', { class: 'hang-nut' }, nut_hoi)] : []));
+    if (dang_chon) el.querySelector(`[data-buoi="${dang_chon}"]`)?.focus();
+  };
+  ve();
+  return { el, ve };
+}
+
 export function manBoMe() {
   const thong_tin = h('p', { class: 'nhac', text: 'Đang xem dung lượng…' });
   thongTinLuu().then(({ ben, dung }) => {
@@ -133,12 +191,15 @@ export function manBoMe() {
   });
 
   const the_nop = theNop();
+  const the_buoi = theBuoiHoc();
   const rieng_tu = h('p', { text: loiRiengTu() });
   const khiNopDoi = () => {
     the_nop.ve();
+    the_buoi.ve();
     rieng_tu.textContent = loiRiengTu();
   };
   suKienNop.addEventListener('doi', khiNopDoi);
+  suKienBuoi.addEventListener('doi', the_buoi.ve);
 
   const nut_xoa = nut('Xoá toàn bộ bài làm trên máy', {
     bieu_tuong: 'trash', kieu: 'nguy',
@@ -203,6 +264,7 @@ export function manBoMe() {
     daiDiaChiMoi(),
 
     the_nop.el,
+    the_buoi.el,
 
     h('section', { class: 'the bm-the bm-pdf' },
       h('h2', {}, icon('download'), ' Xuất PDF tổng kết'),
@@ -250,5 +312,11 @@ export function manBoMe() {
       h('div', { class: 'hang-nut' }, nut_xoa)),
 
     h('footer', { class: 'bm-cuoi' }, hinhNhanVat('mai_mim_cuoi', 'bm-mai'), h('p', { class: 'nhac', text: `Sổ tay đạo diễn · Bản thử ${PHIEN_BAN} (${NGAY_PHIEN_BAN})` })));
-  return { el, don_dep: () => suKienNop.removeEventListener('doi', khiNopDoi) };
+  return {
+    el,
+    don_dep: () => {
+      suKienNop.removeEventListener('doi', khiNopDoi);
+      suKienBuoi.removeEventListener('doi', the_buoi.ve);
+    },
+  };
 }

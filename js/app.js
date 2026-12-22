@@ -4,24 +4,30 @@
 //   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động)
 //   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu); mở được cả khi chưa có biệt danh
 //   #/bo-me           mục dành cho bố mẹ, thầy
+// Hoạt động, trò chơi của buổi chưa mở (mo_buoi.js) thì hiện màn "Buổi N chưa mở"; các buổi mở đổi thì vẽ lại trang chủ
+// và màn "chưa mở" (màn có theo_buoi), không đổi màn em đang làm bài.
 // Bài làm lưu trên máy (db.js). Người lớn bật Nộp kết quả cho thầy thì gửi thêm bảng tóm tắt (nop_ket_qua.js).
 import { napTatCa, lay, ghiHet, suKien, xinLuuBen } from './db.js';
 import { h, icon, dongLopPhuKhiRoiMan } from './ui.js';
+import { timHoatDong } from './content.js';
 import { manChao } from './screens/chao.js';
 import { manTrangChu } from './screens/trang_chu.js';
 import { manHoatDong } from './screens/hoat_dong.js';
 import { manBoMe } from './screens/bo_me.js';
+import { manChuaMo } from './screens/chua_mo.js';
 import { manDoVui } from './screens/b1/do_vui.js';
 import { manTangNao } from './screens/b1/tang_nao.js';
 import { manAiLam } from './screens/b1/ai_lam.js';
 import { manSachLat } from './screens/b1/sach_lat.js';
 import { manTuiMu } from './screens/b1/tui_mu.js';
 import { khoiDongNop } from './nop_ket_qua.js';
+import { daMo, suKienBuoi, khoiDongBuoi } from './mo_buoi.js';
 
 const MAN_B1 = new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam', manAiLam], ['sach-lat', manSachLat], ['tui-mu', manTuiMu]]);
 
 const goc = document.getElementById('app');
 let don_dep = null;
+let man_hien = null;
 let co_ban_moi = false; // bản mới đã cài xong trong lúc em đang dùng app
 let can_ve_lai = false; // tab khác vừa đổi bài trong lúc tab này nằm nền
 let hen_ve_lai = null;
@@ -41,15 +47,32 @@ function veMan() {
   don_dep?.();
   don_dep = null;
   let man = null;
-  if (phan[0] === 'b1' && MAN_B1.has(phan[1])) man = MAN_B1.get(phan[1])();
+  if (phan[0] === 'b1' && MAN_B1.has(phan[1])) man = daMo(1) ? MAN_B1.get(phan[1])() : manChuaMo(1);
   else if (!co_ho_so || phan[0] === 'chao') man = manChao({ sua: co_ho_so });
-  else if (phan[0] === 'b') man = manHoatDong(phan[1], phan[2]);
+  else if (phan[0] === 'b') man = laHoatDong(phan[1], phan[2]) && !daMo(phan[1]) ? manChuaMo(Number(phan[1])) : manHoatDong(phan[1], phan[2]);
   else if (phan[0] === 'bo-me') man = manBoMe();
   if (!man) man = manTrangChu();
   goc.replaceChildren(man.el);
   don_dep = man.don_dep || null;
+  man_hien = man;
   window.scrollTo(0, 0);
   man.el.querySelector('h1')?.focus({ preventScroll: true });
+}
+
+// Hoạt động có màn riêng (không phải trò chơi buổi 1: trò chơi mở ở #/b1/<mã>).
+function laHoatDong(so, id) {
+  const tim = timHoatDong(so, id);
+  return !!tim && !tim.hd.tro_choi;
+}
+
+// Thầy (hoặc người lớn) vừa mở, khoá buổi: vẽ lại trang chủ, màn "chưa mở"; màn khác giữ nguyên tới khi em rời màn.
+function khiBuoiDoi() {
+  if (!man_hien?.theo_buoi) return;
+  if (document.documentElement.classList.contains('dang-phu')) {
+    can_ve_lai = true; // đang mở hộp hỏi: vẽ lại khi em quay lại tab hoặc sang màn khác
+    return;
+  }
+  veMan();
 }
 
 // Tab khác (cùng app, cùng máy) vừa ghi bài: vẽ lại màn hình để em thấy bài mới nhất, không sửa tiếp trên bài cũ.
@@ -106,6 +129,8 @@ async function khoiDong() {
     return;
   }
   dauDaLuu();
+  khoiDongBuoi();
+  suKienBuoi.addEventListener('doi', khiBuoiDoi);
   window.addEventListener('hashchange', veMan);
   veMan();
   if (lay('ho_so')) xinLuuBen();

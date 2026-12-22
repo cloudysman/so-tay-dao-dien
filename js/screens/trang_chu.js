@@ -1,8 +1,10 @@
-// Trang chủ: "Sổ tay của đạo diễn [biệt danh]", thẻ 10 buổi; buổi đã mở có danh sách hoạt động và ngôi sao.
+// Trang chủ: "Sổ tay của đạo diễn [biệt danh]", thẻ 10 buổi; buổi đang mở (mo_buoi.js) có danh sách hoạt động và
+// ngôi sao, buổi chưa mở (thầy chưa mở, hoặc chưa có hoạt động) chỉ có tên và ổ khoá "Sắp mở".
 import { BUOI, duongDan } from '../content.js';
 import { lay } from '../db.js';
 import { h, icon, hinhNhanVat, giuDeMo } from '../ui.js';
 import { tienDo, tongSao } from '../tien_do.js';
+import { buoiMo, theoDoiBuoi } from '../mo_buoi.js';
 import { oAvatar, daiNhacLuuBai, daiDiaChiMoi } from './chao.js';
 
 function hangHoatDong(so, hd) {
@@ -15,14 +17,15 @@ function hangHoatDong(so, hd) {
       icon('chevron_right', { co: 26, lop: 'mui-ten' })));
 }
 
-function theBuoi(b) {
-  if (!b.hoat_dong) {
-    return h('li', { class: 'the the-buoi khoa' },
+// Thẻ một buổi; value của li là số buổi, để danh sách đọc đúng số buổi cả khi buổi đang mở không liền nhau.
+function theBuoi(b, mo) {
+  if (!mo) {
+    return h('li', { class: 'the the-buoi khoa', value: b.so },
       h('div', { class: 'the-buoi-dau' }, h('span', { class: 'chip-buoi', text: `Buổi ${b.so}` }),
         h('span', { class: 'nhan-sap-mo' }, icon('lock', { co: 18 }), h('span', { text: 'Sắp mở' }))),
       h('h2', { class: 'the-buoi-ten', text: b.ten }));
   }
-  return h('li', { class: 'the the-buoi' },
+  return h('li', { class: 'the the-buoi', value: b.so },
     h('div', { class: 'the-buoi-dau' }, h('span', { class: 'chip-buoi mo', text: `Buổi ${b.so}` })),
     h('h2', { class: 'the-buoi-ten', text: b.ten }),
     h('ul', { class: 'ds-hd' }, b.hoat_dong.map((hd) => hangHoatDong(b.so, hd))));
@@ -35,9 +38,10 @@ export function manTrangChu() {
   const nut_bo_me = h('button', { type: 'button', class: 'nut nut-phu nut-bo-me' },
     icon('users'), h('span', { text: 'Dành cho bố mẹ, thầy' }), h('small', { text: 'Giữ 2 giây để mở' }));
   giuDeMo(nut_bo_me, 2000, () => { location.hash = '#/bo-me'; });
-  // Buổi đã mở và buổi sắp mở nằm ở hai lưới riêng: thẻ "Sắp mở" không bị kéo cao theo thẻ buổi đã mở cùng hàng.
-  const da_mo = BUOI.filter((b) => b.hoat_dong);
-  const sap_mo = BUOI.filter((b) => !b.hoat_dong);
+  // Buổi đang mở và buổi chưa mở nằm ở hai lưới riêng: thẻ "Sắp mở" không bị kéo cao theo thẻ buổi đang mở cùng hàng.
+  const mo = buoiMo();
+  const dang_mo = BUOI.filter((b) => b.hoat_dong && mo.has(b.so));
+  const chua_mo = BUOI.filter((b) => !(b.hoat_dong && mo.has(b.so)));
 
   const el = h('main', { class: 'man man-chu' },
     h('header', { class: 'chu-dau' },
@@ -48,8 +52,9 @@ export function manTrangChu() {
         h('p', { class: 'tong-sao' }, icon('star', { co: 24, to_mau: true }), h('span', { text: `Em có ${sao} ngôi sao` }))),
       hinhNhanVat('pai_vui_chao', 'chu-pai')),
     daiDiaChiMoi() || daiNhacLuuBai(true),
-    h('ol', { class: 'luoi-buoi' }, da_mo.map(theBuoi)),
-    sap_mo.length ? h('ol', { class: 'luoi-buoi', start: String(sap_mo[0].so) }, sap_mo.map(theBuoi)) : null,
+    dang_mo.length ? h('ol', { class: 'luoi-buoi' }, dang_mo.map((b) => theBuoi(b, true)))
+      : h('p', { class: 'nhac chu-chua-mo', role: 'status' }, icon('lock', { co: 22 }), h('span', { text: 'Thầy chưa mở buổi nào. Em chờ thầy một chút nhé.' })),
+    chua_mo.length ? h('ol', { class: 'luoi-buoi' }, chua_mo.map((b) => theBuoi(b, false))) : null,
     h('footer', { class: 'chu-cuoi' }, nut_bo_me));
-  return { el };
+  return { el, don_dep: theoDoiBuoi(), theo_buoi: true };
 }

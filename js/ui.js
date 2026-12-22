@@ -201,6 +201,19 @@ export function tuCao(o) {
   return chinh;
 }
 
+// Màn mới hiện lúc ngón tay (hay chuột, phím) còn giữ: khi nhấc lên, trình duyệt có thể tạo một cú bấm vào nút của màn
+// mới nằm đúng chỗ đó (nút mở, khoá buổi ở mục bố mẹ). Chặn cú bấm từ lúc màn mới hiện tới khi nhấc tay (tối đa 5 giây),
+// thêm CHO_CHAM_LAI sau khi nhấc cho cú bấm trình duyệt tạo ra.
+const SU_KIEN_NHAC = ['pointerup', 'pointercancel', 'keyup'];
+function chanToiKhiNhacTay() {
+  chanChamTrong(5000);
+  const nhac = () => {
+    SU_KIEN_NHAC.forEach((ev) => document.removeEventListener(ev, nhac, true));
+    chan_cham_den = performance.now() + CHO_CHAM_LAI;
+  };
+  SU_KIEN_NHAC.forEach((ev) => document.addEventListener(ev, nhac, true));
+}
+
 // Nút phải giữ một lúc mới chạy (mục dành cho bố mẹ, thầy).
 // Chỉ tính một ngón tay: đặt thêm ngón thứ hai (hay cả bàn tay) là huỷ. Nút đã rời trang thì không mở.
 export function giuDeMo(el, ms, khi_xong) {
@@ -214,7 +227,9 @@ export function giuDeMo(el, ms, khi_xong) {
     el.classList.add('dang-giu');
     hen = setTimeout(() => {
       huy();
-      if (el.isConnected) khi_xong();
+      if (!el.isConnected) return;
+      chanToiKhiNhacTay();
+      khi_xong();
     }, ms);
   };
   el.style.setProperty('--giu-ms', `${ms}ms`);

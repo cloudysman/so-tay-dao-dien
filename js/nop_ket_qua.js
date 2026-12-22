@@ -17,11 +17,14 @@
 // Ảnh thu nhỏ: sau mỗi lần nộp được, máy gửi lần lượt từng ảnh mới hoặc vừa sửa (so mốc của ảnh, db.js phienAnh) và
 // xoá trên máy chủ ảnh em đã xoá; chỉ khi app đang hiện trên màn hình. Ảnh gửi được thì gói chi tiết ghi lúc gửi (luc)
 // để Sổ lớp biết mà đọc ảnh; luc 0: ảnh chưa gửi; luc 1: thầy đã xoá bản ảnh này (máy không gửi lại bản đó).
+//
+// Buổi thầy mở: lúc bật, máy chủ trả kèm các buổi thầy đang mở; sau đó mo_buoi.js hỏi lại (hoiBuoiMo, chỉ gửi thẻ của
+// máy) khi em ở trang chủ hoặc màn "buổi chưa mở". Câu trả lời lưu ở KHOA_BUOI_THAY.
 import { BUOI, PHIEN_BAN } from './content.js';
 import { lay, datNgay, datIm, suKien, layAnh, phienAnh } from './db.js';
 import { tienDo } from './tien_do.js';
 import { docDapAn, demDung } from './ket_qua.js';
-import { goiChiTiet, CAC_BUOI_MO } from './chi_tiet.js';
+import { goiChiTiet, CAC_BUOI_CO_HD } from './chi_tiet.js';
 import { anhNho } from './anh_nho.js';
 
 // Địa chỉ của app và máy chủ của lớp (cùng một nơi trên Vercel).
@@ -33,6 +36,7 @@ const DANG_THU = ['localhost', '127.0.0.1'].includes(location.hostname) && locat
 export const MAY_CHU = DANG_THU ? 'http://localhost:8788' : DIA_CHI_CU ? DIA_CHI_APP : '';
 const KHOA = 'nop.cai_dat'; // { ma, ten_lop, thiet_bi, the, luc_bat }; thầy đã xoá: { ma, ten_lop, thiet_bi, da_xoa }
 const KHOA_ANH = 'nop.anh'; // ảnh thu nhỏ đã gửi: { [khoá ảnh]: { t, luc } } (t: mốc của bản đã gửi)
+export const KHOA_BUOI_THAY = 'mo_buoi.thay'; // các buổi thầy mở, theo lần gần nhất máy chủ trả lời: [1, 2]
 const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam']);
 const CHO_SAU_KHI_LUU = 3000;
 const CHO_TOI_DA = 20000;
@@ -173,7 +177,7 @@ function lucAnh(khoa) {
 // Gói chi tiết cần gửi: gói đã đổi so với lần gửi gần nhất, gói phải gửi lại; gói rỗng của buổi chưa từng gửi thì bỏ.
 function goiCanGui() {
   const ra = [];
-  for (const so of CAC_BUOI_MO) {
+  for (const so of CAC_BUOI_CO_HD) {
     const goi = goiChiTiet(so, { lucAnh });
     const chu = JSON.stringify(goi);
     const cu = da_gui_ct.get(so);
@@ -196,7 +200,7 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
   clearTimeout(hen);
   const c = caiDatNop();
   if (!c) return false;
-  if (ep) for (const so of CAC_BUOI_MO) gui_lai_het.add(so);
+  if (ep) for (const so of CAC_BUOI_CO_HD) gui_lai_het.add(so);
   if (trang_thai.dang_gui) {
     can_gui_lai = true;
     return false;
@@ -241,15 +245,7 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
     const ma = e instanceof LoiNop ? e.ma : 'loi_may_chu';
     trang_thai.loi = loiNop(ma);
     if (ma === 'da_xoa') {
-      // Thầy đã xoá: bỏ thẻ để máy thôi nộp, giữ mã máy để gõ lại mã lớp thì vẫn là bé này. Ảnh trên máy chủ cũng đã xoá.
-      da_gui = '';
-      da_gui_ct.clear();
-      await quenAnhDaGui();
-      try {
-        await datNgay(KHOA, { ma: c.ma, ten_lop: c.ten_lop, thiet_bi: c.thiet_bi, da_xoa: Date.now() });
-      } catch {
-        // ghi hỏng (bộ nhớ đầy): trong lần mở app này máy vẫn thôi nộp vì thẻ đã bỏ khỏi bộ nhớ tạm
-      }
+      await thoiNop(c);
     } else if (ma !== 'the_sai' && ma !== 'sai_dang') {
       // Mất mạng, máy chủ bận: thử lại sau. Thẻ sai (mã lớp đã đổi), gửi sai dạng thì thử lại cũng không được.
       if (!cho_tu) cho_tu = Date.now();
@@ -285,7 +281,7 @@ async function quenAnhDaGui() {
 // Việc tiếp theo: xoá trên máy chủ ảnh em đã xoá trên máy (không còn trong bài làm), rồi gửi ảnh mới hoặc vừa sửa.
 function viecAnh() {
   const co = new Set();
-  for (const so of CAC_BUOI_MO) {
+  for (const so of CAC_BUOI_CO_HD) {
     for (const hd of goiChiTiet(so).hd) for (const m of hd.muc) for (const a of m.anh || []) co.add(a.khoa);
   }
   const da = lay(KHOA_ANH) || {};
@@ -366,7 +362,41 @@ function maMayMoi() {
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-// Bật: gửi mã lớp để nhận thẻ của máy, lưu thẻ, gửi ngay bảng tóm tắt (cả các bài đã làm từ trước).
+// Thầy đã xoá kết quả của máy này (hoặc của cả lớp): bỏ thẻ để máy thôi nộp, giữ mã máy để gõ lại mã lớp thì vẫn là
+// bé này. Ảnh trên máy chủ cũng đã xoá.
+async function thoiNop(c) {
+  trang_thai.loi = loiNop('da_xoa');
+  da_gui = '';
+  da_gui_ct.clear();
+  await quenAnhDaGui();
+  try {
+    await datNgay(KHOA, { ma: c.ma, ten_lop: c.ten_lop, thiet_bi: c.thiet_bi, da_xoa: Date.now() });
+  } catch {
+    // ghi hỏng (bộ nhớ đầy): trong lần mở app này máy vẫn thôi nộp vì thẻ đã bỏ khỏi bộ nhớ tạm
+  }
+  bao();
+}
+
+const dsBuoi = (v) => (Array.isArray(v) && v.every((x) => Number.isInteger(x)) ? v : null);
+
+// Hỏi máy chủ các buổi thầy đang mở (mo_buoi.js gọi). Trả về mảng số buổi (đã lưu ở KHOA_BUOI_THAY), hoặc null nếu
+// chưa hỏi được: máy chưa bật nộp, mất mạng, máy chủ bận; thầy đã xoá máy này thì máy thôi nộp như khi nộp kết quả.
+export async function hoiBuoiMo() {
+  const c = caiDatNop();
+  if (!c) return null;
+  let mo;
+  try {
+    mo = dsBuoi((await goi('/api/hoi-buoi', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the }))?.mo);
+  } catch (e) {
+    if (e instanceof LoiNop && e.ma === 'da_xoa' && caiDatNop()) await thoiNop(c);
+    return null;
+  }
+  if (mo && JSON.stringify(mo) !== JSON.stringify(lay(KHOA_BUOI_THAY))) await datIm(KHOA_BUOI_THAY, mo);
+  return mo;
+}
+
+// Bật: gửi mã lớp để nhận thẻ của máy, lưu thẻ (và các buổi thầy đang mở), gửi ngay bảng tóm tắt (cả các bài đã làm
+// từ trước).
 export async function batNop(ma_lop) {
   const so = String(ma_lop).replace(/[^0-9]/g, '');
   if (so.length !== 6) throw new Error('Mã lớp gồm 6 chữ số.');
@@ -377,6 +407,7 @@ export async function batNop(ma_lop) {
   } catch (e) {
     throw new Error(loiNop(e instanceof LoiNop ? e.ma : ''));
   }
+  if (dsBuoi(kq.mo)) await datIm(KHOA_BUOI_THAY, kq.mo);
   await datNgay(KHOA, { ma: kq.ma, ten_lop: kq.ten_lop, thiet_bi, the: kq.the, luc_bat: Date.now() });
   da_gui = '';
   da_gui_ct.clear();
