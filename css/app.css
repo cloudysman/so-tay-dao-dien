@@ -758,15 +758,7 @@ a { color: inherit; }
 /* Bảng vẽ, khung cắt ảnh */
 .bang-ve { background: var(--kem); }
 .bv-dau { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
-.bv-tieu-de {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font: 800 21px/1.2 var(--chu-nut);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+.bv-tieu-de { flex: 1; min-width: 0; margin: 0; font: 800 21px/1.2 var(--chu-nut); }
 .bv-trang-thai { color: var(--mo); font: 800 16px var(--chu-nut); }
 .bv-giua { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 16px; }
 .bv-canvas {
@@ -873,6 +865,9 @@ html.dang-phu .da-luu { visibility: hidden; } /* có lớp phủ: dấu này kh�
   .nut { padding: 0 16px; font-size: 19px; }
   .bv-cong-cu { gap: 8px 10px; padding: 8px 8px 12px; }
   .bv-nhom { justify-content: center; }
+  .bv-dau { gap: 10px; padding: 8px 12px; }
+  .bv-tieu-de { font-size: 17px; }
+  .bv-trang-thai { width: 48px; font: 800 14px/1.2 var(--chu-nut); text-align: center; } /* giữ sẵn chỗ: chữ Đã lưu hiện lên thì khung vẽ không đổi cỡ */
 }
 
 @media (prefers-reduced-motion: reduce) {

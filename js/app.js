@@ -20,7 +20,7 @@ import { manTangNao } from './screens/b1/tang_nao.js';
 import { manAiLam } from './screens/b1/ai_lam.js';
 import { manSachLat } from './screens/b1/sach_lat.js';
 import { manTuiMu } from './screens/b1/tui_mu.js';
-import { khoiDongNop, luuMaLopLink } from './nop_ket_qua.js';
+import { khoiDongNop, luuMaLopLink, coBaiCho } from './nop_ket_qua.js';
 import { daMo, suKienBuoi, khoiDongBuoi } from './mo_buoi.js';
 
 const MAN_B1 = new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam', manAiLam], ['sach-lat', manSachLat], ['tui-mu', manTuiMu]]);
@@ -28,18 +28,24 @@ const MAN_B1 = new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam
 const goc = document.getElementById('app');
 let don_dep = null;
 let man_hien = null;
-let co_ban_moi = false; // bản mới đã cài xong trong lúc em đang dùng app
+let co_ban_moi = false; // bản mới đã cài xong, trang vẫn đang chạy bản cũ
+let da_dung = false; // từ lúc mở trang, em đã bấm, kéo hay gõ gì chưa (cuộn trang để xem thì chưa tính)
 let can_ve_lai = false; // tab khác vừa đổi bài trong lúc tab này nằm nền
 let hen_ve_lai = null;
 
+// Có bản mới thì tải lại trang để đổi bản; trả về true nếu trang sắp tải lại. Bài vừa bấm nộp mà chưa gửi xong thì để lần
+// sau, không cắt ngang lượt gửi. cuon: chỗ em đang xem, để mở lại đúng chỗ đó.
+function doiBanMoi(cuon = 0) {
+  if (!co_ban_moi || coBaiCho()) return false;
+  co_ban_moi = false;
+  history.replaceState({ cuon }, '');
+  ghiHet().finally(() => location.reload());
+  return true;
+}
+
 function veMan() {
+  if (doiBanMoi()) return; // đổi bản lúc em sang màn khác, không cắt ngang lúc em đang chơi, đang làm bài
   const phan = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  // Có bản mới: chờ em về trang chủ mới tải lại trang, không cắt ngang lúc em đang chơi, đang làm bài.
-  if (co_ban_moi && phan.length === 0) {
-    co_ban_moi = false;
-    ghiHet().finally(() => location.reload());
-    return;
-  }
   can_ve_lai = false;
   clearTimeout(hen_ve_lai);
   if (phan[0] === 'b' && /^\d{6}$/.test(phan[3] || '')) luuMaLopLink(phan[3]);
@@ -119,6 +125,9 @@ function dauDaLuu() {
 // cả trang. Chữ vẫn phóng to được bằng nút "Aa" của Safari hoặc tính năng Thu phóng trong cài đặt Trợ năng của máy.
 for (const loai of ['gesturestart', 'gesturechange']) document.addEventListener(loai, (e) => e.preventDefault(), { passive: false });
 
+// Vuốt để cuộn trang thì trình duyệt báo pointercancel, không báo pointerup. Bấm nút bằng bàn phím thì chỉ có click.
+for (const loai of ['pointerup', 'click', 'input']) document.addEventListener(loai, () => { da_dung = true; }, { capture: true, once: true });
+
 async function khoiDong() {
   try {
     await napTatCa();
@@ -134,6 +143,11 @@ async function khoiDong() {
   suKienBuoi.addEventListener('doi', khiBuoiDoi);
   window.addEventListener('hashchange', veMan);
   veMan();
+  if (history.state?.cuon !== undefined) { // app vừa tải lại để đổi sang bản mới (doiBanMoi)
+    window.scrollTo(0, history.state.cuon);
+    history.replaceState(null, '');
+    da_dung = true; // tự tải lại một lần là đủ: máy chủ lúc trả bản này lúc trả bản kia thì trang không tải lại mãi
+  }
   if (lay('ho_so')) xinLuuBen();
   khoiDongNop(); // chỉ gửi khi người lớn đã bật Nộp kết quả cho thầy
 
@@ -146,9 +160,11 @@ async function khoiDong() {
     // Trang đã do một service worker quản lý mà nay đổi sang service worker khác: đó là bản mới. Lần đầu mở app,
     // service worker đầu tiên nhận quản lý trang thì không tính; bản mới cài sau đó trong cùng lần mở thì vẫn tính.
     let da_co = !!navigator.serviceWorker.controller;
+    // Em chưa bấm gì thì đổi sang bản mới ngay ở màn đang xem; em đang dùng thì chờ em sang màn khác (veMan).
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (da_co) co_ban_moi = true;
+      co_ban_moi = da_co;
       da_co = true;
+      if (!da_dung) doiBanMoi(window.scrollY);
     });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then((r) => { dang_ky = r; })

@@ -292,8 +292,8 @@ function lucNop(so, id) {
   return Number(lay(KHOA_BAI)?.[khoaBai(so, id)]?.bam) || 0;
 }
 
-// Có bài đã bấm nộp mà máy chủ chưa nhận đủ: gửi ngay, không chờ như bài tự gửi.
-const coBaiCho = () => Object.values(lay(KHOA_BAI) || {}).some((b) => b.bam && b.bam_nhan !== b.bam);
+// Có bài đã bấm nộp mà máy chủ chưa nhận đủ: gửi ngay, không chờ như bài tự gửi; app.js chưa tải lại trang để đổi bản.
+export const coBaiCho = () => Object.values(lay(KHOA_BAI) || {}).some((b) => b.bam && b.bam_nhan !== b.bam);
 
 // Nội dung một hoạt động trong gói chi tiết: chữ và mốc của từng ảnh.
 const kyBai = (hd) => JSON.stringify(hd.muc.map((m) => [m.chu || '', (m.anh || []).map((a) => [a.khoa, phienAnh(a.khoa)])]));
