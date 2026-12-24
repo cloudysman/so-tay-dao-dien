@@ -1,6 +1,7 @@
 // Chi tiết bài làm gửi cho thầy khi người lớn bật Nộp kết quả cho thầy (xem nop_ket_qua.js). Mỗi buổi một gói tự mô tả,
 // để Sổ lớp của thầy hiện được mà không cần biết nội dung app:
-//   { v: 1, so, hd: [{ id, ten, muc: [{ nhan, chu?, kq?, them?, anh?, tieu_de? }] }] }
+//   { v: 1, so, hd: [{ id, ten, nop?, muc: [{ nhan, chu?, kq?, them?, anh?, tieu_de? }] }] }
+// nop: lúc bố mẹ bấm Nộp bài cho thầy ở bài về nhà (chưa bấm thì không có);
 // nhan: câu hỏi hoặc chữ trên thẻ; chu: em trả lời (chữ em viết, đáp án em chọn); kq: 'dung' (đúng ngay lần thử đầu)
 // hoặc 'thu' (cần thử thêm); them: ghi chú (đáp án, chỗ em đặt thử); anh: các tranh, ảnh của mục [{ khoa, luc }]
 // (luc: lúc ảnh thu nhỏ đã gửi lên, 0 nếu chưa gửi); tieu_de: dòng tiêu đề nhỏ.
@@ -91,8 +92,18 @@ function mucKhoi(so, hd, k, lucAnh) {
   switch (k.loai) {
     case 'muc':
       return [{ nhan: k.ten, tieu_de: true }];
-    case 'o':
-      return [m(k.tang ? `${TANG[k.tang].ten}. ${k.hoi}` : k.hoi, { chu: lay(khoa), anh: [`${khoa}.ve`] })];
+    case 'o': {
+      const o = m(k.tang ? `${TANG[k.tang].ten}. ${k.hoi}` : k.hoi, { chu: lay(khoa), anh: [`${khoa}.ve`] });
+      const tren_giay = !!k.giay && coAnh(khoaKhoi(so, hd, { id: k.giay })); // xem lời dặn ở anh_giay
+      return tren_giay && !o.chu && !o.anh ? [] : [o];
+    }
+    case 'anh_giay':
+      // Không bắt buộc: chưa chụp thì không ghi là chưa làm.
+      return coAnh(khoa) ? [m(k.nhan, { anh: [khoa], them: 'Câu nào không hiện ở dưới thì bé viết trên giấy.' })] : [];
+    case 'nv_moi': {
+      const ten = catChu(lay(`${khoa}.ten`));
+      return [m(k.nhan, { chu: ten ? `Tên: ${ten}` : '', anh: [khoa] })];
+    }
     case 'goi_y':
       return [m(k.hoi, { chu: lay(khoa) })];
     case 'phan':
@@ -148,13 +159,15 @@ function mucKhoi(so, hd, k, lucAnh) {
   }
 }
 
-// Gói chi tiết của một buổi. lucAnh(khoa): lúc ảnh thu nhỏ của khoá đó đã gửi lên (0 nếu chưa).
-export function goiChiTiet(so, { lucAnh = () => 0 } = {}) {
+// Gói chi tiết của một buổi. lucAnh(khoa): lúc ảnh thu nhỏ của khoá đó đã gửi lên (0 nếu chưa); lucNop(so, id): lúc bố
+// mẹ bấm nộp bài đó (0 nếu chưa).
+export function goiChiTiet(so, { lucAnh = () => 0, lucNop = () => 0 } = {}) {
   const buoi = BUOI.find((b) => b.so === so);
   const hd = [];
   for (const x of buoi?.hoat_dong || []) {
     const muc = x.tro_choi ? mucTroChoi(x) : x.khoi.flatMap((k) => mucKhoi(so, x, k, lucAnh));
-    if (muc.some(coNoiDung)) hd.push({ id: x.id, ten: x.ten, muc });
+    const nop = lucNop(so, x.id);
+    if (muc.some(coNoiDung)) hd.push({ id: x.id, ten: x.ten, ...(nop ? { nop } : {}), muc });
   }
   return { v: 1, so, hd };
 }

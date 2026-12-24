@@ -50,18 +50,21 @@ async function docHuongExif(tep) {
 const taoCanvas = (w, h0) => Object.assign(document.createElement('canvas'), { width: w, height: h0 });
 export const raBlob = (c, kieu = 'image/jpeg', cl = 0.9) => new Promise((ok) => c.toBlob(ok, kieu, cl));
 
-// Ô chọn tệp dùng lại nhiều lần. Phải gọi chonAnh() ngay trong lúc em bấm nút.
-let o_tep = null;
-export function chonAnh() {
-  if (!o_tep) {
-    o_tep = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'an', tabindex: '-1', 'aria-hidden': 'true' });
-    document.body.append(o_tep);
+// Hai ô chọn tệp dùng lại nhiều lần: ô chụp mở thẳng máy ảnh (capture), ô kia để chọn ảnh có sẵn trong máy, vì điện thoại
+// thấy capture thì chỉ cho chụp mới. Phải gọi chonAnh() ngay trong lúc em bấm nút.
+const cac_o_tep = new Map();
+export function chonAnh({ chup = true } = {}) {
+  if (!cac_o_tep.has(chup)) {
+    const o_moi = h('input', { type: 'file', accept: 'image/*', capture: chup ? 'environment' : null, class: 'an', tabindex: '-1', 'aria-hidden': 'true' });
+    document.body.append(o_moi);
+    cac_o_tep.set(chup, o_moi);
   }
+  const o = cac_o_tep.get(chup);
   return new Promise((ok) => {
-    o_tep.value = '';
-    o_tep.onchange = () => ok(o_tep.files?.[0] || null);
-    o_tep.oncancel = () => ok(null);
-    o_tep.click();
+    o.value = '';
+    o.onchange = () => ok(o.files?.[0] || null);
+    o.oncancel = () => ok(null);
+    o.click();
   });
 }
 

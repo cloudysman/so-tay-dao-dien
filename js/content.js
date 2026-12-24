@@ -4,8 +4,8 @@
 import { HOAT_DONG_B1 } from './noi_dung_b1.js';
 
 // Phiên bản app: hiện ở cuối mục bố mẹ, thầy và gửi kèm kết quả cho thầy. Đổi cùng PHIEN_BAN (tệp ở gốc dự án).
-export const PHIEN_BAN = '1.7.0';
-export const NGAY_PHIEN_BAN = '22/12/2026';
+export const PHIEN_BAN = '1.8.0';
+export const NGAY_PHIEN_BAN = '24/12/2026';
 
 // Năm tầng của Ngôi nhà phim, đọc từ móng lên mái (màu, biểu tượng theo bộ slide).
 export const TANG = {
@@ -42,7 +42,9 @@ export const LINK_VE_NHA = 'https://www.youtube.com/watch?v=D6pdm8OTdvE';
 // Loại khối: muc (tiêu đề nhỏ), o (câu hỏi: gõ chữ + vẽ), ve (bảng vẽ lớn), link,
 // goi_y (ô gõ ngắn kèm thẻ gợi ý), phan (phần kịch bản), khung (khung truyện tranh), phim (chiếu phim nháp);
 // buổi 3: anh_phieu (ảnh tờ phiếu), so_canh, cao_trao, bang_nv (bảng Nhân vật × Cảnh), anh_nv (ảnh tranh dọc),
-// cau_mau (câu giới thiệu), dong_ho (đếm ngược), ve_nv (vẽ từng nhân vật).
+// cau_mau (câu giới thiệu), dong_ho (đếm ngược), ve_nv (vẽ từng nhân vật);
+// bài về nhà (screens/bai_ve_nha.js): anh_giay (ảnh tờ giấy em đã viết, thay cho gõ các câu hỏi có giay trùng mã),
+// nv_moi (tên và ảnh tranh nhân vật mới), nop_bai (nút Nộp bài cho thầy).
 export const BUOI = [
   {
     so: 1,
@@ -52,19 +54,21 @@ export const BUOI = [
       {
         id: 've_nha',
         ten: 'Bài về nhà',
-        phu: 'Xem phim cùng bố mẹ',
+        phu: 'Trả lời 5 câu hỏi, vẽ 1 nhân vật mới',
         hinh: 'pai_vui_chao',
-        loi: 'Trên lớp xem đoạn đầu, về nhà xem hết cùng bố mẹ.',
+        loi: 'Em xem phim cùng bố mẹ, làm 2 bài rồi nộp cho thầy nhé.',
         khoi: [
           { loai: 'link', href: LINK_VE_NHA, nhan: 'Mở phim Ý nghĩa của tình bạn', ghi: 'Nguồn: kênh YouTube Hạt Giống Tâm Hồn' },
-          { loai: 'muc', ten: 'Phân tích đoạn hoạt hình theo Ngôi nhà phim 5 tầng' },
-          { loai: 'o', id: 'kich_ban', tang: 'kich_ban', hoi: 'Nhân vật muốn gì?' },
-          { loai: 'o', id: 'nhan_vat', tang: 'nhan_vat', hoi: 'Phim kể về ai?' },
-          { loai: 'o', id: 'canh', tang: 'canh', hoi: 'Em thích cảnh nào nhất?' },
-          { loai: 'o', id: 'am_thanh', tang: 'am_thanh', hoi: 'Nhạc nền làm em thấy thế nào?' },
-          { loai: 'o', id: 'dung_phim', tang: 'dung_phim', hoi: 'Em đoán phim có AI giúp không?' },
-          { loai: 'muc', ten: 'Nghĩ trước cho buổi 2' },
-          { loai: 'o', id: 'ke_ve_ai', hoi: 'Phim của em sẽ kể về ai?' },
+          { loai: 'muc', ten: 'Bài 1: Ngôi nhà phim 5 tầng', ghi: 'Em xem phim rồi trả lời từng tầng.' },
+          { loai: 'anh_giay', id: 'giay', nhan: 'Ảnh tờ giấy bài 1', hoi: 'Em đã viết bài 1 ra giấy rồi? Chụp tờ giấy, không cần gõ lại.' },
+          { loai: 'o', id: 'kich_ban', tang: 'kich_ban', giay: 'giay', hoi: 'Phim kể chuyện gì? Bạn cừu muốn gì?' },
+          { loai: 'o', id: 'nhan_vat', tang: 'nhan_vat', giay: 'giay', hoi: 'Phim có những nhân vật nào?' },
+          { loai: 'o', id: 'canh', tang: 'canh', giay: 'giay', hoi: 'Phim xảy ra ở đâu?' },
+          { loai: 'o', id: 'am_thanh', tang: 'am_thanh', giay: 'giay', hoi: 'Em nghe thấy âm thanh gì?' },
+          { loai: 'o', id: 'dung_phim', tang: 'dung_phim', giay: 'giay', hoi: 'Đầu phim, giữa phim, cuối phim có cảnh gì?' },
+          { loai: 'muc', ten: 'Bài 2: Nhân vật mới của em', ghi: 'Em nghĩ ra 1 nhân vật mới cho phim của em, đặt tên rồi vẽ ra giấy.' },
+          { loai: 'nv_moi', id: 'nv_moi', nhan: 'Nhân vật mới của em' },
+          { loai: 'nop_bai' },
         ],
       },
       {
@@ -189,7 +193,7 @@ export const BUOI = [
         hinh: 'mai_cuoi_tit',
         loi: 'Vẽ tất cả nhân vật trong phim em.',
         ghi: 'Buổi 4 em mang tranh nhân vật và Phiếu Bảng phân cảnh đến lớp.',
-        khoi: [{ loai: 've_nv', id: 'nv' }],
+        khoi: [{ loai: 've_nv', id: 'nv' }, { loai: 'nop_bai' }],
       },
     ],
   },

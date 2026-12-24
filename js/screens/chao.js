@@ -64,6 +64,7 @@ export function oAvatar(id, co = 56) {
 export function manChao({ sua }) {
   const ho_so = lay('ho_so') || {};
   let chon = ho_so.avatar || null;
+  const vao_bai = !sua && location.hash.startsWith('#/b/'); // mở từ link bài về nhà, chọn hình xong thì vào thẳng bài
 
   const nut_avatar = AVATAR.map((a) => h('button', {
     type: 'button', role: 'radio', class: 'chon-avatar', 'aria-label': a.ten, 'aria-checked': String(a.id === chon),
@@ -97,7 +98,7 @@ export function manChao({ sua }) {
 
   const el = h('main', { class: 'man man-chao' },
     sua ? h('div', { class: 'dau' }, h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')))
-      : daiDiaChiMoi() || daiNhacLuuBai(false),
+      : daiDiaChiMoi() || (vao_bai ? null : daiNhacLuuBai(false)), // app ở màn hình chính không có mã lớp trong link
     h('div', { class: 'chao-canh' },
       hinhNhanVat('pai_chao_lon', 'chao-pai'),
       h('p', { class: 'bong-thoai', text: 'Chào đạo diễn nhí!' }),
@@ -108,6 +109,7 @@ export function manChao({ sua }) {
       h('label', { class: 'nhan-o', for: 'biet-danh', text: 'Biệt danh của em' }),
       o_ten,
       h('p', { id: 'nhac-biet-danh', class: 'nhac' }, icon('lock', { co: 20 }), h('span', { text: 'Biệt danh, không ghi họ tên thật' })),
+      vao_bai ? h('p', { class: 'nhac' }, icon('user', { co: 20 }), h('span', { text: 'Em ghi biệt danh thầy vẫn gọi ở lớp để thầy nhận ra bài nhé.' })) : null,
       h('div', { class: 'hang-nut' }, nut_bat_dau)));
 
   capNhat();

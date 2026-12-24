@@ -150,7 +150,7 @@ export async function veAnhBaiLam(buoi, hd) {
   for (const k of hd.khoi) {
     const kk = k_(k);
     if (k.loai === 'o') can_nap.push(`${kk}.ve`);
-    if (k.loai === 've' || k.loai === 'khung' || k.loai === 'anh_nv') can_nap.push(kk);
+    if (['ve', 'khung', 'anh_nv', 'anh_giay', 'nv_moi'].includes(k.loai)) can_nap.push(kk);
     if (k.loai === 'anh_phieu') can_nap.push(`${kk}.1`, `${kk}.2`);
     if (k.loai === 've_nv') can_nap.push(...nvCoTen().map((nv) => `${kk}.${nv.id}`));
   }
@@ -237,11 +237,10 @@ export async function veAnhBaiLam(buoi, hd) {
     return yy - y - 24 + DEM;
   };
 
-  // Ảnh tờ phiếu: 1 ảnh rộng hết thẻ, 2 ảnh thì đặt cạnh nhau; không cắt mép.
-  const anhPhieu = (ctx, ve, y, k) => {
-    const ds = [1, 2].map((i) => hinh.get(`${k_(k)}.${i}`)).filter(Boolean);
+  // Ảnh tờ phiếu, tờ giấy: 1 ảnh rộng hết thẻ, 2 ảnh thì đặt cạnh nhau; không cắt mép.
+  const anhRong = (ctx, ve, y, nhan, ds) => {
     let yy = y + DEM;
-    yy += doanChu(ctx, ve, k.nhan, LE + DEM, yy, rong_chu, { font: `32px ${DAM}`, cao_dong: 44 }) + 12;
+    yy += doanChu(ctx, ve, nhan, LE + DEM, yy, rong_chu, { font: `32px ${DAM}`, cao_dong: 44 }) + 12;
     if (!ds.length) return yy - y + doanChu(ctx, ve, 'Chưa có ảnh', LE + DEM, yy, rong_chu, { mau: MO }) + DEM;
     const w = ds.length === 1 ? rong_chu : (rong_chu - 24) / 2;
     const hh = (w * 3) / 4;
@@ -369,9 +368,15 @@ export async function veAnhBaiLam(buoi, hd) {
       };
       if (k.loai === 'o' || k.loai === 'phan') {
         const nhan = k.tang ? nhanTang(k.tang) : k.phan ? nhanPhan(k.phan) : null;
+        const tren_giay = k.giay && hinh.get(khoaKhoi(buoi.so, hd, { id: k.giay })) ? 'Em viết trên giấy.' : null;
         the((c, v, y0) => theCauHoi(c, v, y0, {
-          nhan, hoi: k.hoi || PHAN[k.phan].hoi, tra_loi: traLoi(lay(khoa)), anh: hinh.get(`${khoa}.ve`),
+          nhan, hoi: k.hoi || PHAN[k.phan].hoi, tra_loi: traLoi(lay(khoa)) || tren_giay, anh: hinh.get(`${khoa}.ve`),
         }));
+      } else if (k.loai === 'anh_giay') {
+        if (hinh.get(khoa)) the((cx, v, y0) => anhRong(cx, v, y0, k.nhan, [hinh.get(khoa)]));
+      } else if (k.loai === 'nv_moi') {
+        const ten = traLoi(lay(`${khoa}.ten`));
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.nhan, tra_loi: ten ? `Tên: ${ten}` : null, anh: hinh.get(khoa), co_anh: [300, 400] }));
       } else if (k.loai === 'goi_y') {
         the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.hoi, tra_loi: traLoi(lay(khoa)) }));
       } else if (k.loai === 'link') {
@@ -391,7 +396,8 @@ export async function veAnhBaiLam(buoi, hd) {
         const khoa_anh = k.loai === 'khung' ? hd.khoi.filter((x) => x.loai === 'khung').map(k_) : KHOA_PHIM.khung;
         the((cx, v, y0) => luoiKhung(cx, v, y0, khoa_anh));
       } else if (k.loai === 'anh_phieu') {
-        the((cx, v, y0) => anhPhieu(cx, v, y0, k));
+        const ds = [1, 2].map((i) => hinh.get(`${khoa}.${i}`)).filter(Boolean);
+        the((cx, v, y0) => anhRong(cx, v, y0, k.nhan, ds));
       } else if (k.loai === 'so_canh') {
         const n = soCanh();
         the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.hoi, tra_loi: n ? `${n} cảnh` : null }));

@@ -92,10 +92,10 @@ export function cho(ms) {
   return new Promise((ok) => setTimeout(ok, ms));
 }
 
-export function ngayHomNay(d = new Date()) {
-  const hai = (n) => String(n).padStart(2, '0');
-  return `${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()}`;
-}
+const hai = (n) => String(n).padStart(2, '0');
+export const gioPhut = (t) => `${hai(new Date(t).getHours())}:${hai(new Date(t).getMinutes())}`;
+export const ngayThang = (t) => `${hai(new Date(t).getDate())}/${hai(new Date(t).getMonth() + 1)}`;
+export const ngayHomNay = (d = new Date()) => `${ngayThang(d)}/${d.getFullYear()}`;
 
 // Khi có lớp phủ: trang phía sau không cuộn, không nhận chạm và phím Tab (inert), chỉ lớp phủ dùng được.
 let so_lop_phu = 0;

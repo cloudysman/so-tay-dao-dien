@@ -1,7 +1,7 @@
 // Điểm vào của app: nạp bài làm, đăng ký service worker, chuyển màn hình theo địa chỉ sau dấu #.
 //   #/chao            chọn hình đại diện, biệt danh
 //   #/                trang chủ
-//   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động)
+//   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động); link thầy gửi bố mẹ nộp bài có thêm mã lớp: #/b/1/ve_nha/<6 số>
 //   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu); mở được cả khi chưa có biệt danh
 //   #/bo-me           mục dành cho bố mẹ, thầy
 // Hoạt động, trò chơi của buổi chưa mở (mo_buoi.js) thì hiện màn "Buổi N chưa mở"; các buổi mở đổi thì vẽ lại trang chủ
@@ -20,7 +20,7 @@ import { manTangNao } from './screens/b1/tang_nao.js';
 import { manAiLam } from './screens/b1/ai_lam.js';
 import { manSachLat } from './screens/b1/sach_lat.js';
 import { manTuiMu } from './screens/b1/tui_mu.js';
-import { khoiDongNop } from './nop_ket_qua.js';
+import { khoiDongNop, luuMaLopLink } from './nop_ket_qua.js';
 import { daMo, suKienBuoi, khoiDongBuoi } from './mo_buoi.js';
 
 const MAN_B1 = new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam', manAiLam], ['sach-lat', manSachLat], ['tui-mu', manTuiMu]]);
@@ -42,6 +42,7 @@ function veMan() {
   }
   can_ve_lai = false;
   clearTimeout(hen_ve_lai);
+  if (phan[0] === 'b' && /^\d{6}$/.test(phan[3] || '')) luuMaLopLink(phan[3]);
   const co_ho_so = !!lay('ho_so');
   dongLopPhuKhiRoiMan(); // hộp hỏi, bảng vẽ... của màn cũ không được nằm lại trên màn mới
   don_dep?.();

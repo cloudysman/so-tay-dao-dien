@@ -1,23 +1,15 @@
 // Mục dành cho bố mẹ, thầy: nộp kết quả cho thầy, các buổi em được làm, xuất PDF, cách thêm app vào màn hình chính,
 // chỗ lưu bài, xoá toàn bộ bài làm.
 import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
-import { h, icon, nut, hinhNhanVat, xacNhan, thongBao, hopLuuTep } from '../ui.js';
+import { h, icon, nut, hinhNhanVat, xacNhan, thongBao, hopLuuTep, gioPhut, ngayThang } from '../ui.js';
 import { xuatPdfTongKet, xuatPdfCaLop } from '../tong_ket.js';
 import { PHIEN_BAN, NGAY_PHIEN_BAN } from '../content.js';
-import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiNeuDoi, lucThayXoa, DIA_CHI_APP } from '../nop_ket_qua.js';
+import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiNeuDoi, lucThayXoa, DIA_CHI_APP, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { CAC_BUOI_CO_HD } from '../chi_tiet.js';
 import { buoiMo, buoiThay, buoiTam, theoThay, datBuoi, hoiNgay, suKienBuoi } from '../mo_buoi.js';
 import { daiDiaChiMoi } from './chao.js';
 
 const buoc = (...con) => h('li', {}, ...con);
-const hai = (n) => String(n).padStart(2, '0');
-const gioPhut = (t) => `${hai(new Date(t).getHours())}:${hai(new Date(t).getMinutes())}`;
-const ngayThang = (t) => `${hai(new Date(t).getDate())}/${hai(new Date(t).getMonth() + 1)}`;
-
-const CHU_GUI = 'biệt danh, hình đại diện, số sao, số phần đã làm của từng hoạt động, số câu đúng ngay lần đầu, số lượt chơi';
-const CHU_BAI_LAM = 'chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi';
-const CHU_ANH = 'ảnh thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp)';
-const CHU_CAC_THU = `bảng tóm tắt (${CHU_GUI}); ${CHU_BAI_LAM}; ${CHU_ANH}`;
 const TOI_DA_ANH_MAY = 60; // bằng TOI_DA_ANH_MAY ở máy chủ (may_chu_lop/lib/bao_ve.js)
 const TEN_MIEN = new URL(DIA_CHI_APP).host;
 
@@ -77,7 +69,7 @@ function theNop() {
     el.replaceChildren(tieuDe(), ...bao_xoa,
       h('p', { text: `Khi bật, máy này tự gửi lên máy chủ của lớp để thầy xem ngay trên Sổ lớp và chiếu Bảng vinh danh: ${CHU_CAC_THU}. `
         + 'Máy cũng mở, khoá các buổi theo thầy chọn ở Sổ lớp. '
-        + 'App không hỏi họ tên thật: em dùng biệt danh, không ghi họ tên thật vào bài, và khi chụp ảnh thì chỉ chụp tranh em vẽ.' }),
+        + 'App không hỏi họ tên thật: em dùng biệt danh, không ghi họ tên thật vào bài; ảnh chỉ chụp bài làm, không chụp mặt em.' }),
       h('label', { class: 'bm-nhan', for: 'ma-lop', text: 'Mã lớp (6 số, thầy đọc cho)' }),
       o, loi,
       h('div', { class: 'hang-nut' }, nut_bat));

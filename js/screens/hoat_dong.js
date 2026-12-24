@@ -8,9 +8,10 @@ import { khoaKhoi, tienDo } from '../tien_do.js';
 import { xuatAnhBaiLam } from '../export.js';
 import { oAnh } from './o_anh.js';
 import { khoiBuoi3 } from './khoi_b3.js';
+import { khoiBaiVeNha } from './bai_ve_nha.js';
 import { caiDatNop } from '../nop_ket_qua.js';
 
-const KHOI_CO_ANH = ['khung', 'anh_phieu', 'anh_nv', 've_nv']; // khối có nút chụp tranh giấy
+const KHOI_CO_ANH = ['khung', 'anh_phieu', 'anh_nv', 've_nv', 'anh_giay', 'nv_moi']; // khối có nút chụp tranh giấy
 
 export function manHoatDong(so, id) {
   const tim = timHoatDong(so, id);
@@ -90,9 +91,15 @@ export function manHoatDong(so, id) {
     nut_anh.addEventListener('click', moVe);
     if (coAnh(`${khoa}.ve`)) capNhatAnh();
     const mau = k.tang ? TANG[k.tang].nen : '#FF7A21';
+    const o = oChu(khoa, k.hoi);
+    if (k.giay) {
+      nghe.add(() => {
+        o.placeholder = coAnh(khoaKhoi(buoi.so, hd, { id: k.giay })) ? 'Đã có ảnh tờ giấy, em không cần gõ lại.' : 'Em viết vào đây…';
+      });
+    }
     return h('section', { class: 'the khoi-o', style: { '--mau': mau } },
       h('div', { class: 'khoi-dau' }, k.tang ? chipTang(k.tang) : null, h('h3', { text: k.hoi })),
-      oChu(khoa, k.hoi),
+      o,
       h('div', { class: 'khoi-duoi' }, nut('Vẽ', { bieu_tuong: 'brush', kieu: 'phu', on: moVe }), nut_anh));
   };
 
@@ -192,7 +199,7 @@ export function manHoatDong(so, id) {
 
   const DUNG = {
     muc: khoiMuc, o: khoiO, ve: khoiVe, link: khoiLink, goi_y: khoiGoiY, phan: khoiPhan, khung: khoiKhung, phim: khoiPhim,
-    ...khoiBuoi3(ctx),
+    ...khoiBuoi3(ctx), ...khoiBaiVeNha(ctx),
   };
 
   const luuAnhBaiLam = async (e) => {
@@ -223,7 +230,7 @@ export function manHoatDong(so, id) {
     // Máy đang nộp kết quả cho thầy: nhắc em bài làm ở đây thầy sẽ xem.
     caiDatNop()
       ? h('p', { class: 'nhac nhac-gui' }, icon('users', { co: 22 }), h('span', {
-        text: `Thầy sẽ xem bài em làm ở đây. Em không ghi họ tên thật, địa chỉ hay số điện thoại nhé.${hd.khoi.some((k) => KHOI_CO_ANH.includes(k.loai)) ? ' Khi chụp ảnh, em chỉ chụp tranh em vẽ thôi.' : ''}`,
+        text: `Thầy sẽ xem bài em làm ở đây. Em không ghi họ tên thật, địa chỉ hay số điện thoại nhé.${hd.khoi.some((k) => KHOI_CO_ANH.includes(k.loai)) ? ' Khi chụp ảnh, em chỉ chụp bài làm, không chụp mặt em.' : ''}`,
       }))
       : null,
     // Tiêu đề các khối là h3. Hoạt động không mở đầu bằng một mục (h2) thì có một h2 ẩn, để trình đọc màn hình
