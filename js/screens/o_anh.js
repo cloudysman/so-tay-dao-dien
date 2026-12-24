@@ -33,7 +33,8 @@ export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay
     try {
       nguon = await anhTuTep(tep);
     } catch {
-      thongBao(`Không mở được ảnh này. Em thử ${chup ? 'chụp lại' : 'chọn ảnh khác'} nhé.`);
+      // Ảnh có sẵn có khi ở định dạng trình duyệt không mở được (HEIC trên Android); chụp bằng nút của app thì máy trả JPEG.
+      thongBao(`Không mở được ảnh này. Em ${chup ? 'chụp lại' : `chọn ảnh khác, hoặc bấm ${nhan_chup}`} nhé.`, { ms: 5000 });
       return;
     }
     if (!cat) {

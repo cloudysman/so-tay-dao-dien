@@ -832,7 +832,8 @@ a { color: inherit; }
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 92vw;
+  width: max-content; /* left: 50% làm khung chỉ rộng nửa màn hình nếu để tự co */
+  max-width: min(92vw, 640px);
   padding: 10px 20px 10px 12px;
   border-radius: 20px;
   background: var(--than);
