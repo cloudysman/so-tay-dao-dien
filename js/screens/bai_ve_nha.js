@@ -1,7 +1,6 @@
 // Các khối riêng của Bài về nhà:
-//   anh_giay  ảnh tờ giấy em đã viết sẵn, thay cho gõ lại từng câu
-//   nv_moi    tên và ảnh tranh của nhân vật mới
-//   nop_bai   nút Nộp bài cho thầy và trạng thái: đang gửi, thầy đã nhận lúc mấy giờ, chưa gửi được
+//   nv_moi   tên và ảnh tranh của nhân vật mới
+//   nop_bai  nút Nộp bài cho thầy và trạng thái: đang gửi, thầy đã nhận lúc mấy giờ, chưa gửi được
 // Nút nộp bài dùng mã lớp có sẵn trong link thầy gửi bố mẹ (app.js, nop_ket_qua.js maLopLink). Link không có mã thì hiện
 // ô gõ mã lớp. Máy nộp được một lần thì các lần sau không cần mã nữa.
 import { lay, dat, coAnh, ghiHet } from '../db.js';
@@ -11,8 +10,6 @@ import { nvCoTen } from '../buoi3.js';
 import { caiDatNop, trangThaiNop, suKienNop, nopBai, trangThaiBai, maLopLink, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { oAnh } from './o_anh.js';
 
-const NHAN_CHON = 'Chọn ảnh có sẵn';
-
 // Trình duyệt nằm trong Zalo, Facebook: có máy không mở được máy ảnh, hoặc tải lại trang lúc chụp xong.
 const TRONG_ZALO = /zalo/i.test(navigator.userAgent);
 const TRONG_FACEBOOK = /FBAN|FBAV|FB_IAB/.test(navigator.userAgent);
@@ -20,20 +17,6 @@ const TRONG_FACEBOOK = /FBAN|FBAV|FB_IAB/.test(navigator.userAgent);
 // ctx: { buoi, hd, doi, napAnhNho, ve, nghe, don } của màn hoạt động.
 export function khoiBaiVeNha(ctx) {
   const { buoi, hd, nghe, don } = ctx;
-
-  const anhGiayKhoi = (k) => {
-    const khoa = khoaKhoi(buoi.so, hd, k);
-    const o = oAnh(ctx, {
-      khoa, ten: 'ảnh tờ giấy bài 1', cat: false, lop: 'phieu doc', nhan_chup: 'Chụp tờ giấy', nhan_chon: NHAN_CHON, kieu_chup: 'phu', trong: [],
-    });
-    const hien = () => { o.vung.hidden = !coAnh(khoa); }; // chưa có ảnh thì không để khung trống
-    nghe.add(hien);
-    hien();
-    return h('section', { class: 'the khoi-giay rong' },
-      h('p', { class: 'khoi-giay-hoi' }, icon('camera'), h('span', { text: k.hoi })),
-      o.vung,
-      h('div', { class: 'khoi-duoi' }, o.cac_nut));
-  };
 
   const nvMoiKhoi = (k) => {
     const khoa = khoaKhoi(buoi.so, hd, k);
@@ -43,7 +26,7 @@ export function khoiBaiVeNha(ctx) {
     });
     o_ten.addEventListener('input', () => { dat(`${khoa}.ten`, o_ten.value); ctx.doi(); });
     const o = oAnh(ctx, {
-      khoa, ten: 'tranh nhân vật mới', cat: false, lop: 'phieu doc', nhan_chup: 'Chụp ảnh tranh', nhan_chon: NHAN_CHON,
+      khoa, ten: 'tranh nhân vật mới', cat: false, lop: 'phieu doc', nhan_chup: 'Chụp ảnh tranh', nhan_chon: 'Chọn ảnh có sẵn',
       trong: [icon('camera', { co: 40 }), h('span', { text: 'Chưa có ảnh tranh' })],
     });
     return h('section', { class: 'the khoi-nv-moi rong' },
@@ -197,7 +180,7 @@ export function khoiBaiVeNha(ctx) {
       nhacTrinhDuyet(buoi.so), vung_ma, trang_thai, h('div', { class: 'hang-nut' }, nut_nop), cho_lop, dong_y);
   };
 
-  return { anh_giay: anhGiayKhoi, nv_moi: nvMoiKhoi, nop_bai: nopBaiKhoi };
+  return { nv_moi: nvMoiKhoi, nop_bai: nopBaiKhoi };
 }
 
 // Trang mở trong Zalo, Facebook: nhắc bố mẹ mở bằng trình duyệt của máy nếu không lấy được ảnh. Link chép ra là link thầy

@@ -9,12 +9,12 @@ export const khoaXong = (so, id) => `b${so}.${id}.xong`;
 
 const coChu = (v) => typeof v === 'string' && v.trim() !== '';
 
-// true/false: khối đã làm chưa; null: khối không tính (tiêu đề nhỏ, link, ảnh tờ giấy, nút nộp bài).
+// true/false: khối đã làm chưa; null: khối không tính (tiêu đề nhỏ, link, nút nộp bài).
 export function khoiXong(so, hd, khoi) {
   const khoa = khoaKhoi(so, hd, khoi);
   switch (khoi.loai) {
-    case 'o': // khoi.giay: em viết cả bài ra giấy rồi chụp một ảnh thay cho gõ
-      return coChu(lay(khoa)) || coAnh(`${khoa}.ve`) || (!!khoi.giay && coAnh(khoaKhoi(so, hd, { id: khoi.giay })));
+    case 'o':
+      return coChu(lay(khoa)) || coAnh(`${khoa}.ve`);
     case 'nv_moi':
       return coChu(lay(`${khoa}.ten`)) && coAnh(khoa);
     case 'goi_y':

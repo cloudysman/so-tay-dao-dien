@@ -92,14 +92,8 @@ function mucKhoi(so, hd, k, lucAnh) {
   switch (k.loai) {
     case 'muc':
       return [{ nhan: k.ten, tieu_de: true }];
-    case 'o': {
-      const o = m(k.tang ? `${TANG[k.tang].ten}. ${k.hoi}` : k.hoi, { chu: lay(khoa), anh: [`${khoa}.ve`] });
-      const tren_giay = !!k.giay && coAnh(khoaKhoi(so, hd, { id: k.giay })); // xem lời dặn ở anh_giay
-      return tren_giay && !o.chu && !o.anh ? [] : [o];
-    }
-    case 'anh_giay':
-      // Không bắt buộc: chưa chụp thì không ghi là chưa làm.
-      return coAnh(khoa) ? [m(k.nhan, { anh: [khoa], them: 'Câu nào không hiện ở dưới thì bé viết trên giấy.' })] : [];
+    case 'o':
+      return [m(k.tang ? `${TANG[k.tang].ten}. ${k.hoi}` : k.hoi, { chu: lay(khoa), anh: [`${khoa}.ve`] })];
     case 'nv_moi': {
       const ten = catChu(lay(`${khoa}.ten`));
       return [m(k.nhan, { chu: ten ? `Tên: ${ten}` : '', anh: [khoa] })];

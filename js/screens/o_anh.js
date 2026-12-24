@@ -6,10 +6,10 @@ import { chonAnh, anhTuTep, catAnh, canvasTuBlob, raBlob } from '../photo.js';
 // ctx: { napAnhNho, ve, doi } của màn hoạt động.
 // ten: tên ngắn của tranh, dùng cho nút xoá và hộp hỏi ("tranh khung Cao trào").
 // trong: các phần tử hiện khi chưa có ảnh. cat = false: giữ nguyên cả ảnh, không cắt khung.
-// nhan_chon: chữ của nút chọn ảnh có sẵn trong máy (để trống thì không có nút này). kieu_chup: kiểu của nút chụp.
+// nhan_chon: chữ của nút chọn ảnh có sẵn trong máy (để trống thì không có nút này).
 // Trả về { vung, cac_nut } để khối tự xếp chỗ.
 export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay = false, ten_ve = '', nhan_chup = 'Chụp tranh giấy', nhan_chon = '',
-  kieu_chup = 'chinh', lop = '' }) {
+  lop = '' }) {
   const anh = h('img', { class: 'khung-anh', alt: ten });
   const cho_trong = h('span', { class: 'khung-trong' }, ...trong);
   const nut_chinh = cat ? nut('Chỉnh khung', { bieu_tuong: 'crop', kieu: 'phu' }) : null;
@@ -68,7 +68,7 @@ export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay
   nut_xoa.hidden = true;
   if (coAnh(khoa)) capNhat();
   const cac_nut = [
-    nut(nhan_chup, { bieu_tuong: 'camera', kieu: kieu_chup, on: () => layTep(true) }),
+    nut(nhan_chup, { bieu_tuong: 'camera', kieu: 'chinh', on: () => layTep(true) }),
     nhan_chon ? nut(nhan_chon, { bieu_tuong: 'photo', kieu: 'phu', on: () => layTep(false) }) : null,
     ve_ngay ? nut('Vẽ ngay', { bieu_tuong: 'brush', kieu: 'phu', on: async () => { await ctx.ve(khoa, ten_ve); capNhat(); } }) : null,
     nut_chinh,

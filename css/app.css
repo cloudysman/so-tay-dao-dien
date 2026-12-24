@@ -666,10 +666,6 @@ a { color: inherit; }
 .hd-tien-do { display: flex; align-items: center; gap: 10px; margin: 0; font: 800 20px/1.2 var(--chu-nut); }
 
 /* ---------- Bài về nhà (screens/bai_ve_nha.js) ---------- */
-.khoi-giay { padding: 14px 18px; border-style: dashed; background: #FBF5EA; }
-.khoi-giay-hoi { display: flex; align-items: center; gap: 10px; margin: 0; }
-.khoi-giay-hoi svg { flex: none; }
-.khoi-giay .khung-vung { margin-top: 12px; }
 .khoi-nv-moi { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); grid-template-areas: "anh ten" "anh nut"; grid-template-rows: auto 1fr; gap: 16px 24px; }
 .khoi-nv-moi .khung-vung { grid-area: anh; }
 .nv-moi-ten { grid-area: ten; }

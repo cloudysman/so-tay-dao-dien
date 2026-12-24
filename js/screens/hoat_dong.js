@@ -11,7 +11,7 @@ import { khoiBuoi3 } from './khoi_b3.js';
 import { khoiBaiVeNha } from './bai_ve_nha.js';
 import { caiDatNop } from '../nop_ket_qua.js';
 
-const KHOI_CO_ANH = ['khung', 'anh_phieu', 'anh_nv', 've_nv', 'anh_giay', 'nv_moi']; // khối có nút chụp tranh giấy
+const KHOI_CO_ANH = ['khung', 'anh_phieu', 'anh_nv', 've_nv', 'nv_moi']; // khối có nút chụp tranh giấy
 
 export function manHoatDong(so, id) {
   const tim = timHoatDong(so, id);
@@ -91,15 +91,9 @@ export function manHoatDong(so, id) {
     nut_anh.addEventListener('click', moVe);
     if (coAnh(`${khoa}.ve`)) capNhatAnh();
     const mau = k.tang ? TANG[k.tang].nen : '#FF7A21';
-    const o = oChu(khoa, k.hoi);
-    if (k.giay) {
-      nghe.add(() => {
-        o.placeholder = coAnh(khoaKhoi(buoi.so, hd, { id: k.giay })) ? 'Đã có ảnh tờ giấy, em không cần gõ lại.' : 'Em viết vào đây…';
-      });
-    }
     return h('section', { class: 'the khoi-o', style: { '--mau': mau } },
       h('div', { class: 'khoi-dau' }, k.tang ? chipTang(k.tang) : null, h('h3', { text: k.hoi })),
-      o,
+      oChu(khoa, k.hoi),
       h('div', { class: 'khoi-duoi' }, nut('Vẽ', { bieu_tuong: 'brush', kieu: 'phu', on: moVe }), nut_anh));
   };
 
