@@ -1,5 +1,6 @@
 // Chụp tranh giấy: chọn ảnh từ máy ảnh, xoay đúng chiều theo EXIF, thu nhỏ (cạnh dài <= 1600 px),
 // rồi cắt khung (mặc định 4:3; tranh nhân vật 3:4). Kéo ảnh, chụm hai ngón hoặc bấm nút để phóng to, thu nhỏ.
+// Tờ giấy gấp làm bốn thì cắt một lần ra 4 khung (chia_4).
 import { h, nut, moLopPhu } from './ui.js';
 
 const CANH_TOI_DA = 1600;
@@ -68,8 +69,8 @@ export function chonAnh({ chup = true } = {}) {
   });
 }
 
-// Tệp ảnh -> canvas đã xoay đúng chiều, cạnh dài <= 1600 px.
-export async function anhTuTep(tep) {
+// Tệp ảnh -> canvas đã xoay đúng chiều, cạnh dài <= canh px.
+export async function anhTuTep(tep, canh = CANH_TOI_DA) {
   const [huong, tu] = await Promise.all([docHuongExif(tep).catch(() => 1), trinhDuyetTuXoay()]);
   const url = URL.createObjectURL(tep);
   try {
@@ -77,7 +78,7 @@ export async function anhTuTep(tep) {
     img.src = url;
     await img.decode();
     const xoay_tay = !tu && huong > 1;
-    const tl = Math.min(1, CANH_TOI_DA / Math.max(img.naturalWidth, img.naturalHeight));
+    const tl = Math.min(1, canh / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.round(img.naturalWidth * tl);
     const hh = Math.round(img.naturalHeight * tl);
     const doi_chieu = xoay_tay && huong >= 5;
@@ -117,12 +118,39 @@ function xoay90(nguon) {
   return c;
 }
 
+function catVung(nguon, x, y, w, hh, rong = w) {
+  const c = taoCanvas(Math.round(rong), Math.round((rong * hh) / w));
+  c.getContext('2d').drawImage(nguon, x, y, w, hh, 0, 0, c.width, c.height);
+  return raBlob(c);
+}
+
+// Chia vùng (x, y, w, hh) của ảnh thành 4 khung 4:3 theo thứ tự đọc, bỏ phần nếp gấp ở mép. Mỗi khung giữ thêm ảnh gốc
+// rộng hơn một chút (goc) để em còn chỉnh lại từng khung.
+async function chiaBon(nguon, x, y, w, hh) {
+  const [ow, oh] = [w / 2, hh / 2];
+  const kh = Math.min(oh * 0.97, (ow * 0.97 * 3) / 4);
+  const kw = (kh * 4) / 3;
+  const ra = [];
+  for (let i = 0; i < 4; i += 1) {
+    const [ox, oy] = [x + (i % 2) * ow, y + Math.floor(i / 2) * oh];
+    const [kx, ky] = [ox + (ow - kw) / 2, oy + (oh - kh) / 2];
+    const gx = Math.max(0, ox - ow * 0.08);
+    const gy = Math.max(0, oy - oh * 0.08);
+    const gw = Math.min(nguon.width, ox + ow * 1.08) - gx;
+    const gh = Math.min(nguon.height, oy + oh * 1.08) - gy;
+    const [blob, goc] = await Promise.all([catVung(nguon, kx, ky, kw, kh), catVung(nguon, gx, gy, gw, gh)]);
+    ra.push({ blob, goc, cat: { x: (kx - gx) / gw, y: (ky - gy) / gh, w: kw / gw } });
+  }
+  return ra;
+}
+
 // Mở khung cắt theo tỉ lệ ti_le (rộng / cao). cat_cu: { x, y, w } (theo tỉ lệ ảnh) để chỉnh lại khung đã cắt.
-// Trả về { blob, goc, cat } hoặc null nếu em bấm Huỷ.
-export function catAnh(nguon_vao, cat_cu = null, { ti_le = 4 / 3 } = {}) {
+// Trả về { blob, goc, cat } hoặc null nếu em bấm Huỷ. chia_4: khung là cả tờ giấy gấp làm bốn, trả về mảng 4 khung.
+export function catAnh(nguon_vao, cat_cu = null, { ti_le = 4 / 3, chia_4 = false } = {}) {
   let nguon = nguon_vao;
   let huy = null; // gán ở cuối hàm
-  const lp = moLopPhu('cat-anh', { nhan: 'Chỉnh khung tranh', khi_roi_man: () => huy?.() });
+  const tieu_de = chia_4 ? 'Chỉnh tờ giấy' : 'Chỉnh khung tranh';
+  const lp = moLopPhu('cat-anh', { nhan: tieu_de, khi_roi_man: () => huy?.() });
   const canvas = h('canvas', { class: 'ca-canvas', 'aria-label': 'Kéo ảnh để chỉnh khung' });
   const ctx = canvas.getContext('2d');
   const vung = h('div', { class: 'ca-giua' }, canvas);
@@ -151,6 +179,15 @@ export function catAnh(nguon_vao, cat_cu = null, { ti_le = 4 / 3 } = {}) {
     ctx.strokeStyle = '#FFD166';
     ctx.lineWidth = 4;
     ctx.strokeRect(khung.x, khung.y, khung.w, khung.h);
+    if (!chia_4) return;
+    ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.moveTo(khung.x + khung.w / 2, khung.y);
+    ctx.lineTo(khung.x + khung.w / 2, khung.y + khung.h);
+    ctx.moveTo(khung.x, khung.y + khung.h / 2);
+    ctx.lineTo(khung.x + khung.w, khung.y + khung.h / 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
   };
   const datKhoiDau = () => {
     if (cat_cu) {
@@ -242,19 +279,21 @@ export function catAnh(nguon_vao, cat_cu = null, { ti_le = 4 / 3 } = {}) {
         const cy = (khung.y - oy) / s;
         const cw = khung.w / s;
         const ch = khung.h / s;
+        if (chia_4) {
+          ket_thuc(await chiaBon(nguon, cx, cy, cw, ch));
+          return;
+        }
         const rw = Math.round(Math.min(CANH_TOI_DA * Math.min(1, ti_le), cw));
-        const ra = taoCanvas(rw, Math.round(rw / ti_le));
-        ra.getContext('2d').drawImage(nguon, cx, cy, cw, ch, 0, 0, ra.width, ra.height);
-        const [blob, goc] = await Promise.all([raBlob(ra), raBlob(nguon)]);
+        const [blob, goc] = await Promise.all([catVung(nguon, cx, cy, cw, ch, rw), raBlob(nguon)]);
         ket_thuc({ blob, goc, cat: { x: cx / nguon.width, y: cy / nguon.height, w: cw / nguon.width } });
       },
     });
     lp.el.append(
       h('div', { class: 'bv-dau' },
-        h('h2', { class: 'bv-tieu-de', text: 'Chỉnh khung tranh' }),
+        h('h2', { class: 'bv-tieu-de', text: tieu_de }),
         nut('Huỷ', { kieu: 'phu', on: () => ket_thuc(null) }),
         nut_xong),
-      h('p', { class: 'ca-loi', text: 'Kéo ảnh cho tranh nằm gọn trong khung vàng.' }),
+      h('p', { class: 'ca-loi', text: chia_4 ? 'Kéo ảnh cho cả tờ giấy nằm gọn trong khung vàng, nếp gấp trùng hai đường kẻ.' : 'Kéo ảnh cho tranh nằm gọn trong khung vàng.' }),
       vung,
       h('div', { class: 'bv-cong-cu' },
         h('div', { class: 'bv-nhom' },

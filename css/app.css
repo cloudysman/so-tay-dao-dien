@@ -714,6 +714,9 @@ a { color: inherit; }
 .chua-mo-chu { flex: 1 1 280px; }
 .chua-mo-chu p { margin: 0 0 8px; font-size: 20px; }
 .chua-mo-chu .hang-nut { margin-top: 8px; }
+.vao-lop-bao { min-height: 1.4em; }
+.chua-mo-chu .vao-lop-bao { margin: 12px 0 0; }
+.vao-lop-bao.loi { color: #9B1C31; }
 .chua-mo-ten { display: flex; align-items: center; gap: 8px; color: var(--mo); font: 800 20px/1.3 var(--chu-nut); }
 
 /* ---------- Lớp phủ, hộp thoại ---------- */

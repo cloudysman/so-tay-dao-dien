@@ -3,6 +3,7 @@
 import { BUOI, duongDan } from '../content.js';
 import { lay } from '../db.js';
 import { h, icon, hinhNhanVat, giuDeMo } from '../ui.js';
+import { nutGoSo, phanMo } from '../mat_ma.js';
 import { tienDo, tongSao } from '../tien_do.js';
 import { buoiMo, theoDoiBuoi } from '../mo_buoi.js';
 import { oAvatar, daiNhacLuuBai, daiDiaChiMoi } from './chao.js';
@@ -28,6 +29,7 @@ function theBuoi(b, mo) {
   return h('li', { class: 'the the-buoi', value: b.so },
     h('div', { class: 'the-buoi-dau' }, h('span', { class: 'chip-buoi mo', text: `Buổi ${b.so}` })),
     h('h2', { class: 'the-buoi-ten', text: b.ten }),
+    b.so === 2 && !phanMo('tho') ? nutGoSo({ kieu: 'chinh', lop: 'nut-go-so' }) : null, // hết số để gõ thì bỏ nút
     h('ul', { class: 'ds-hd' }, b.hoat_dong.map((hd) => hangHoatDong(b.so, hd))));
 }
 

@@ -5,11 +5,12 @@ import { h, icon } from './ui.js';
 
 const KHOA_TAT = 'cai_dat.tat_tieng';
 let ctx = null;
-let nhieu = null; // tiếng xào xạc dùng chung (lật giấy, lắc túi)
+let nhieu = null; // tiếng ồn trắng dùng chung (lật giấy, lắc túi, gió, mưa)
 
-const daTat = () => lay(KHOA_TAT) === true;
+export const daTat = () => lay(KHOA_TAT) === true;
 
-function layCtx() {
+// Bộ phát tiếng dùng chung của app (null nếu máy không có Web Audio).
+export function layCtx() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -41,7 +42,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && ctx) chuanBiTieng();
 });
 
-function not(c, { f, f2, t = 0, dai = 0.16, kieu = 'triangle', to = 0.2 }) {
+// Một nốt; dich: chỗ nối vào (mặc định là loa, phim đang ghi thì nối vào đường ghi).
+export function not(c, { f, f2, t = 0, dai = 0.16, kieu = 'triangle', to = 0.2 }, dich = c.destination) {
   const t0 = c.currentTime + t;
   const o = c.createOscillator();
   const g = c.createGain();
@@ -51,28 +53,33 @@ function not(c, { f, f2, t = 0, dai = 0.16, kieu = 'triangle', to = 0.2 }) {
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(to, t0 + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dai);
-  o.connect(g).connect(c.destination);
+  o.connect(g).connect(dich);
   o.start(t0);
   o.stop(t0 + dai + 0.03);
 }
 
-function xaoXac(c, { t = 0, dai = 0.06, to = 0.16, tan = 2500 }) {
+// Đoạn tiếng ồn trắng dài 1 giây, dùng chung và phát lặp được.
+export function tiengOn(c) {
   if (!nhieu) {
-    nhieu = c.createBuffer(1, Math.round(c.sampleRate * 0.3), c.sampleRate);
+    nhieu = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = nhieu.getChannelData(0);
     for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
   }
+  return nhieu;
+}
+
+export function xaoXac(c, { t = 0, dai = 0.06, to = 0.16, tan = 2500 }, dich = c.destination) {
   const t0 = c.currentTime + t;
   const nguon = c.createBufferSource();
   const loc = c.createBiquadFilter();
   const g = c.createGain();
-  nguon.buffer = nhieu;
+  nguon.buffer = tiengOn(c);
   loc.type = 'bandpass';
   loc.frequency.value = tan;
   loc.Q.value = 0.9;
   g.gain.setValueAtTime(to, t0);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dai);
-  nguon.connect(loc).connect(g).connect(c.destination);
+  nguon.connect(loc).connect(g).connect(dich);
   nguon.start(t0);
   nguon.stop(t0 + dai + 0.02);
 }

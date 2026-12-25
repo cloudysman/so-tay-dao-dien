@@ -1,6 +1,6 @@
-// Khung chung của 5 hoạt động buổi 1: đầu trang (về trang chủ, tên hoạt động, nút tắt tiếng),
+// Khung chung của các trò chơi trong giờ học: đầu trang (về trang chủ, tên hoạt động, nút tắt tiếng),
 // ô lời nhắc có Pai hoặc Mai, màn kết có câu nối sang hoạt động sau, và ngôi sao khi làm xong.
-// Mở thẳng bằng địa chỉ #/b1/<mã> được cả khi em chưa có biệt danh; sao chỉ lưu khi đã có hồ sơ.
+// Trò buổi 1 mở thẳng bằng địa chỉ #/b1/<mã> được cả khi em chưa có biệt danh; sao chỉ lưu khi đã có hồ sơ.
 import { HOAT_DONG_B1 } from '../../noi_dung_b1.js';
 import { lay, datNgay } from '../../db.js';
 import { h, icon, nut, hinhNhanVat, datHinhNhanVat, thongBao } from '../../ui.js';
@@ -8,16 +8,17 @@ import { chuanBiTieng, nutTieng, keu, dungDoc } from '../../am_thanh.js';
 import { phaoGiay } from '../../hieu_ung.js';
 import { khoaXong } from '../../tien_do.js';
 
-export function khungB1(id) {
-  const so = HOAT_DONG_B1.findIndex((x) => x.id === id);
-  const hd = HOAT_DONG_B1[so];
+// so: buổi; ds: danh sách trò của buổi đó (mỗi trò có id, ten).
+export function khungTro(so, id, ds) {
+  const thu_tu = ds.findIndex((x) => x.id === id);
+  const hd = ds[thu_tu];
   const don = new Set(); // việc dọn khi rời màn (dừng hẹn giờ, dừng đọc)
   const than = h('div', { class: 'b1-than' });
-  const el = h('main', { class: `man man-b1 b1-${id}` },
+  const el = h('main', { class: `man man-b1 b${so}-${id}` },
     h('header', { class: 'dau b1-dau' },
       h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')),
       h('div', { class: 'dau-chu' },
-        h('p', { class: 'dau-phu', text: `Buổi 1 · Hoạt động ${so + 1}/${HOAT_DONG_B1.length}` }),
+        h('p', { class: 'dau-phu', text: `Buổi ${so} · Hoạt động ${thu_tu + 1}/${ds.length}` }),
         h('h1', { class: 'tieu-de', tabindex: '-1', text: hd.ten })),
       nutTieng()),
     than);
@@ -25,7 +26,7 @@ export function khungB1(id) {
 
   // Làm xong: lưu sao (nếu đã có hồ sơ), mừng một lần. im_lang: em đã rời màn, chỉ lưu sao.
   const xong = ({ im_lang = false } = {}) => {
-    const khoa = khoaXong(1, id);
+    const khoa = khoaXong(so, id);
     if (!lay('ho_so') || lay(khoa) === true) return;
     datNgay(khoa, true);
     if (!im_lang) thongBao('Giỏi quá! Em được một ngôi sao.', { hinh: 'pai_cuoi_lon' });
@@ -42,6 +43,8 @@ export function khungB1(id) {
     },
   };
 }
+
+export const khungB1 = (id) => khungTro(1, id, HOAT_DONG_B1);
 
 // Ô lời nhắc: hình Pai hoặc Mai và một câu. kieu: '' (nhắc), 'dung', 'sai'.
 export function oLoiNhac(hinh, chu) {

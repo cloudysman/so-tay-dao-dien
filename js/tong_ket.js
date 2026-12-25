@@ -1,10 +1,14 @@
 // PDF tổng kết bài làm trên máy này, để bố mẹ, thầy gửi cho nhau hoặc in ra.
 // Trang đầu: biệt danh, giờ xuất, số sao, từng hoạt động đã xong hay chưa kèm kết quả ngắn. Sau đó: chi tiết trò chơi
-// buổi 1 (lượt chơi đầu làm số chính, lượt gần nhất ghi kèm), câu của lớp ở Túi mù, rồi ảnh bài làm các hoạt động có
-// chữ, tranh. Chữ vẽ lên canvas nên tiếng Việt hiện đúng ở mọi máy; mỗi trang là một ảnh JPEG (xem pdf.js).
+// buổi 1 (lượt chơi đầu làm số chính, lượt gần nhất ghi kèm), câu của lớp ở Túi mù, chi tiết trò chơi buổi 2 (cùng nội
+// dung với gói gửi cho thầy, xem chi_tiet.js), rồi ảnh bài làm các hoạt động có chữ, tranh. Chữ vẽ lên canvas nên tiếng
+// Việt hiện đúng ở mọi máy; mỗi trang là một ảnh JPEG (xem pdf.js).
 // Không dùng chữ "sai": thẻ em phải đặt lại ghi là "cần thử thêm".
 import { BUOI, TANG } from './content.js';
 import { DO_VUI, TANG_NAO, AI_LAM } from './noi_dung_b1.js';
+import { CAU_NAY } from './noi_dung_b2.js';
+import { docMayChieu, docCuuDieu, soDung, cachPhim } from './buoi2.js';
+import { goiChiTiet } from './chi_tiet.js';
 import { lay } from './db.js';
 import { tienDo, tongSao, khoaXong } from './tien_do.js';
 import { docDapAn, demDung, docTuiMu } from './ket_qua.js';
@@ -275,7 +279,8 @@ function tomLuot(luot, tong, don_vi) {
   return `${dung}/${da_lam} ${don_vi}${chua_xong}`;
 }
 
-const TONG_TRO = { 'do-vui': [DO_VUI.cau.length, 'câu'], 'tang-nao': [TANG_NAO.the.length, 'thẻ'], 'ai-lam': [AI_LAM.the.length, 'thẻ'] };
+const TONG_TRO = { 'do-vui': [DO_VUI.cau.length, 'câu'], 'tang-nao': [TANG_NAO.the.length, 'thẻ'], 'ai-lam': [AI_LAM.the.length, 'thẻ'],
+  'cau-nay': [CAU_NAY.the.length, 'câu'] };
 
 // Câu của lớp ở Túi mù (đủ ba món) và kết quả soi lỗi; chưa đủ ba món thì null.
 function cauTuiMu() {
@@ -283,9 +288,21 @@ function cauTuiMu() {
   return tm?.cau ? { cau: tm.cau, soi: tm.soi } : null;
 }
 
-function ketQuaTroChoi(hd) {
-  const xong = lay(khoaXong(1, hd.id)) === true;
-  const da = TONG_TRO[hd.id] ? docDapAn(hd.id) : null;
+// Hai trò buổi 2 không chấm đúng sai từng câu: kết quả ngắn là hai lần xếp thẻ, là cách bé lấy cho phim.
+function ketQuaBuoi2(id) {
+  if (id === 'may-chieu') {
+    const { lan_1, lan_2 } = docMayChieu();
+    if (!lan_1) return '';
+    return `Đúng chỗ ${soDung(lan_1)}/4 thẻ ở lần đầu${lan_2 ? `, ${soDung(lan_2)}/4 thẻ sau khi xem lại phim` : ''}.`;
+  }
+  if (id !== 'cuu-dieu') return '';
+  const cach = cachPhim(docCuuDieu().chon);
+  return cach ? `Phim của bé: ${cach.chu}` : '';
+}
+
+function ketQuaTroChoi(so, hd) {
+  const xong = lay(khoaXong(so, hd.id)) === true;
+  const da = TONG_TRO[hd.id] ? docDapAn(hd.id, so) : null;
   let ket_qua = '';
   let o = xong ? 'Xong' : 'Chưa';
   if (da) o = `${demDung(da.lan_dau)}/${da.lan_dau.muc.length}`;
@@ -300,8 +317,10 @@ function ketQuaTroChoi(hd) {
   } else if (hd.id === 'tui-mu') {
     const tm = cauTuiMu();
     if (tm) ket_qua = `Câu của lớp: ${tm.cau}`;
+  } else {
+    ket_qua = ketQuaBuoi2(hd.id);
   }
-  const do_dang = !xong && (!!da || (hd.id === 'tui-mu' && !!cauTuiMu()));
+  const do_dang = !xong && !!(da || ket_qua);
   if (!da && !xong && do_dang) o = 'Đang làm';
   return { tinh_trang: { chu: xong ? 'Đã xong' : do_dang ? 'Đang làm' : 'Chưa làm', xong, do_dang }, ket_qua, o };
 }
@@ -342,7 +361,8 @@ export async function xuatPdfTongKet() {
   // Buổi chưa làm gì (trừ buổi 1) chỉ ghi một dòng, đỡ dài tệp.
   const da_mo = BUOI.filter((b) => b.hoat_dong);
   const coLam = (b) => b.hoat_dong.some((hd) => (hd.tro_choi
-    ? lay(khoaXong(b.so, hd.id)) === true || !!(TONG_TRO[hd.id] && docDapAn(hd.id)) || (hd.id === 'tui-mu' && !!cauTuiMu())
+    ? lay(khoaXong(b.so, hd.id)) === true || !!(TONG_TRO[hd.id] && docDapAn(hd.id, b.so)) || (hd.id === 'tui-mu' && !!cauTuiMu())
+      || !!ketQuaBuoi2(hd.id)
     : tienDo(b.so, hd).xong > 0));
   const chua_lam = da_mo.filter((b) => b.so !== 1 && !coLam(b)).map((b) => b.so);
   const tom_tat = { v: 1, biet_danh, luc: luc.toISOString(), sao: tongSao(), hd: [] };
@@ -350,7 +370,7 @@ export async function xuatPdfTongKet() {
     if (chua_lam.includes(b.so)) continue;
     s.tieuDe(`Buổi ${b.so}. ${b.ten}`, { co: 36 });
     for (const hd of b.hoat_dong) {
-      const kq = hd.tro_choi ? ketQuaTroChoi(hd) : ketQuaHoatDong(b.so, hd);
+      const kq = hd.tro_choi ? ketQuaTroChoi(b.so, hd) : ketQuaHoatDong(b.so, hd);
       s.hang(hd.ten, kq.tinh_trang, kq.ket_qua);
       tom_tat.hd.push({ so: b.so, id: hd.id, o: kq.o });
     }
@@ -402,6 +422,21 @@ export async function xuatPdfTongKet() {
     }
   }
 
+  // Chi tiết trò chơi buổi 2
+  const ma_tro_2 = new Set(da_mo.find((b) => b.so === 2).hoat_dong.filter((hd) => hd.tro_choi).map((hd) => hd.id));
+  const tro_2 = goiChiTiet(2).hd.filter((hd) => ma_tro_2.has(hd.id));
+  if (tro_2.length) {
+    s.trangMoi();
+    s.doan('Chi tiết trò chơi buổi 2', { font: `48px ${TIEU_DE}`, cao_dong: 62, sau: 16 });
+    for (const hd of tro_2) {
+      s.tieuDe(hd.ten, { co: 36 });
+      for (const m of hd.muc) {
+        if (m.kq) s.dongDau(`${m.nhan} → ${m.chu}`, { kieu: m.kq, phu: m.kq === 'thu' ? `Cần thử thêm. ${m.them}.` : undefined });
+        else s.doan(`${m.nhan}: ${m.chu}`, { sau: 6 });
+      }
+    }
+  }
+
   // Ảnh bài làm các hoạt động có chữ, tranh
   const co_bai = [];
   for (const b of da_mo) for (const hd of b.hoat_dong) if (!hd.tro_choi && tienDo(b.so, hd).xong > 0) co_bai.push([b, hd]);
@@ -437,9 +472,10 @@ export async function xuatPdfTongKet() {
 // ----- Gộp PDF cả lớp -----
 
 const TEN_NGAN = { 'do-vui': 'Đố vui', 'tang-nao': 'Tầng nào đây?', 'ai-lam': 'Ai làm việc này?', 'sach-lat': 'Sách lật',
-  'tui-mu': 'Túi mù', ve_nha: 'Bài về nhà', yeu_thich: 'Phim em yêu thích' };
+  'tui-mu': 'Túi mù', ve_nha: 'Bài về nhà', yeu_thich: 'Phim em yêu thích', 'cau-nay': 'Câu ở phần mấy?', khung: '4 khung tranh',
+  phim: 'Phim nháp', phan_canh: 'Bảng phân cảnh', nhan_vat: 'Bảng nhân vật', phac_thao: 'Phác thảo', gioi_thieu: 'Giới thiệu' };
 
-// cac_tep: các tệp PDF tổng kết của từng bé (xuất từ app). Trả về tệp gộp: trang đầu có bảng so kết quả buổi 1
+// cac_tep: các tệp PDF tổng kết của từng bé (xuất từ app). Trả về tệp gộp: trang đầu có bảng kết quả từng buổi
 // của cả lớp, sau đó là các trang của từng bé (giữ nguyên ảnh trang, không nén lại). bo_qua: tên các tệp không đọc được.
 export async function xuatPdfCaLop(cac_tep) {
   await Promise.all([document.fonts?.load(`40px ${TIEU_DE}`), document.fonts?.load(`30px ${DAM}`)]).catch(() => {});
@@ -472,17 +508,19 @@ export async function xuatPdfCaLop(cac_tep) {
   s.doan(`Gộp lúc ${hai(luc.getHours())}:${hai(luc.getMinutes())} ngày ${ngayHomNay(luc)}, ${cac_be.length} bé: ${cac_be.map((b) => b.biet_danh).join(', ')}.`,
     { font: `29px ${THUONG}`, mau: MO, sau: 10 });
 
-  const b1 = BUOI.find((b) => b.so === 1);
-  const cot_hd = b1.hoat_dong.map((hd) => ({ id: hd.id, ten: TEN_NGAN[hd.id] || hd.ten }));
   const rong_ten = 190;
-  const rong_o = Math.floor((RONG_CHU - rong_ten) / cot_hd.length);
-  s.tieuDe('Buổi 1. Phim hoạt hình được làm ra thế nào?', { co: 34, giu: 300 });
-  s.bang([{ ten: 'Bé', rong: rong_ten }, ...cot_hd.map((c) => ({ ten: c.ten, rong: rong_o }))],
-    cac_be.map((be) => [be.biet_danh, ...cot_hd.map((c) => {
-      const o = be.tom_tat?.hd?.find((x) => x.so === 1 && x.id === c.id)?.o;
-      return o || (be.tom_tat ? 'Chưa' : '?');
-    })]));
-  s.doan('Ba trò Đố vui, Tầng nào đây?, Ai làm việc này?: số câu hoặc số thẻ bé làm đúng ngay lần đầu / số bé đã làm, tính ở lượt chơi đầu. '
+  const coLamBuoi = (so) => cac_be.some((be) => be.tom_tat?.hd?.some((x) => x.so === so));
+  for (const b of BUOI.filter((x) => x.hoat_dong && (x.so === 1 || coLamBuoi(x.so)))) {
+    const cot_hd = b.hoat_dong.map((hd) => ({ id: hd.id, ten: TEN_NGAN[hd.id] || hd.ten }));
+    const rong_o = Math.floor((RONG_CHU - rong_ten) / cot_hd.length);
+    s.tieuDe(`Buổi ${b.so}. ${b.ten}`, { co: 34, giu: 300 });
+    s.bang([{ ten: 'Bé', rong: rong_ten }, ...cot_hd.map((c) => ({ ten: c.ten, rong: rong_o }))],
+      cac_be.map((be) => [be.biet_danh, ...cot_hd.map((c) => {
+        const o = be.tom_tat?.hd?.find((x) => x.so === b.so && x.id === c.id)?.o;
+        return o || (be.tom_tat ? 'Chưa' : '?');
+      })]));
+  }
+  s.doan('Ô có dấu gạch chéo: số câu hoặc số thẻ bé làm đúng ngay lần đầu / số bé đã làm, tính ở lượt chơi đầu. '
     + 'Xong: đã làm hết. Chưa: chưa làm. Chi tiết từng câu, từng thẻ ở các trang của từng bé phía sau.', { font: `26px ${THUONG}`, mau: MO, cao_dong: 38, sau: 10 });
   if (cac_be.some((be) => !be.tom_tat)) {
     s.doan('Dấu ?: tệp của bé xuất từ bản cũ, chưa có bảng tóm tắt; xem trang của bé phía sau.', { font: `26px ${THUONG}`, mau: MO, cao_dong: 38, sau: 10 });

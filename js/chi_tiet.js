@@ -11,6 +11,8 @@ import { DO_VUI, TANG_NAO, AI_LAM } from './noi_dung_b1.js';
 import { lay, coAnh } from './db.js';
 import { khoaKhoi, khoaXong } from './tien_do.js';
 import { docDapAn, demDung, docTuiMu } from './ket_qua.js';
+import { MAY_CHIEU, CUU_DIEU, CAU_NAY } from './noi_dung_b2.js';
+import { docMayChieu, docCuuDieu, docCauNay, soDung, theChuyen, cachPhim, cauKhung } from './buoi2.js';
 import { soCanh, caoTrao, nvChinh, nvCoTen, canhCua, noiSo, cauGioiThieu } from './buoi3.js';
 
 export const TOI_DA_CHU = 500;
@@ -35,12 +37,13 @@ function mot(nhan, { chu = '', kq = null, them = '', anh = [] } = {}, lucAnh = (
 
 const coNoiDung = (m) => !m.tieu_de && (m.chu || m.anh);
 
-// ----- Trò chơi buổi 1 -----
+// ----- Trò chơi buổi 1, buổi 2 -----
 
 const TRO = {
   'do-vui': { tong: DO_VUI.cau.length, don_vi: 'câu' },
   'tang-nao': { tong: TANG_NAO.the.length, don_vi: 'thẻ', tenCho: (id) => TANG[id]?.ten || id },
   'ai-lam': { tong: AI_LAM.the.length, don_vi: 'thẻ', tenCho: (id) => AI_LAM.o.find((x) => x.id === id)?.ten || id },
+  'cau-nay': { tong: CAU_NAY.the.length, don_vi: 'câu', tenCho: (id) => PHAN[id]?.ten || id },
 };
 
 function tomLuot(luot, { tong, don_vi }) {
@@ -48,10 +51,38 @@ function tomLuot(luot, { tong, don_vi }) {
   return `Đúng ngay lần đầu ${demDung(luot)}/${da_lam} ${don_vi}${da_lam < tong ? ` (đã làm ${da_lam}/${tong} ${don_vi})` : ''}`;
 }
 
-function mucTroChoi(hd) {
-  const xong = lay(khoaXong(1, hd.id)) === true;
+function mucMayChieu() {
+  const v = docMayChieu();
+  const lan = (nhan, ds) => (ds ? [mot(nhan, { chu: `${ds.join(', ')} (đúng chỗ ${soDung(ds)}/4 thẻ)` })] : []);
+  return [
+    ...lan('Xếp lần đầu, theo trí nhớ', v.lan_1),
+    ...lan('Sau khi xem lại phim', v.lan_2),
+    ...(v.lo_nhat ? [mot('Thẻ bé lo nhất', { chu: `${v.lo_nhat}. ${theChuyen(v.lo_nhat).chu}` })] : []),
+  ];
+}
+
+const boDauCuoi = (chu) => chu.replace(/[.?]$/, '');
+
+function mucCuuDieu() {
+  const v = docCuuDieu();
+  const ra = [];
+  if (v.kho) ra.push(mot('Chuyện khó bé chọn', { chu: boDauCuoi(CUU_DIEU.kho.find((x) => x.id === v.kho).chu) }));
+  for (const g of CUU_DIEU.goi_y) if (v.xet[g.id]) ra.push(mot(`AI gợi ý ${g.so}. ${boDauCuoi(g.chu)}`, { chu: CUU_DIEU.xet[v.xet[g.id]].chu }));
+  if (v.chon && v.da_xem) ra.push(mot('Cách bé lấy cho phim', { chu: cachPhim(v.chon).chu }));
+  return ra;
+}
+
+function mucCauNay() {
+  const v = docCauNay();
+  return v.xet ? [mot(`AI gợi ý: ${boDauCuoi(CAU_NAY.goi_y_ai)}`, { chu: `${CUU_DIEU.xet[v.xet].chu}. Vì sao: ${v.ly_do}` })] : [];
+}
+
+function mucTroChoi(so, hd) {
+  if (hd.id === 'may-chieu') return mucMayChieu();
+  if (hd.id === 'cuu-dieu') return mucCuuDieu();
+  const xong = lay(khoaXong(so, hd.id)) === true;
   const tro = TRO[hd.id];
-  const da = tro ? docDapAn(hd.id) : null;
+  const da = tro ? docDapAn(hd.id, so) : null;
   if (da) {
     const ra = [mot('Lượt chơi đầu', { chu: tomLuot(da.lan_dau, tro) })];
     if (hd.id === 'do-vui') {
@@ -69,7 +100,7 @@ function mucTroChoi(hd) {
     if (da.so_luot > 1 && da.gan_nhat && da.gan_nhat.bat_dau !== da.lan_dau.bat_dau) {
       ra.push(mot('Các lượt sau', { chu: `Chơi ${da.so_luot} lượt. Lượt gần nhất: ${tomLuot(da.gan_nhat, tro).toLowerCase()}` }));
     }
-    return ra;
+    return hd.id === 'cau-nay' ? [...ra, ...mucCauNay()] : ra;
   }
   if (hd.id === 'tui-mu') {
     const tm = docTuiMu();
@@ -100,12 +131,10 @@ function mucKhoi(so, hd, k, lucAnh) {
     }
     case 'goi_y':
       return [m(k.hoi, { chu: lay(khoa) })];
-    case 'phan':
-      return [m(`${PHAN[k.phan].ten}. ${PHAN[k.phan].hoi}`, { chu: lay(khoa) })];
     case 've':
       return [m(k.nhan, { anh: [khoa] })];
     case 'khung':
-      return [m(`Khung ${PHAN[k.phan].ten}`, { anh: [khoa] })];
+      return [m(`Khung ${PHAN[k.phan].ten}`, { chu: cauKhung(k.phan).du, anh: [khoa] })];
     case 'phim':
       return [m('Phim nháp', { chu: lay(khoa) === true ? 'Đã xem phim nháp' : '' })];
     case 'anh_phieu':
@@ -159,7 +188,7 @@ export function goiChiTiet(so, { lucAnh = () => 0, lucNop = () => 0 } = {}) {
   const buoi = BUOI.find((b) => b.so === so);
   const hd = [];
   for (const x of buoi?.hoat_dong || []) {
-    const muc = x.tro_choi ? mucTroChoi(x) : x.khoi.flatMap((k) => mucKhoi(so, x, k, lucAnh));
+    const muc = x.tro_choi ? mucTroChoi(so, x) : x.khoi.flatMap((k) => mucKhoi(so, x, k, lucAnh));
     const nop = lucNop(so, x.id);
     if (muc.some(coNoiDung)) hd.push({ id: x.id, ten: x.ten, ...(nop ? { nop } : {}), muc });
   }

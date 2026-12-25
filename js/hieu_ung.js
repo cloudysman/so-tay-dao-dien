@@ -24,6 +24,25 @@ export function chuyenDong(el, khung, ms, easing = 'cubic-bezier(.2,.8,.2,1)') {
   return el.animate(khung, { duration: ms, easing, fill: 'forwards' }).finished.catch(() => {});
 }
 
+// Đổi bố cục có trượt: ghi chỗ đang đứng của các phần tử, chạy doi() (đổi chỗ trong trang), rồi cho từng phần tử trượt từ
+// chỗ cũ tới chỗ mới. Thẻ vừa kéo tới đâu thì trượt tiếp từ đó.
+export function truotCho(els, doi, ms = 260) {
+  const cu = new Map(els.map((el) => [el, el.getBoundingClientRect()]));
+  doi();
+  if (itChuyenDong() || !document.body.animate) return;
+  for (const [el, a] of cu) {
+    if (!el.isConnected || !a.width) continue;
+    const b = el.getBoundingClientRect();
+    const [dx, dy] = [a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2];
+    if (Math.hypot(dx, dy) < 1) continue;
+    el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width})`, zIndex: 5 }, { transform: 'none', zIndex: 5 }],
+      { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+}
+
+// Màn nhỏ: phần vừa hiện nằm ngoài mép màn hình thì cuộn vừa đủ cho em thấy; đang thấy trọn thì đứng yên.
+export const cuonToi = (el) => el.scrollIntoView({ block: 'nearest', behavior: itChuyenDong() ? 'auto' : 'smooth' });
+
 export function lac(el) {
   el.classList.remove('lac');
   void el.offsetWidth; // chạy lại hiệu ứng nếu đang lắc

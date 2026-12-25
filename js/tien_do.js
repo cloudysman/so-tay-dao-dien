@@ -1,16 +1,17 @@
 // Tính phần đã làm của từng hoạt động: mỗi hoạt động làm xong hết các khối được một ngôi sao.
-// Trò chơi buổi 1 (tro_choi) không có khối: chơi hết là xong, lưu ở khoá b1.<mã>.xong.
+// Trò chơi buổi 1, buổi 2 (tro_choi) không có khối: chơi hết là xong, lưu ở khoá b<buổi>.<mã>.xong.
 import { BUOI } from './content.js';
 import { lay, coAnh } from './db.js';
 import { caoTrao, canhCua, nvChinh, nvCoTen } from './buoi3.js';
 
-export const khoaKhoi = (so, hd, khoi) => `b${so}.${hd.id}.${khoi.id}`;
+export const khoaKhoi = (so, hd, khoi) => khoi.khoa || `b${so}.${hd.id}.${khoi.id}`;
 export const khoaXong = (so, id) => `b${so}.${id}.xong`;
 
 const coChu = (v) => typeof v === 'string' && v.trim() !== '';
 
-// true/false: khối đã làm chưa; null: khối không tính (tiêu đề nhỏ, link, nút nộp bài).
+// true/false: khối đã làm chưa; null: khối không tính (tiêu đề nhỏ, link, nút nộp bài, khối ghi khong_dem).
 export function khoiXong(so, hd, khoi) {
+  if (khoi.khong_dem) return null;
   const khoa = khoaKhoi(so, hd, khoi);
   switch (khoi.loai) {
     case 'o':
@@ -18,7 +19,6 @@ export function khoiXong(so, hd, khoi) {
     case 'nv_moi':
       return coChu(lay(`${khoa}.ten`)) && coAnh(khoa);
     case 'goi_y':
-    case 'phan':
     case 'cau_mau':
       return coChu(lay(khoa));
     case 've':

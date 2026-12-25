@@ -4,6 +4,7 @@ import { TANG, PHAN, AVATAR, KHOA_PHIM } from './content.js';
 import { lay, layAnh, coAnh } from './db.js';
 import { ngayHomNay, veBieuTuong } from './ui.js';
 import { khoaKhoi } from './tien_do.js';
+import { cauKhung } from './buoi2.js';
 import { soCanh, caoTrao, nvCoTen, nvChinh, canhCua, noiSo, cauGioiThieu } from './buoi3.js';
 
 const W = 1200;
@@ -228,7 +229,7 @@ export async function veAnhBaiLam(buoi, hd) {
           }
           chip(ctx, true, x + 14, yy + 14, nhanPhan(`p${i + 1}`));
         }
-        const cau = traLoi(lay(KHOA_PHIM.phan[i]));
+        const cau = cauKhung(`p${i + 1}`).du;
         const c = doanChu(ctx, ve, cau || 'Chưa viết', x, yy + o_h + 12, o_w, { font: `26px ${THUONG}`, cao_dong: 36, mau: cau ? THAN : MO });
         cao_hang = Math.max(cao_hang, o_h + 12 + c);
       }
@@ -366,10 +367,10 @@ export async function veAnhBaiLam(buoi, hd) {
         }
         y += cao + 20;
       };
-      if (k.loai === 'o' || k.loai === 'phan') {
-        const nhan = k.tang ? nhanTang(k.tang) : k.phan ? nhanPhan(k.phan) : null;
+      if (k.loai === 'o') {
+        const nhan = k.tang ? nhanTang(k.tang) : null;
         the((c, v, y0) => theCauHoi(c, v, y0, {
-          nhan, hoi: k.hoi || PHAN[k.phan].hoi, tra_loi: traLoi(lay(khoa)), anh: hinh.get(`${khoa}.ve`),
+          nhan, hoi: k.hoi, tra_loi: traLoi(lay(khoa)), anh: hinh.get(`${khoa}.ve`),
         }));
       } else if (k.loai === 'nv_moi') {
         const ten = traLoi(lay(`${khoa}.ten`));

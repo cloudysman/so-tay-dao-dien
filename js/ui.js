@@ -1,4 +1,5 @@
 // Các hàm dựng giao diện dùng chung: phần tử, biểu tượng, hộp xác nhận, lớp phủ, thông báo nhỏ.
+import './cham_nut.js';
 import { ICONS } from './icons.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -110,10 +111,11 @@ const lop_dang_mo = new Map();
 
 // Lớp phủ vừa mở hay vừa đóng: cú chạm đi liền sau (chạm đúp, chạm liên tục của em đang vội) không rơi vào lớp phủ
 // vừa hiện (đóng mất, bấm nhầm Tiếp) hay vào nút nằm bên dưới lớp phủ vừa đóng (mở lại bảng vẽ, hộp xem trước...).
+// Trò chơi đổi bước, đổi nút ngay dưới ngón tay cũng gọi chanChamTrong().
 // Bấm bằng bàn phím (detail = 0) thì không chặn.
 const CHO_CHAM_LAI = 300;
 let chan_cham_den = -Infinity;
-const chanChamTrong = (ms) => { chan_cham_den = Math.max(chan_cham_den, performance.now() + ms); };
+export const chanChamTrong = (ms = CHO_CHAM_LAI) => { chan_cham_den = Math.max(chan_cham_den, performance.now() + ms); };
 document.addEventListener('click', (e) => {
   if (e.detail > 0 && performance.now() < chan_cham_den) {
     e.stopPropagation();

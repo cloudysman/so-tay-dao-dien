@@ -1,18 +1,21 @@
 // Nộp kết quả cho thầy: chỉ chạy khi người lớn bật ở mục bố mẹ, thầy (gõ mã lớp 6 số thầy đọc cho).
 // Gửi lên máy chủ của lớp (MAY_CHU) để thầy chiếu Bảng vinh danh và xem Sổ lớp:
 //   bảng tóm tắt: biệt danh, hình đại diện, phiên bản app, và với mỗi hoạt động em đã làm: buổi, mã, tên, sao,
-//   số phần đã làm, số câu (thẻ) đúng ngay lần đầu, số lượt chơi;
+//   số phần đã làm, số câu (thẻ) đúng ngay lần đầu, số lượt chơi, lựa chọn em đã chốt ở trò buổi 2 (Màn hình lớp);
 //   chi tiết bài làm của từng buổi (chi_tiet.js): chữ em viết, đáp án em chọn ở trò chơi, các tranh, ảnh có trên máy;
 //   ảnh thu nhỏ của từng tranh, ảnh (anh_nho.js: JPEG cạnh dài tối đa 720 px, ảnh bài về nhà 1280 px, không còn EXIF),
 //   gửi riêng từng ảnh.
 // Không gửi họ tên thật. Đây là tệp duy nhất của app được gọi mạng ra ngoài, và chỉ tới MAY_CHU (cong_cu/kiem_tra.py kiểm).
 //
 // Cách gửi: mỗi lần bài làm được lưu thì chờ 3 giây yên rồi tính lại bảng tóm tắt và gói chi tiết của từng buổi; em gõ
-// liên tục thì cứ tối đa 20 giây gửi một lần; rời một hoạt động thì gửi sau 1 giây; app bị ẩn thì gửi ngay. Chỉ gửi phần
+// liên tục thì cứ tối đa 20 giây gửi một lần; rời một hoạt động thì gửi sau 1 giây; em chốt lựa chọn ở trò buổi 2 (cả lớp
+// đang chờ trên Màn hình lớp) hoặc app bị ẩn thì gửi ngay. Chỉ gửi phần
 // khác lần gửi được gần nhất (gói của buổi chưa đổi thì không gửi lại); một lượt gửi tối đa khoảng 72 KB, còn thì gửi
-// tiếp ngay sau. Phần mới ghi đè phần cũ trên máy chủ. Mở app thì gửi lại tất cả một lần. Mất mạng thì thử lại sau
-// 15 giây, 30 giây... tối đa 5 phút một lần; có mạng trở lại hoặc app hiện lại trên màn hình thì xem lại ngay (iPad tắt
-// màn hình có thể làm lỡ hẹn giờ và sự kiện có mạng). Thầy xoá kết quả của máy này (hoặc của cả lớp) thì máy thôi nộp,
+// tiếp ngay sau. Phần mới ghi đè phần cũ trên máy chủ. Mở app thì gửi lại tất cả một lần. Mất mạng thì cứ
+// 15 giây thử lại một lần, vì Wi-Fi vẫn nối mà internet mất thì trình duyệt không báo gì (ảnh: 15 giây, 30 giây, rồi mỗi
+// phút). Có mạng trở lại, app hiện lại trên màn hình (iPad tắt màn hình có thể làm lỡ hẹn giờ và sự kiện có mạng) hoặc em
+// vừa chốt lựa chọn thì gửi ngay; chưa được thì thử lại sau 3 giây, 6 giây, 12 giây, rồi về nhịp trên, vì Wi-Fi vừa nối
+// lại thường mất vài giây mới thông. Thầy xoá kết quả của máy này (hoặc của cả lớp) thì máy thôi nộp,
 // mục bố mẹ, thầy báo cho người lớn; muốn nộp lại thì gõ lại mã lớp.
 //
 // Ảnh thu nhỏ: sau mỗi lần nộp được, máy gửi lần lượt từng ảnh mới hoặc vừa sửa (so mốc của ảnh, db.js phienAnh) và
@@ -31,6 +34,7 @@ import { tienDo } from './tien_do.js';
 import { docDapAn, demDung } from './ket_qua.js';
 import { goiChiTiet, CAC_BUOI_CO_HD } from './chi_tiet.js';
 import { anhNho } from './anh_nho.js';
+import { chonGon } from './buoi2.js';
 
 // Địa chỉ của app và máy chủ của lớp (cùng một nơi trên Vercel).
 export const DIA_CHI_APP = 'https://so-tay-dao-dien.vercel.app';
@@ -44,11 +48,12 @@ const KHOA_ANH = 'nop.anh'; // ảnh thu nhỏ đã gửi: { [khoá ảnh]: { t,
 export const KHOA_BUOI_THAY = 'mo_buoi.thay'; // các buổi thầy mở, theo lần gần nhất máy chủ trả lời: [1, 2]
 const KHOA_BAI = 'nop.bai'; // bài về nhà đã bấm nộp: { '<buổi>.<mã>': { bam, bam_nhan, nhan, ky } }, xem phần Bài về nhà
 const KHOA_LINK = 'nop.ma_lop_link'; // mã lớp trong link thầy gửi bố mẹ, giữ tới khi máy bật nộp xong
-const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam']);
+const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam', 'cau-nay']);
 const CHO_SAU_KHI_LUU = 3000;
 const CHO_TOI_DA = 20000;
 const CHO_KHI_ROI = 1000;
-const CHO_LAU_NHAT = 5 * 60 * 1000;
+// ms chờ trước lần thử lại. Mỗi lần hỏng thì gấp đôi, tới THU_LAI với phần chữ, tới THU_LAI_ANH với ảnh.
+const [THU_LAI_SOM, THU_LAI, THU_LAI_ANH] = [3000, 15000, 60000];
 const TOI_DA_LUOT = 72 * 1024; // byte của thân một lượt gửi (máy chủ nhận tối đa 96 KB)
 const TOI_DA_GOI = 24 * 1024; // byte của một gói chi tiết (máy chủ nhận tối đa 24 KB)
 const TOI_DA_KEEPALIVE = 55000; // byte; gửi lúc app bị ẩn (keepalive) trình duyệt chỉ cho tối đa 64 KiB
@@ -65,11 +70,11 @@ const da_gui_ct = new Map(); // số buổi -> gói chi tiết (JSON) đã gửi
 const gui_lai_het = new Set(); // các buổi phải gửi lại dù gói không đổi (mở app, Gửi lại ngay, vừa bật)
 let cho_tu = 0; // lúc bài được lưu mà chưa gửi (0: không có bài chờ gửi)
 let hen = null;
-let cho_thu_lai = 15000;
+let cho_thu_lai = THU_LAI;
 let can_gui_lai = false;
 let dang_gui_anh = false;
 let hen_anh = null;
-let cho_thu_lai_anh = 15000;
+let cho_thu_lai_anh = THU_LAI;
 const bo_qua_anh = new Map(); // khoá ảnh -> mốc của bản ảnh không gửi được (ảnh hỏng, quá lớn, máy đã đủ ảnh)
 const anhHong = (khoa) => bo_qua_anh.has(khoa) && bo_qua_anh.get(khoa) === phienAnh(khoa); // em chụp lại thì gửi bản mới
 
@@ -89,7 +94,7 @@ export const loiNop = (ma) => LOI[ma] || 'Máy chủ đang bận, app sẽ tự 
 
 // Những thứ máy gửi, để nói rõ với bố mẹ ở mục bố mẹ, thầy và cạnh nút Nộp bài cho thầy.
 export const CHU_CAC_THU = 'bảng tóm tắt (biệt danh, hình đại diện, số sao, số phần đã làm của từng hoạt động, số câu đúng '
-  + 'ngay lần đầu, số lượt chơi, lúc nộp bài về nhà); chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi; ảnh '
+  + 'ngay lần đầu, số lượt chơi, thẻ và cách em chọn ở trò buổi 2, lúc nộp bài về nhà); chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi; ảnh '
   + 'thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp)';
 
 export function caiDatNop() {
@@ -157,12 +162,14 @@ export function tomTatGui() {
       const td = tienDo(b.so, x);
       const m = { so: b.so, id: x.id, ten: x.ten, sao: td.sao };
       if (!x.tro_choi) Object.assign(m, { xong: td.xong, tong: td.tong });
-      const da = x.tro_choi && CO_DAP_AN.has(x.id) ? docDapAn(x.id) : null;
+      const da = x.tro_choi && CO_DAP_AN.has(x.id) ? docDapAn(x.id, b.so) : null;
       if (da) Object.assign(m, { dung: demDung(da.lan_dau), cau: da.lan_dau.muc.length, luot: Number(da.so_luot) || 1 });
       const nop = lucNop(b.so, x.id);
       if (nop) m.nop = nop;
+      const chon = b.so === 2 && x.tro_choi ? chonGon(x.id) : '';
+      if (chon) m.chon = chon;
       const da_choi_tui_mu = x.id === 'tui-mu' && !!lay('b1.tui-mu.trang_thai')?.chon;
-      if (td.sao || (!x.tro_choi && td.xong > 0) || !!da || da_choi_tui_mu || nop) hd.push(m);
+      if (td.sao || (!x.tro_choi && td.xong > 0) || !!da || da_choi_tui_mu || nop || chon) hd.push(m);
     }
   }
   return {
@@ -182,6 +189,20 @@ function henSauKhiLuu() {
   const bay_gio = Date.now();
   if (!cho_tu) cho_tu = bay_gio;
   henGui(Math.max(0, Math.min(CHO_SAU_KHI_LUU, cho_tu + CHO_TOI_DA - bay_gio)));
+}
+
+// Gửi sau ms; nếu chưa được thì thử lại dày hơn lúc mất mạng lâu.
+function guiLaiSom(ms) {
+  if (!caiDatNop()) return;
+  cho_thu_lai = THU_LAI_SOM;
+  cho_thu_lai_anh = THU_LAI_SOM;
+  henGui(ms);
+}
+
+// Em vừa chốt một lựa chọn mà cả lớp đang chờ: gửi ngay sau khi ghi xong, không chờ thêm.
+export function guiSom() {
+  cho_tu = Date.now() - CHO_TOI_DA;
+  guiLaiSom(300);
 }
 
 // Lúc ảnh thu nhỏ của khoá đó đã gửi lên (gói chi tiết ghi lại để Sổ lớp đọc ảnh); 0 nếu bản ảnh đang có chưa gửi.
@@ -256,7 +277,7 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
     await ghiNhanBai(luot.filter((g) => !tu_choi.has(g.so)), Number(kq?.luc) || Date.now());
     if (luot.length < cac_goi.length) can_gui_lai = true;
     Object.assign(trang_thai, { luc: Date.now(), loi: null, ma_loi: null });
-    cho_thu_lai = 15000;
+    cho_thu_lai = THU_LAI;
     henGuiAnh(coBaiCho() ? 0 : 1000);
     return true;
   } catch (e) {
@@ -268,7 +289,7 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
       // Mất mạng, máy chủ bận: thử lại sau. Thẻ sai (mã lớp đã đổi), gửi sai dạng thì thử lại cũng không được.
       if (!cho_tu) cho_tu = Date.now();
       henGui(cho_thu_lai);
-      cho_thu_lai = Math.min(cho_thu_lai * 2, CHO_LAU_NHAT);
+      cho_thu_lai = Math.min(cho_thu_lai * 2, THU_LAI);
     }
     return false;
   } finally {
@@ -293,7 +314,8 @@ function lucNop(so, id) {
 }
 
 // Có bài đã bấm nộp mà máy chủ chưa nhận đủ: gửi ngay, không chờ như bài tự gửi; app.js chưa tải lại trang để đổi bản.
-export const coBaiCho = () => Object.values(lay(KHOA_BAI) || {}).some((b) => b.bam && b.bam_nhan !== b.bam);
+const chuaNhan = (b) => !!b.bam && b.bam_nhan !== b.bam;
+export const coBaiCho = () => Object.values(lay(KHOA_BAI) || {}).some(chuaNhan);
 
 // Nội dung một hoạt động trong gói chi tiết: chữ và mốc của từng ảnh.
 const kyBai = (hd) => JSON.stringify(hd.muc.map((m) => [m.chu || '', (m.anh || []).map((a) => [a.khoa, phienAnh(a.khoa)])]));
@@ -373,7 +395,8 @@ function viecAnh() {
   const da = lay(KHOA_ANH) || {};
   const xoa = Object.keys(da).filter((k) => !co.has(k));
   const gui = [...co].filter((k) => !anhHong(k) && da[k]?.t !== phienAnh(k));
-  const cua_bai = coBaiCho() ? gui.find((k) => k.includes('.ve_nha.')) : null;
+  const bai_cho = Object.entries(lay(KHOA_BAI) || {}).filter(([, b]) => chuaNhan(b)).map(([k]) => `b${k}.`);
+  const cua_bai = gui.find((k) => bai_cho.some((b) => k.startsWith(b)));
   return { khoa: cua_bai || xoa[0] || gui[0] || null, xoa: !cua_bai && xoa.length > 0, so_cho: gui.length };
 }
 
@@ -399,8 +422,8 @@ async function xoaAnhDaGui(c, khoa) {
   await datIm(KHOA_ANH, da);
 }
 
-// Gửi lần lượt các ảnh còn chờ, mỗi lần một ảnh. Mất mạng, máy chủ bận thì thử lại sau 15 giây, 30 giây... tối đa
-// 5 phút; máy chưa nộp kết quả hoặc thầy đã xoá thì để lần nộp kết quả kế tiếp xử lý rồi gửi tiếp.
+// Gửi lần lượt các ảnh còn chờ, mỗi lần một ảnh. Mất mạng, máy chủ bận thì thử lại như gửi kết quả; máy chưa nộp kết quả
+// hoặc thầy đã xoá thì để lần nộp kết quả kế tiếp xử lý rồi gửi tiếp.
 async function guiAnh() {
   clearTimeout(hen_anh);
   if (dang_gui_anh) return;
@@ -418,7 +441,7 @@ async function guiAnh() {
       if (!viec.khoa) break;
       try {
         await (viec.xoa ? xoaAnhDaGui(c, viec.khoa) : guiMotAnh(c, viec.khoa));
-        cho_thu_lai_anh = 15000;
+        cho_thu_lai_anh = THU_LAI;
         if (trang_thai.loi_anh) {
           trang_thai.loi_anh = null;
           bao();
@@ -435,7 +458,7 @@ async function guiAnh() {
           henGui(1000);
         } else {
           cho = cho_thu_lai_anh;
-          cho_thu_lai_anh = Math.min(cho_thu_lai_anh * 2, CHO_LAU_NHAT);
+          cho_thu_lai_anh = Math.min(cho_thu_lai_anh * 2, THU_LAI_ANH);
           trang_thai.loi_anh = loiNop(ma);
           bao();
         }
@@ -490,7 +513,8 @@ export async function hoiBuoiMo() {
 }
 
 // Bật: gửi mã lớp để nhận thẻ của máy, lưu thẻ (và các buổi thầy đang mở), gửi ngay bảng tóm tắt (cả các bài đã làm
-// từ trước). Không bật được thì ném lỗi có lời báo và .ma ('mang' là mất mạng).
+// từ trước). Máy đang nối đúng lớp này rồi (em bấm lại link vào lớp) thì ảnh đã gửi còn trên máy chủ, không gửi lại.
+// Không bật được thì ném lỗi có lời báo và .ma ('mang' là mất mạng).
 export async function batNop(ma_lop) {
   const so = String(ma_lop).replace(/[^0-9]/g, '');
   if (so.length !== 6) throw Object.assign(new Error('Mã lớp gồm 6 chữ số.'), { ma: 'sai_ma_lop' });
@@ -503,6 +527,7 @@ export async function batNop(ma_lop) {
     throw Object.assign(new Error(loiNop(ma)), { ma });
   }
   if (dsBuoi(kq.mo)) await datIm(KHOA_BUOI_THAY, kq.mo);
+  if (kq.da_co && caiDatNop()?.the === kq.the) return guiNeuDoi({ ep: true });
   await datNgay(KHOA, { ma: kq.ma, ten_lop: kq.ten_lop, thiet_bi, the: kq.the, luc_bat: Date.now() });
   await datIm(KHOA_LINK, undefined);
   // Máy vừa vào lớp: bài đã bấm nộp phải gửi lại từ đầu mới tính là đã nhận.
@@ -545,9 +570,7 @@ export async function tatNop() {
 export function khoiDongNop() {
   suKien.addEventListener('da-luu', henSauKhiLuu);
   suKien.addEventListener('tab-khac-doi', henSauKhiLuu);
-  addEventListener('online', () => {
-    if (caiDatNop()) henGui(1000);
-  });
+  addEventListener('online', () => guiLaiSom(1000));
   // Rời một hoạt động (đổi địa chỉ #): bài vừa làm gửi sớm.
   addEventListener('hashchange', () => {
     if (cho_tu && caiDatNop()) henGui(CHO_KHI_ROI);
@@ -555,9 +578,8 @@ export function khoiDongNop() {
   // Hiện lại (mở lại tab, bật lại màn hình, quay lại trang): gửi nếu bài đã đổi hoặc lần trước gửi hỏng.
   // Bị ẩn (về màn hình chính, tắt màn hình, đóng tab): bài còn chờ thì gửi ngay.
   const khiDoiHien = () => {
-    if (!caiDatNop()) return;
-    if (document.visibilityState === 'visible') henGui(1000);
-    else if (cho_tu) guiNeuDoi({ roi_app: true });
+    if (document.visibilityState === 'visible') guiLaiSom(1000);
+    else if (cho_tu && caiDatNop()) guiNeuDoi({ roi_app: true });
   };
   document.addEventListener('visibilitychange', khiDoiHien);
   addEventListener('pageshow', (e) => {

@@ -43,6 +43,9 @@ export function khoiBaiVeNha(ctx) {
     const cau = hd.khoi.filter((k) => k.loai === 'o');
     const con = cau.filter((k) => !khoiXong(buoi.so, hd, k)).length;
     if (con) ra.push(con === cau.length ? 'cả bài 1' : `${con} câu của bài 1`);
+    const khung = hd.khoi.filter((k) => k.loai === 'khung');
+    const trong = khung.filter((k) => !khoiXong(buoi.so, hd, k)).length;
+    if (trong) ra.push(trong === khung.length ? 'cả 4 khung tranh' : `${trong} khung tranh`);
     for (const k of hd.khoi) {
       const khoa = khoaKhoi(buoi.so, hd, k);
       if (k.loai === 'nv_moi') {

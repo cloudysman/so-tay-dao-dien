@@ -1,17 +1,16 @@
 // Màn một hoạt động: dựng các khối theo content.js, lưu tự động khi gõ và khi vẽ xong.
-import { TANG, PHAN, KHOA_PHIM, timHoatDong } from '../content.js';
-import { lay, dat, datNgay, layAnh, datAnh, coAnh } from '../db.js';
+import { TANG, PHAN, timHoatDong } from '../content.js';
+import { lay, dat, layAnh, datAnh, coAnh } from '../db.js';
 import { h, icon, nut, hinhNhanVat, tuCao, thongBao, hopLuuTep } from '../ui.js';
 import { moBangVe } from '../draw.js';
-import { moPhim } from '../film.js';
 import { khoaKhoi, tienDo } from '../tien_do.js';
 import { xuatAnhBaiLam } from '../export.js';
-import { oAnh } from './o_anh.js';
+import { khoiBuoi2 } from './khoi_b2.js';
 import { khoiBuoi3 } from './khoi_b3.js';
 import { khoiBaiVeNha } from './bai_ve_nha.js';
 import { caiDatNop } from '../nop_ket_qua.js';
 
-const KHOI_CO_ANH = ['khung', 'anh_phieu', 'anh_nv', 've_nv', 'nv_moi']; // khối có nút chụp tranh giấy
+const KHOI_CO_ANH = ['ca_to', 'khung', 'anh_phieu', 'anh_nv', 've_nv', 'nv_moi']; // khối có nút chụp tranh giấy
 
 export function manHoatDong(so, id) {
   const tim = timHoatDong(so, id);
@@ -123,11 +122,13 @@ export function manHoatDong(so, id) {
       class: 'o-nhap', type: 'text', maxlength: String(k.dai || 60), value: lay(khoa, ''), 'aria-label': k.hoi,
       placeholder: k.o_goi_y, autocomplete: 'off', enterkeyhint: 'done',
     });
-    const chip = k.goi_y.map((g) => h('button', {
+    const ten_cu = k.them_tu ? String(lay(k.them_tu) || '').trim() : ''; // nhân vật em đã đặt tên ở bài về nhà buổi 1
+    const ds = ten_cu ? [ten_cu, ...k.goi_y] : k.goi_y;
+    const chip = ds.map((g) => h('button', {
       type: 'button', class: 'chip-goi-y', 'aria-pressed': String(lay(khoa) === g),
       on: { click: () => { o.value = g; dat(khoa, g); capNhat(); doi(); } },
     }, g));
-    const capNhat = () => chip.forEach((c, i) => c.setAttribute('aria-pressed', String(o.value.trim() === k.goi_y[i])));
+    const capNhat = () => chip.forEach((c, i) => c.setAttribute('aria-pressed', String(o.value.trim() === ds[i])));
     o.addEventListener('input', () => { dat(khoa, o.value); capNhat(); doi(); });
     const goi_y = [
       k.nhac ? h('p', { class: 'nhac' }, k.hinh_nhac ? hinhNhanVat(k.hinh_nhac, 'nv-pai') : null, h('span', { text: k.nhac })) : null,
@@ -137,63 +138,9 @@ export function manHoatDong(so, id) {
       h('h3', { text: k.hoi }), k.o_sau ? [...goi_y, o] : [o, ...goi_y]);
   };
 
-  const khoiPhan = (k) => {
-    const p = PHAN[k.phan];
-    const khoa = khoaKhoi(buoi.so, hd, k);
-    return h('section', { class: 'the khoi-o', style: { '--mau': p.nen } },
-      h('div', { class: 'khoi-dau' }, chipPhan(k.phan), h('h3', { text: p.hoi })),
-      oChu(khoa, `${p.ten}: ${p.hoi}`),
-      k.goi_y ? h('p', { class: 'nhac' }, icon('bulb', { co: 22 }), h('span', { text: k.goi_y })) : null);
-  };
-
-  const khoiKhung = (k) => {
-    const p = PHAN[k.phan];
-    const o = oAnh(ctx, {
-      khoa: khoaKhoi(buoi.so, hd, k), ten: `tranh khung ${p.ten}`, ve_ngay: true, ten_ve: `Khung ${p.ten}`,
-      trong: [icon(p.icon, { co: 40 }), h('strong', { text: p.ten }), h('span', { text: 'Chưa có tranh' })],
-    });
-    const cau = lay(`b${buoi.so}.kich_ban.${k.phan}`, '').trim();
-    return h('section', { class: 'the khoi-khung', style: { '--mau': p.nen, '--nhat': p.nhat } },
-      h('div', { class: 'khoi-dau' }, chipPhan(k.phan)),
-      o.vung,
-      h('p', { class: 'khung-cau' }, cau ? `Câu của em: ${cau}` : 'Em chưa viết phần này ở bài Kịch bản của em.'),
-      h('div', { class: 'khoi-duoi' }, o.cac_nut));
-  };
-
-  const khoiPhim = (k) => {
-    const khoa = khoaKhoi(buoi.so, hd, k);
-    const ban_ghi = []; // nạp sẵn để bấm "Chiếu phim" là chạy ngay (tiếng cần chạy trong lúc bấm)
-    const o_nho = KHOA_PHIM.khung.map((kk, i) => {
-      const p = PHAN[`p${i + 1}`];
-      const img = h('img', { alt: p.ten, hidden: true });
-      const trong = h('span', { class: 'khung-trong nho' }, icon(p.icon, { co: 28 }), h('strong', { text: p.ten }));
-      napAnhNho(img, kk).then((bg) => {
-        ban_ghi[i] = bg;
-        img.hidden = !bg;
-        trong.hidden = !!bg;
-      });
-      return h('div', { class: 'phim-o', style: { '--nhat': p.nhat } }, img, trong);
-    });
-    const chieu = () => {
-      const ho_so = lay('ho_so');
-      moPhim({
-        biet_danh: ho_so.biet_danh,
-        khung: KHOA_PHIM.khung.map((_, i) => {
-          const p = PHAN[`p${i + 1}`];
-          return { ten: p.ten, nen: p.nen, nhat: p.nhat, chu: p.chu, icon: p.icon, anh: ban_ghi[i]?.blob, cau: lay(KHOA_PHIM.phan[i], '') };
-        }),
-        khi_xem_het: () => { datNgay(khoa, true); doi(); },
-      });
-    };
-    return h('section', { class: 'the khoi-phim rong' },
-      h('div', { class: 'phim-luoi' }, o_nho),
-      h('p', { class: 'nhac', text: 'Phim dài khoảng nửa phút. Khung nào chưa có tranh thì phim hiện ô trống.' }),
-      h('div', { class: 'hang-nut' }, nut('Chiếu phim', { bieu_tuong: 'player_play', kieu: 'chinh', lop: 'nut-to', on: chieu })));
-  };
-
   const DUNG = {
-    muc: khoiMuc, o: khoiO, ve: khoiVe, link: khoiLink, goi_y: khoiGoiY, phan: khoiPhan, khung: khoiKhung, phim: khoiPhim,
-    ...khoiBuoi3(ctx), ...khoiBaiVeNha(ctx),
+    muc: khoiMuc, o: khoiO, ve: khoiVe, link: khoiLink, goi_y: khoiGoiY,
+    ...khoiBuoi2(ctx), ...khoiBuoi3(ctx), ...khoiBaiVeNha(ctx),
   };
 
   const luuAnhBaiLam = async (e) => {
@@ -218,7 +165,7 @@ export function manHoatDong(so, id) {
       hinhNhanVat(hd.hinh, 'hd-hinh'),
       h('div', { class: 'bong-thoai trai' }, h('p', { class: 'bt-loi', text: hd.loi }), hd.phu ? h('p', { class: 'bt-phu', text: hd.phu }) : null,
         hd.ghi ? h('p', { class: 'bt-phu', text: hd.ghi }) : null)),
-    hd.khoi.some((k) => ['o', 'phan', 'cau_mau', 've_nv'].includes(k.loai))
+    hd.khoi.some((k) => ['o', 'khung', 'cau_mau', 've_nv'].includes(k.loai))
       ? h('p', { class: 'nhac nhac-mic' }, icon('microphone', { co: 22 }), h('span', { text: 'Muốn nói thay vì gõ? Bấm nút micro trên bàn phím.' }))
       : null,
     // Máy đang nộp kết quả cho thầy: nhắc em bài làm ở đây thầy sẽ xem.

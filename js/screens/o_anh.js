@@ -2,14 +2,30 @@
 import { layAnh, datAnh, xoaAnh, coAnh } from '../db.js';
 import { h, nut, thongBao, xacNhan } from '../ui.js';
 import { chonAnh, anhTuTep, catAnh, canvasTuBlob, raBlob } from '../photo.js';
+import { coWebcam, chupWebcam } from '../chup_webcam.js';
+
+// Lấy ảnh tờ giấy: chụp (chup) hoặc chọn ảnh có sẵn trong máy. webcam: máy tính thì chụp bằng camera của máy tính.
+// Trả về canvas (cạnh dài <= canh px), hoặc null nếu em thôi chụp hay ảnh không mở được (đã báo cho em).
+export async function layNguon({ chup, webcam = false, canh, nhan_chup = 'Chụp' }) {
+  if (chup && webcam && coWebcam()) return chupWebcam();
+  const tep = await chonAnh({ chup });
+  if (!tep) return null;
+  try {
+    return await anhTuTep(tep, canh);
+  } catch {
+    // Ảnh có sẵn có khi ở định dạng trình duyệt không mở được (HEIC trên Android); chụp bằng nút của app thì máy trả JPEG.
+    thongBao(`Không mở được ảnh này. Em ${chup ? 'chụp lại' : `chọn ảnh khác, hoặc bấm ${nhan_chup}`} nhé.`, { ms: 5000 });
+    return null;
+  }
+}
 
 // ctx: { napAnhNho, ve, doi } của màn hoạt động.
 // ten: tên ngắn của tranh, dùng cho nút xoá và hộp hỏi ("tranh khung Cao trào").
 // trong: các phần tử hiện khi chưa có ảnh. cat = false: giữ nguyên cả ảnh, không cắt khung.
-// nhan_chon: chữ của nút chọn ảnh có sẵn trong máy (để trống thì không có nút này).
-// Trả về { vung, cac_nut } để khối tự xếp chỗ.
+// nhan_chon: chữ của nút chọn ảnh có sẵn trong máy (để trống thì không có nút này); webcam: xem layNguon.
+// Trả về { vung, cac_nut, capNhat } để khối tự xếp chỗ; capNhat: gọi khi ảnh đổi từ chỗ khác.
 export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay = false, ten_ve = '', nhan_chup = 'Chụp tranh giấy', nhan_chon = '',
-  lop = '' }) {
+  lop = '', webcam = false }) {
   const anh = h('img', { class: 'khung-anh', alt: ten });
   const cho_trong = h('span', { class: 'khung-trong' }, ...trong);
   const nut_chinh = cat ? nut('Chỉnh khung', { bieu_tuong: 'crop', kieu: 'phu' }) : null;
@@ -27,16 +43,8 @@ export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay
     if (await datAnh(khoa, { blob: kq.blob, loai: 'anh', goc: kq.goc, cat: kq.cat })) capNhat();
   };
   const layTep = async (chup) => {
-    const tep = await chonAnh({ chup });
-    if (!tep) return;
-    let nguon;
-    try {
-      nguon = await anhTuTep(tep);
-    } catch {
-      // Ảnh có sẵn có khi ở định dạng trình duyệt không mở được (HEIC trên Android); chụp bằng nút của app thì máy trả JPEG.
-      thongBao(`Không mở được ảnh này. Em ${chup ? 'chụp lại' : `chọn ảnh khác, hoặc bấm ${nhan_chup}`} nhé.`, { ms: 5000 });
-      return;
-    }
+    const nguon = await layNguon({ chup, webcam, nhan_chup });
+    if (!nguon) return;
     if (!cat) {
       await luu({ blob: await raBlob(nguon) });
       return;
@@ -74,5 +82,5 @@ export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay
     nut_chinh,
     nut_xoa,
   ];
-  return { vung: h('div', { class: `khung-vung ${lop}`.trim() }, anh, cho_trong), cac_nut };
+  return { vung: h('div', { class: `khung-vung ${lop}`.trim() }, anh, cho_trong), cac_nut, capNhat };
 }

@@ -1,10 +1,12 @@
-// Kéo thả dùng chung cho "Tầng nào đây?" và "Ai làm việc này?".
+// Kéo thả dùng chung cho các trò xếp thẻ (Tầng nào đây?, Ai làm việc này?, Máy chiếu chuyện, Câu này ở phần mấy?).
 // Cách 1: kéo thẻ bằng ngón tay hoặc chuột (Pointer Events, thẻ có touch-action: none nên trang không cuộn).
 // Cách 2: chạm vào thẻ, rồi chạm vào chỗ đặt (bàn phím cũng dùng được vì thẻ và chỗ đặt đều là nút).
 //
-// taoKeoTha({ goc, cho_dat, khiDat, khiChon, khiChamTrong })
+// taoKeoTha({ goc, cho_dat, khiDat, khiChon, khiChamTrong, khiHaiThe })
 //   cho_dat: [{ id, el }] các chỗ đặt; khiDat(the, id) trả về true nếu thẻ đặt đúng (người gọi cho thẻ bay vào
 //   bằng bayVao), false nếu sai (thẻ kéo thì trượt về chỗ cũ, thẻ chạm thì lắc nhẹ và vẫn đang chọn).
+//   khiHaiThe(the_dang_chon, the_vua_cham): đang chọn một thẻ mà em chạm thẻ khác; trả về true nếu đã xử lý (đổi chỗ
+//   hai thẻ), không thì thẻ vừa chạm thành thẻ đang chọn.
 import { chuyenDong, itChuyenDong, lac } from './hieu_ung.js';
 
 const NGUONG = 8; // kéo xa hơn chừng này (px) mới tính là kéo, gần hơn là chạm
@@ -20,7 +22,7 @@ const vi_tri = new WeakMap(); // thẻ vừa thả đang lệch bao nhiêu so v�
 const dienTichChung = (a, b) =>
   Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
-export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTrong = () => {} }) {
+export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTrong = () => {}, khiHaiThe = () => false }) {
   let chon = null; // thẻ đang chọn bằng cách chạm
   let keo = null; // { the, id, x0, y0, dx, dy, dang_keo, dich }
   let luc_dat_dung = -Infinity; // lúc vừa đặt đúng một thẻ: lời khen, lý do của Pai không bị lời nhắc chạm thay mất
@@ -175,6 +177,11 @@ export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTro
 
   const chonThe = (the) => {
     if (chon === the) {
+      boChon();
+      return;
+    }
+    if (chon && khiHaiThe(chon, the)) {
+      luc_dat_dung = performance.now();
       boChon();
       return;
     }

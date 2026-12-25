@@ -2,8 +2,10 @@
 //   #/chao            chọn hình đại diện, biệt danh
 //   #/                trang chủ
 //   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động); link thầy gửi bố mẹ nộp bài có thêm mã lớp: #/b/1/ve_nha/<6 số>
-//   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu); mở được cả khi chưa có biệt danh
+//   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu) hoặc buổi 2 (#/b2/may-chieu, cuu-dieu,
+//                     cau-nay); mở được cả khi chưa có biệt danh
 //   #/bo-me           mục dành cho bố mẹ, thầy
+//   #/vao-lop/<6 số>  link vào lớp thầy gửi đầu giờ
 // Hoạt động, trò chơi của buổi chưa mở (mo_buoi.js) thì hiện màn "Buổi N chưa mở"; các buổi mở đổi thì vẽ lại trang chủ
 // và màn "chưa mở" (màn có theo_buoi), không đổi màn em đang làm bài.
 // Bài làm lưu trên máy (db.js). Người lớn bật Nộp kết quả cho thầy thì gửi thêm bảng tóm tắt (nop_ket_qua.js).
@@ -15,15 +17,25 @@ import { manTrangChu } from './screens/trang_chu.js';
 import { manHoatDong } from './screens/hoat_dong.js';
 import { manBoMe } from './screens/bo_me.js';
 import { manChuaMo } from './screens/chua_mo.js';
+import { manVaoLop } from './screens/vao_lop.js';
 import { manDoVui } from './screens/b1/do_vui.js';
 import { manTangNao } from './screens/b1/tang_nao.js';
 import { manAiLam } from './screens/b1/ai_lam.js';
 import { manSachLat } from './screens/b1/sach_lat.js';
 import { manTuiMu } from './screens/b1/tui_mu.js';
+import { manMayChieu } from './screens/b2/may_chieu.js';
+import { manCuuDieu } from './screens/b2/cuu_dieu.js';
+import { manCauNay } from './screens/b2/cau_nay.js';
+import { veNhaDaMo, manGoSoVeNha } from './screens/khoi_b2.js';
+import { moKhoa } from './mat_ma.js';
 import { khoiDongNop, luuMaLopLink, coBaiCho } from './nop_ket_qua.js';
-import { daMo, suKienBuoi, khoiDongBuoi } from './mo_buoi.js';
+import { daMo, datBuoi, suKienBuoi, khoiDongBuoi } from './mo_buoi.js';
 
-const MAN_B1 = new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam', manAiLam], ['sach-lat', manSachLat], ['tui-mu', manTuiMu]]);
+// Màn của các trò chơi, theo phần đầu địa chỉ.
+const MAN_TRO = {
+  b1: new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam', manAiLam], ['sach-lat', manSachLat], ['tui-mu', manTuiMu]]),
+  b2: new Map([['may-chieu', manMayChieu], ['cuu-dieu', manCuuDieu], ['cau-nay', manCauNay]]),
+};
 
 const goc = document.getElementById('app');
 let don_dep = null;
@@ -48,16 +60,18 @@ function veMan() {
   const phan = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   can_ve_lai = false;
   clearTimeout(hen_ve_lai);
-  if (phan[0] === 'b' && /^\d{6}$/.test(phan[3] || '')) luuMaLopLink(phan[3]);
+  if (phan[0] === 'b' && /^\d{6}$/.test(phan[3] || '')) khiMoLink(Number(phan[1]), phan[3]);
   const co_ho_so = !!lay('ho_so');
   dongLopPhuKhiRoiMan(); // hộp hỏi, bảng vẽ... của màn cũ không được nằm lại trên màn mới
   don_dep?.();
   don_dep = null;
   let man = null;
-  if (phan[0] === 'b1' && MAN_B1.has(phan[1])) man = daMo(1) ? MAN_B1.get(phan[1])() : manChuaMo(1);
+  const tro = MAN_TRO[phan[0]]?.get(phan[1]);
+  if (tro) man = daMo(phan[0].slice(1)) ? tro() : manChuaMo(Number(phan[0].slice(1)));
   else if (!co_ho_so || phan[0] === 'chao') man = manChao({ sua: co_ho_so });
-  else if (phan[0] === 'b') man = laHoatDong(phan[1], phan[2]) && !daMo(phan[1]) ? manChuaMo(Number(phan[1])) : manHoatDong(phan[1], phan[2]);
+  else if (phan[0] === 'b') man = manBai(phan[1], phan[2]);
   else if (phan[0] === 'bo-me') man = manBoMe();
+  else if (phan[0] === 'vao-lop' && /^\d{6}$/.test(phan[1] || '')) man = manVaoLop(phan[1]);
   if (!man) man = manTrangChu();
   goc.replaceChildren(man.el);
   don_dep = man.don_dep || null;
@@ -66,10 +80,20 @@ function veMan() {
   man.el.querySelector('h1')?.focus({ preventScroll: true });
 }
 
-// Hoạt động có màn riêng (không phải trò chơi buổi 1: trò chơi mở ở #/b1/<mã>).
-function laHoatDong(so, id) {
+// Màn của một hoạt động (trò chơi có địa chỉ riêng, ở đây trả về null như địa chỉ lạ).
+function manBai(so, id) {
   const tim = timHoatDong(so, id);
-  return !!tim && !tim.hd.tro_choi;
+  if (!tim || tim.hd.tro_choi) return null;
+  if (!daMo(so)) return manChuaMo(Number(so));
+  return Number(so) === 2 && !veNhaDaMo() ? manGoSoVeNha(id) : manHoatDong(so, id);
+}
+
+// Bố mẹ mở link bài về nhà thầy gửi: giữ mã lớp để nộp bài; thầy đã gửi link của buổi nào thì máy mở buổi đó, không phải
+// gõ số trên slide nữa.
+function khiMoLink(so, ma) {
+  luuMaLopLink(ma);
+  if (!daMo(so)) datBuoi(so, true);
+  if (so === 2) moKhoa('ve_nha');
 }
 
 // Thầy (hoặc người lớn) vừa mở, khoá buổi: vẽ lại trang chủ, màn "chưa mở"; màn khác giữ nguyên tới khi em rời màn.
@@ -166,7 +190,10 @@ async function khoiDong() {
       da_co = true;
       if (!da_dung) doiBanMoi(window.scrollY);
     });
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    // Lần đầu mở app ở mạng chậm: tải xong hình của màn đang xem (chờ tối đa 8 giây) rồi mới để service worker tải cả bộ.
+    const hinh_dang_xem = Promise.allSettled([...document.images].map((x) => x.decode()));
+    Promise.race([hinh_dang_xem, new Promise((ok) => { setTimeout(ok, 8000); })])
+      .then(() => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }))
       .then((r) => { dang_ky = r; })
       .catch((e) => console.warn('Chưa đăng ký được service worker', e));
   }

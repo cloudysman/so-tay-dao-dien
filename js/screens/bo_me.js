@@ -6,7 +6,9 @@ import { xuatPdfTongKet, xuatPdfCaLop } from '../tong_ket.js';
 import { PHIEN_BAN, NGAY_PHIEN_BAN } from '../content.js';
 import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiNeuDoi, lucThayXoa, DIA_CHI_APP, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { CAC_BUOI_CO_HD } from '../chi_tiet.js';
-import { buoiMo, buoiThay, buoiTam, theoThay, datBuoi, hoiNgay, suKienBuoi } from '../mo_buoi.js';
+import { buoiMo, buoiThay, buoiTam, daMo, theoThay, datBuoi, hoiNgay, suKienBuoi } from '../mo_buoi.js';
+import { SO_MO, TRANG_SO_MO, VIEC_SO_MO } from '../noi_dung_b2.js';
+import { daMoHet, moHet } from '../mat_ma.js';
 import { daiDiaChiMoi } from './chao.js';
 
 const buoc = (...con) => h('li', {}, ...con);
@@ -174,6 +176,22 @@ function theBuoiHoc() {
   return { el, ve };
 }
 
+// Buổi 2: số in trên slide để mở từng trò, và nút mở hết cho người lớn (bé nghỉ học, học bù, máy không thấy màn hình của thầy).
+function theSoMo() {
+  const el = h('section', { class: 'the bm-the bm-so-mo', 'aria-labelledby': 'tieu-de-so-mo' });
+  const ve = () => {
+    const het = daMoHet();
+    el.replaceChildren(h('h2', { id: 'tieu-de-so-mo' }, icon('key'), ' Buổi 2: số để mở từng trò'),
+      h('p', { text: 'Trong giờ học, mỗi trang slide có trò chơi in một số ở góc trên. Em gõ số đó thì trò của trang ấy mở ra, để cả lớp đi cùng một nhịp. Bé nghỉ học hoặc học bù thì bố mẹ gõ giúp theo bảng này.' }),
+      h('ul', { class: 'bm-so-ds' }, Object.entries(SO_MO).map(([ten, so]) => h('li', {}, h('b', { text: so }), h('span', { text: `${TRANG_SO_MO[ten] ? `Trang ${TRANG_SO_MO[ten]}: ` : ''}${VIEC_SO_MO[ten]}` })))),
+      h('div', { class: 'hang-nut' }, nut(het ? 'Đang mở hết, bấm để cần số lại' : 'Mở hết buổi 2, không cần số', {
+        bieu_tuong: het ? 'lock' : 'key', kieu: 'phu', on: () => { moHet(!het); ve(); },
+      })));
+  };
+  ve();
+  return el;
+}
+
 export function manBoMe() {
   const thong_tin = h('p', { class: 'nhac', text: 'Đang xem dung lượng…' });
   thongTinLuu().then(({ ben, dung }) => {
@@ -257,6 +275,7 @@ export function manBoMe() {
 
     the_nop.el,
     the_buoi.el,
+    daMo(2) ? theSoMo() : null,
 
     h('section', { class: 'the bm-the bm-pdf' },
       h('h2', {}, icon('download'), ' Xuất PDF tổng kết'),
@@ -266,7 +285,7 @@ export function manBoMe() {
 
     h('section', { class: 'the bm-the bm-gop' },
       h('h2', {}, icon('users'), ' Gộp PDF cả lớp (dành cho thầy)'),
-      h('p', { text: 'Thầy nhận PDF tổng kết của từng bé (qua Zalo), lưu về máy, rồi chọn tất cả các tệp ở đây. App gộp thành một tệp: trang đầu có bảng so kết quả buổi 1 của cả lớp, sau đó là các trang của từng bé.' }),
+      h('p', { text: 'Thầy nhận PDF tổng kết của từng bé (qua Zalo), lưu về máy, rồi chọn tất cả các tệp ở đây. App gộp thành một tệp: trang đầu có bảng so kết quả các buổi đã học của cả lớp, sau đó là các trang của từng bé.' }),
       chon_tep,
       h('div', { class: 'hang-nut' }, nut_gop)),
 
