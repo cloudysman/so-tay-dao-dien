@@ -109,15 +109,39 @@ function khoaCuon(bat) {
 // Các lớp phủ đang mở và việc làm khi em rời màn hình (nút quay lại của điện thoại, vuốt lùi của Safari).
 const lop_dang_mo = new Map();
 
-// Lớp phủ vừa mở hay vừa đóng: cú chạm đi liền sau (chạm đúp, chạm liên tục của em đang vội) không rơi vào lớp phủ
-// vừa hiện (đóng mất, bấm nhầm Tiếp) hay vào nút nằm bên dưới lớp phủ vừa đóng (mở lại bảng vẽ, hộp xem trước...).
-// Trò chơi đổi bước, đổi nút ngay dưới ngón tay cũng gọi chanChamTrong().
-// Bấm bằng bàn phím (detail = 0) thì không chặn.
+// Màn hình vừa đổi (sang màn khác, trò chơi đổi bước, lớp phủ mở hay đóng): cú chạm đi liền sau (chạm đúp, chạm liên tục
+// của em đang vội) không được rơi vào thứ vừa hiện ngay dưới ngón tay. Chỗ nào đổi màn hình thì gọi chanChamTrong(vung),
+// vung là phần vừa đổi: nút nằm sẵn ở chỗ khác (Về trang chủ, Tắt tiếng) vẫn bấm được ngay.
+// Xét lúc ngón tay đặt xuống: đặt xuống lúc đang chặn thì bỏ cả cú chạm, dù em nhấc tay muộn; thẻ kéo, bảng vẽ, nút giữ
+// cũng không nhận. Bấm bằng bàn phím (detail = 0) thì không chặn.
+// Đếm từng NHIP: máy đứng hình để vẽ màn mới thì cú chạm thứ hai phải xếp hàng, cả đoạn đứng hình chỉ tính bằng hai nhịp
+// nên tới lượt nó vẫn còn chặn. Không chờ requestAnimationFrame: WebKit có lúc hơn một giây mới gọi, cú chạm thật của em
+// bị bỏ mất.
 const CHO_CHAM_LAI = 300;
-let chan_cham_den = -Infinity;
-export const chanChamTrong = (ms = CHO_CHAM_LAI) => { chan_cham_den = Math.max(chan_cham_den, performance.now() + ms); };
+const NHIP = 50;
+const dang_chan = new Set(); // các phần màn hình đang chặn
+let bo_cham = false; // bỏ cú bấm của ngón tay đang đặt trên màn hình
+const dangChan = (dich) => [...dang_chan].some((c) => c.vung.contains(dich));
+export function chanChamTrong(vung = document, ms = CHO_CHAM_LAI) {
+  const c = { vung };
+  dang_chan.add(c);
+  let con = ms;
+  let truoc = performance.now();
+  const dem = () => {
+    const nay = performance.now();
+    con -= Math.min(nay - truoc, 2 * NHIP);
+    truoc = nay;
+    if (con > 0) setTimeout(dem, NHIP);
+    else dang_chan.delete(c);
+  };
+  setTimeout(dem, NHIP);
+}
+window.addEventListener('pointerdown', (e) => {
+  bo_cham = dangChan(e.target);
+  if (bo_cham) e.stopPropagation();
+}, true);
 document.addEventListener('click', (e) => {
-  if (e.detail > 0 && performance.now() < chan_cham_den) {
+  if (e.detail > 0 && (bo_cham || dangChan(e.target))) {
     e.stopPropagation();
     e.preventDefault();
   }
@@ -133,14 +157,14 @@ export function moLopPhu(lop, { nhan = '', khi_roi_man = null, cho_cham = CHO_CH
   document.querySelectorAll('.thong-bao').forEach((cu) => cu.remove()); // thông báo cũ không đè lên nút của lớp phủ
   document.body.append(el);
   khoaCuon(true);
-  chanChamTrong(cho_cham);
+  chanChamTrong(document, cho_cham);
   let da_dong = false;
   const lp = {
     el,
     dong() {
       if (da_dong) return;
       da_dong = true;
-      chanChamTrong(CHO_CHAM_LAI);
+      chanChamTrong();
       lop_dang_mo.delete(lp);
       el.remove();
       khoaCuon(false);
@@ -203,19 +227,6 @@ export function tuCao(o) {
   return chinh;
 }
 
-// Màn mới hiện lúc ngón tay (hay chuột, phím) còn giữ: khi nhấc lên, trình duyệt có thể tạo một cú bấm vào nút của màn
-// mới nằm đúng chỗ đó (nút mở, khoá buổi ở mục bố mẹ). Chặn cú bấm từ lúc màn mới hiện tới khi nhấc tay (tối đa 5 giây),
-// thêm CHO_CHAM_LAI sau khi nhấc cho cú bấm trình duyệt tạo ra.
-const SU_KIEN_NHAC = ['pointerup', 'pointercancel', 'keyup'];
-function chanToiKhiNhacTay() {
-  chanChamTrong(5000);
-  const nhac = () => {
-    SU_KIEN_NHAC.forEach((ev) => document.removeEventListener(ev, nhac, true));
-    chan_cham_den = performance.now() + CHO_CHAM_LAI;
-  };
-  SU_KIEN_NHAC.forEach((ev) => document.addEventListener(ev, nhac, true));
-}
-
 // Nút phải giữ một lúc mới chạy (mục dành cho bố mẹ, thầy).
 // Chỉ tính một ngón tay: đặt thêm ngón thứ hai (hay cả bàn tay) là huỷ. Nút đã rời trang thì không mở.
 export function giuDeMo(el, ms, khi_xong) {
@@ -230,7 +241,7 @@ export function giuDeMo(el, ms, khi_xong) {
     hen = setTimeout(() => {
       huy();
       if (!el.isConnected) return;
-      chanToiKhiNhacTay();
+      bo_cham = true; // nhấc tay ra, trình duyệt có thể bấm vào nút của màn mới nằm đúng chỗ đó
       khi_xong();
     }, ms);
   };

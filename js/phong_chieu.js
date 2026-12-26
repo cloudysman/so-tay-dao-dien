@@ -224,7 +224,7 @@ export function phongChieu({ the, noi_tu = [], mau = [], bai_hoc = '', dai_tranh
   if (bai_hoc) {
     const tu = bd;
     cac.push({
-      dai: 4, cat: true, tieng: [[0.1, 'vui'], [0.5, 'vo_tay']],
+      dai: 4, cat: true, nhac: 0.25, tieng: [[0.1, 'vui'], [0.5, 'vo_tay']],
       ve: (ctx, tl) => phong(ctx, tu + tl, 1, (c) => {
         anhVuaMan(c, the[the.length - 1].anh, 1.08);
         c.fillStyle = `rgba(16, 42, 67, ${0.55 * em(doan(tl, 0, 0.4))})`;

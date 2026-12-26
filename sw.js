@@ -2,7 +2,7 @@
 // Chỉ trả lời cho các tệp trong VO_APP và cho lượt mở trang chính (gốc phạm vi: "/" trên Vercel); trang của thầy,
 // /api và trang ở nơi khác đi thẳng ra mạng. Trang chính lưu dưới tên './' (Vercel đổi /index.html thành / bằng chuyển hướng).
 // Sửa bất kỳ tệp nào trong danh sách thì tăng PHIEN_BAN để máy của trẻ tải bản mới.
-const PHIEN_BAN = 'v20';
+const PHIEN_BAN = 'v21';
 const KHO = `so-tay-dao-dien-${PHIEN_BAN}`;
 
 const VO_APP = [

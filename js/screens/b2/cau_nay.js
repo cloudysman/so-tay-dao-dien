@@ -126,7 +126,7 @@ export function manCauNay() {
         nhac.hien('pai_dang_nghi', `${CUU_DIEU.xet[ma].loi} ${CAU_NAY.hoi_vi_sao}`);
         lenh.replaceChildren(...[...CAU_NAY.ly_do[ma], CAU_NAY.ly_do_khac].map((c) => h('button', { type: 'button', class: 'chip-goi-y', on: { click: () => chot(ma, c) } }, c)));
         cuonToi(lenh);
-        chanChamTrong();
+        chanChamTrong(k.than);
       };
       const nut_xet = Object.entries(CUU_DIEU.xet).map(([ma, x]) => h('button', {
         type: 'button', class: `nut nut-to cd-nut-${ma}`, dataset: { ma }, 'aria-pressed': 'false', on: { click: () => hoiLyDo(ma) },
@@ -173,7 +173,7 @@ export function manCauNay() {
     don_buoc = b.don_dep || null;
     k.than.replaceChildren(b.el, ...(buoc === 'go_so' ? [] : [nguonTranh()]));
     window.scrollTo(0, 0);
-    chanChamTrong();
+    chanChamTrong(k.than);
   }
   napRoiVe(k, HINH, () => ve());
   return { el: k.el, don_dep: k.don_dep };

@@ -2,7 +2,7 @@
 
 const BPM = 112;
 const O = 60 / BPM / 2; // một ô = nốt móc đơn
-const AM_LUONG = 0.14;
+const AM_LUONG = 0.1; // nhỏ hơn tiếng trong cảnh, nhạc không che mất tiếng tim đập, tiếng lá
 
 // Giai điệu (số nốt MIDI, null = nghỉ) trên vòng hợp âm Đô trưởng - La thứ - Fa trưởng - Son trưởng.
 const GIAI_DIEU = [
@@ -41,10 +41,14 @@ export function taoNhac(ctx, dich) {
   const lenLich = () => {
     while (phien && moc < ctx.currentTime + 0.3) {
       const n = GIAI_DIEU[buoc];
-      if (n !== null) choiNot(ctx, phien, { midi: n, luc: moc, dai: O * 1.6, kieu: 'triangle', to: 0.5 });
+      if (n !== null) { // như đàn kalimba: nốt tròn ngân lâu, thêm tiếng gõ rất ngắn ở cao hai quãng tám
+        choiNot(ctx, phien, { midi: n, luc: moc, dai: O * 2.6, kieu: 'sine', to: 0.6 });
+        choiNot(ctx, phien, { midi: n + 24, luc: moc, dai: 0.07, kieu: 'sine', to: 0.09 });
+      }
       if (buoc % 2 === 0) {
         const tram = NOT_TRAM[Math.floor(buoc / 8) % NOT_TRAM.length];
-        choiNot(ctx, phien, { midi: tram, luc: moc, dai: O * 1.8, kieu: 'sine', to: 0.7 });
+        choiNot(ctx, phien, { midi: tram, luc: moc, dai: O * 1.8, kieu: 'sine', to: 0.6 });
+        choiNot(ctx, phien, { midi: tram + 12, luc: moc, dai: O * 1.5, kieu: 'sine', to: 0.22 }); // loa nhỏ không phát được nốt trầm
       }
       moc += O;
       buoc = (buoc + 1) % GIAI_DIEU.length;
@@ -52,8 +56,6 @@ export function taoNhac(ctx, dich) {
   };
 
   return {
-    // Nút cuối cùng của nhạc: nối thêm vào chỗ khác (ví dụ để ghi phim).
-    dau_ra: tong,
     batDau() {
       this.dung();
       phien = ctx.createGain();
@@ -73,8 +75,9 @@ export function taoNhac(ctx, dich) {
       }
       phien = null;
     },
-    tatTieng(tat) {
-      tong.gain.setTargetAtTime(tat ? 0 : AM_LUONG, ctx.currentTime, 0.04);
+    // Nhạc to nhỏ theo đoạn phim: 1 là bình thường, 0.3 là nhỏ đi để nghe tiếng tim đập, tiếng vỗ tay.
+    to(phan) {
+      tong.gain.setTargetAtTime(AM_LUONG * phan, ctx.currentTime, 0.2);
     },
   };
 }

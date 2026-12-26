@@ -101,7 +101,6 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
 
   let roiMan = null; // gán ở cuối hàm: lưu tranh rồi đóng bảng vẽ
   const lp = moLopPhu('bang-ve', { nhan: `Bảng vẽ: ${tieu_de}`, khi_roi_man: () => roiMan?.() });
-  const luc_mo = performance.now(); // cú chạm thứ hai của lần chạm đúp nút Vẽ không thành một chấm trên tranh
   const canvas = h('canvas', { class: 'bv-canvas', 'aria-label': 'Khung vẽ' });
   const ctx = canvas.getContext('2d');
   const vung = h('div', { class: 'bv-giua' }, canvas);
@@ -194,7 +193,7 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
   };
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (con_tro !== null || e.button > 0 || performance.now() - luc_mo < 300) return;
+    if (con_tro !== null || e.button > 0) return;
     e.preventDefault();
     con_tro = e.pointerId;
     try {

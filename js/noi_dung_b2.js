@@ -80,6 +80,7 @@ export const CUU_DIEU = {
   loi_kho: 'Em là đạo diễn. Chạm một thẻ để khủng long diễn thử chuyện đó.',
   hoi_kho: 'Khủng long có gặp khó không?',
   xem_them: 'Em cho khủng long diễn thử các thẻ còn lại nhé.',
+  nhan_da_xem: 'Đã xem',
   chon_kho: 'Em chọn chuyện nào làm khó khủng long cho phim của lớp?',
   nut_chon_kho: 'Lấy chuyện này',
   hoi_ban: 'Hai bạn đang vui mà. Có chuyện gì làm khủng long gặp khó chưa?',
@@ -138,13 +139,14 @@ export const CAU_NAY = {
   goi_y_ai: 'Thỏ mọc cánh bay về nhà.',
   hoi_ai: 'Em giữ, đổi hay đừng?',
   hoi_vi_sao: 'Vì sao?',
-  // Lý do để trẻ chạm chọn, theo từng nút. Không lý do nào bị coi là sai: thầy mời em giải thích.
+  // Lý do để trẻ chạm chọn, theo từng nút, bám hai câu hỏi ở slide trang 17: có gỡ được chuyện khó không, có hợp không.
+  // Không lý do nào bị coi là sai: thầy mời em giải thích.
   ly_do_khac: 'Em có lý do khác',
   ly_do: {
-    giu: ['Truyện này có phép màu', 'Nghe vui, em thích'],
+    giu: ['Có cánh thì thỏ về được nhà', 'Truyện này có phép màu'],
     doi: ['Giữ ý bay, nhưng nhờ bạn chim giúp', 'Thỏ tự tìm đường thì hợp hơn'],
     dung: ['Thỏ không có cánh', 'Dễ quá, thỏ không cần cố gắng'],
   },
-  ket: 'Thỏ về nhà rồi! Em nhớ được 4 phần của câu chuyện.',
+  ket: 'Thỏ về nhà rồi! Em đã xếp đủ 4 phần của câu chuyện.',
   toi_nay: 'Mục 4 khung truyện tranh đã mở. Tối nay em làm cùng bố mẹ nhé.',
 };

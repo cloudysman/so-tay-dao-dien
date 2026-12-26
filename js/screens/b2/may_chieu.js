@@ -262,7 +262,7 @@ export function manMayChieu() {
     don_buoc = b.don_dep || null;
     k.than.replaceChildren(...[b.el].flat(), ...(buoc === 'go_so' ? [] : [nguonTranh()]));
     window.scrollTo(0, 0);
-    chanChamTrong();
+    chanChamTrong(k.than);
   }
   napRoiVe(k, HINH, ve);
   return { el: k.el, don_dep: k.don_dep };

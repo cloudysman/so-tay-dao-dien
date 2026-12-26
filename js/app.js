@@ -10,7 +10,7 @@
 // và màn "chưa mở" (màn có theo_buoi), không đổi màn em đang làm bài.
 // Bài làm lưu trên máy (db.js). Người lớn bật Nộp kết quả cho thầy thì gửi thêm bảng tóm tắt (nop_ket_qua.js).
 import { napTatCa, lay, ghiHet, suKien, xinLuuBen } from './db.js';
-import { h, icon, dongLopPhuKhiRoiMan } from './ui.js';
+import { h, icon, dongLopPhuKhiRoiMan, chanChamTrong } from './ui.js';
 import { timHoatDong } from './content.js';
 import { manChao } from './screens/chao.js';
 import { manTrangChu } from './screens/trang_chu.js';
@@ -165,7 +165,10 @@ async function khoiDong() {
   dauDaLuu();
   khoiDongBuoi();
   suKienBuoi.addEventListener('doi', khiBuoiDoi);
-  window.addEventListener('hashchange', veMan);
+  window.addEventListener('hashchange', () => {
+    veMan();
+    chanChamTrong(goc); // chạm đúp thẻ trò chơi, chạm đúp Về trang chủ: cú thứ hai không rơi vào nút của màn vừa hiện
+  });
   veMan();
   if (history.state?.cuon !== undefined) { // app vừa tải lại để đổi sang bản mới (doiBanMoi)
     window.scrollTo(0, history.state.cuon);

@@ -177,10 +177,16 @@ function theBuoiHoc() {
 }
 
 // Buổi 2: số in trên slide để mở từng trò, và nút mở hết cho người lớn (bé nghỉ học, học bù, máy không thấy màn hình của thầy).
+// Buổi 2 đang khoá thì thẻ này ẩn; người lớn vừa mở buổi 2 ở thẻ trên là hiện ngay.
 function theSoMo() {
   const el = h('section', { class: 'the bm-the bm-so-mo', 'aria-labelledby': 'tieu-de-so-mo' });
+  let da_ve = '';
   const ve = () => {
     const het = daMoHet();
+    const chu_ky = `${daMo(2)} ${het}`;
+    if (chu_ky === da_ve) return;
+    da_ve = chu_ky;
+    el.hidden = !daMo(2);
     el.replaceChildren(h('h2', { id: 'tieu-de-so-mo' }, icon('key'), ' Buổi 2: số để mở từng trò'),
       h('p', { text: 'Trong giờ học, mỗi trang slide có trò chơi in một số ở góc trên. Em gõ số đó thì trò của trang ấy mở ra, để cả lớp đi cùng một nhịp. Bé nghỉ học hoặc học bù thì bố mẹ gõ giúp theo bảng này.' }),
       h('ul', { class: 'bm-so-ds' }, Object.entries(SO_MO).map(([ten, so]) => h('li', {}, h('b', { text: so }), h('span', { text: `${TRANG_SO_MO[ten] ? `Trang ${TRANG_SO_MO[ten]}: ` : ''}${VIEC_SO_MO[ten]}` })))),
@@ -189,7 +195,7 @@ function theSoMo() {
       })));
   };
   ve();
-  return el;
+  return { el, ve };
 }
 
 export function manBoMe() {
@@ -202,14 +208,19 @@ export function manBoMe() {
 
   const the_nop = theNop();
   const the_buoi = theBuoiHoc();
+  const the_so = theSoMo();
   const rieng_tu = h('p', { text: loiRiengTu() });
+  const khiBuoiDoi = () => {
+    the_buoi.ve();
+    the_so.ve();
+  };
   const khiNopDoi = () => {
     the_nop.ve();
-    the_buoi.ve();
+    khiBuoiDoi();
     rieng_tu.textContent = loiRiengTu();
   };
   suKienNop.addEventListener('doi', khiNopDoi);
-  suKienBuoi.addEventListener('doi', the_buoi.ve);
+  suKienBuoi.addEventListener('doi', khiBuoiDoi);
 
   const nut_xoa = nut('Xoá toàn bộ bài làm trên máy', {
     bieu_tuong: 'trash', kieu: 'nguy',
@@ -275,7 +286,7 @@ export function manBoMe() {
 
     the_nop.el,
     the_buoi.el,
-    daMo(2) ? theSoMo() : null,
+    the_so.el,
 
     h('section', { class: 'the bm-the bm-pdf' },
       h('h2', {}, icon('download'), ' Xuất PDF tổng kết'),
@@ -327,7 +338,7 @@ export function manBoMe() {
     el,
     don_dep: () => {
       suKienNop.removeEventListener('doi', khiNopDoi);
-      suKienBuoi.removeEventListener('doi', the_buoi.ve);
+      suKienBuoi.removeEventListener('doi', khiBuoiDoi);
     },
   };
 }

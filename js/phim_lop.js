@@ -15,9 +15,11 @@ export function cauPhimLop(cach) {
   return ['p1', 'p2', 'p3', 'p4'].map((p, i) => ({ noi: i ? PHAN[p].noi : `Khủng long ${PHAN.p1.noi}`, cau: cau[i], nen: PHAN[p].nen, chu: PHAN[p].chu }));
 }
 
-// Câu chuyện của phim viết thành 4 dòng, từ nối nằm trong ô màu của phần.
-export const bangCau = (cach) => h('ol', { class: 'cd-cau-phim' }, cauPhimLop(cach).map((x) => h('li', {},
-  h('b', { style: { '--nen': x.nen, '--chu': x.chu }, text: x.noi }), h('span', { text: x.cau }))));
+// Câu chuyện của phim viết thành 4 dòng, từ nối nằm trong ô màu của phần; dòng cuối hỏi bài học của phim.
+export const bangCau = (cach) => h('ol', { class: 'cd-cau-phim' },
+  cauPhimLop(cach).map((x) => h('li', {},
+    h('b', { style: { '--nen': x.nen, '--chu': x.chu }, text: x.noi }), h('span', { text: x.cau }))),
+  h('li', { class: 'cd-hoi-cuoi', style: { '--nen': PHAN.p4.nhat }, text: CUU_DIEU.hoi_cuoi }));
 
 // Ảnh tĩnh của một cảnh (hình cuối), dùng làm tranh trên thẻ.
 export function anhCanh(canh) {
@@ -73,7 +75,7 @@ export function doanPhimLop(cach, { tren = 'Phim của đạo diễn', tua }) {
       },
     })),
     {
-      dai: 3.4, cat: true, tieng: [[0.3, 'vo_tay']],
+      dai: 3.4, cat: true, nhac: 0.25, tieng: [[0.3, 'vo_tay']],
       ve: (ctx, tl) => {
         veCanh(ctx, cuoi, cuoi.dai + tl);
         bangChu(ctx, em(doan(tl, 0.1, 0.6)), PHAN.p4.nen, PHAN.p4.chu, [['Hết', 92, TIEU_DE, -44], [CUU_DIEU.hoi_cuoi, 56, NUT_CHU, 62]]);

@@ -3,15 +3,14 @@
 // Nút Nghe đọc đọc to câu hỏi và các đáp án nếu máy có giọng tiếng Việt.
 // Màn kết: câu nối sang phần thầy giảng trên màn chiếu (chưa nhắc Ngôi nhà phim, slide sau mới mở).
 import { CHUNG, DO_VUI } from '../../noi_dung_b1.js';
-import { h, icon, nut } from '../../ui.js';
+import { h, icon, nut, chanChamTrong } from '../../ui.js';
 import { keu, timGiongViet, docTo, dungDoc } from '../../am_thanh.js';
 import { xao, lapLanh } from '../../hieu_ung.js';
 import { khungB1, oLoiNhac, manKet, nutTiep, nutChoiLai } from './khung.js';
 import { luotMoi } from '../../ket_qua.js';
 
 // Bé hay chạm đúp: lần chạm thứ hai không được lọt sang nút vừa hiện ở cùng chỗ (Kiểm tra thành Câu tiếp,
-// Câu tiếp thành thẻ của câu sau), nên trong nửa giây sau khi màn đổi, app chưa nhận chạm (bàn phím vẫn nhận:
-// lần bấm từ bàn phím có e.detail bằng 0).
+// Câu tiếp thành thẻ của câu sau), nên trong nửa giây sau khi màn đổi, app chưa nhận chạm (bàn phím vẫn nhận).
 const CHO_CHAM_MS = 500;
 
 export function manDoVui() {
@@ -20,9 +19,7 @@ export function manDoVui() {
   let i = 0;
   let giong = null;
   let doc = () => '';
-  let doi_luc = 0;
   let luot = luotMoi('do-vui'); // đáp án em chọn, để thầy xem trong PDF tổng kết
-  const vuaDoi = (e) => e.detail > 0 && performance.now() - doi_luc < CHO_CHAM_MS;
 
   const nut_doc = nut('Nghe đọc', { bieu_tuong: 'speakerphone', kieu: 'phu', on: () => docTo(doc(), giong) });
   nut_doc.hidden = true;
@@ -50,8 +47,7 @@ export function manDoVui() {
     const cuoi = i === so_cau - 1;
     const nut_tiep = nut(cuoi ? 'Xong' : 'Câu tiếp', {
       bieu_tuong: 'chevron_right', kieu: 'chinh', lop: 'nut-to',
-      on: (e) => {
-        if (vuaDoi(e)) return;
+      on: () => {
         i += 1;
         if (i < so_cau) veCau();
         else ket();
@@ -62,7 +58,7 @@ export function manDoVui() {
     // Chấm: thẻ đúng có dấu tích, thẻ em chọn sai có dấu x, thẻ sai em không chọn mờ đi.
     const cham = () => {
       da_cham = true;
-      doi_luc = performance.now();
+      chanChamTrong(k.than, CHO_CHAM_MS);
       const dung_het = ds.every((d, j) => !!d.dung === chon.has(j));
       luot.them({
         hoi: c.hoi,
@@ -91,8 +87,8 @@ export function manDoVui() {
       nut_tiep.focus({ preventScroll: true });
     };
 
-    o.forEach((b, j) => b.addEventListener('click', (e) => {
-      if (da_cham || vuaDoi(e)) return;
+    o.forEach((b, j) => b.addEventListener('click', () => {
+      if (da_cham) return;
       keu('cham');
       if (!c.nhieu) {
         chon.add(j);
@@ -118,7 +114,7 @@ export function manDoVui() {
       h('div', { class: 'dv-cuoi' }, nhac.el, h('div', { class: 'dv-nut' }, nut_kiem, nut_tiep))));
     o[0].focus({ preventScroll: true });
     window.scrollTo(0, 0); // điện thoại: em đã cuộn xuống bấm Câu tiếp, câu hỏi mới phải hiện ở đầu màn
-    doi_luc = performance.now();
+    chanChamTrong(k.than, CHO_CHAM_MS);
   };
 
   const ket = () => {

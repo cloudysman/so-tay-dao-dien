@@ -93,7 +93,6 @@ body:has(.man-b1) .da-luu { top: calc(24px + env(safe-area-inset-top)); right: c
 .b1-ket-tieu-de { margin: 0; font: 900 clamp(28px, 3.4vw, 38px)/1.15 var(--chu-tieu-de); }
 .b1-ket-tieu-de:focus { outline: none; }
 .b1-ket .hang-nut { margin-top: 4px; }
-.b1-ket.vua-hien .hang-nut { pointer-events: none; } /* nửa giây đầu: chạm đúp không lọt sang Chơi lại, Chơi tiếp */
 /* Màn kết chỉ có hình Pai và chữ: đặt giữa màn hình theo chiều dọc */
 .b1-ket:not(.co-minh-hoa) { min-height: calc(100vh - 160px); min-height: calc(100svh - 160px); align-content: center; }
 @media (min-width: 760px) {

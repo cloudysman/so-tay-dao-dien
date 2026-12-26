@@ -3,6 +3,7 @@
 // .ve_nha.) chụp cả tờ giấy nên giữ cạnh dài 1280 px, chất lượng 0,72: chữ cao 5 mm trên giấy A4 còn khoảng 21 px, thầy
 // đọc được. Vì vẽ lại qua canvas nên ảnh gửi đi không còn thông tin EXIF của máy ảnh (vị trí, giờ chụp, tên máy).
 // Ảnh còn lớn quá mức cho phép thì xuất lại nhỏ hơn.
+import { raBlob } from './photo.js';
 
 // Với mỗi loại ảnh: số ký tự base64 tối đa (máy chủ nhận tối đa 200 KB, ảnh bài về nhà 400 KB, xem
 // may_chu_lop/lib/kiem_du_lieu.js) và các cỡ thử lần lượt [cạnh dài tối đa, chất lượng JPEG].
@@ -31,7 +32,7 @@ async function veNho(img, canh, chat_luong) {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', chat_luong));
+    return await raBlob(c, 'image/jpeg', chat_luong);
   } finally {
     // Safari giới hạn tổng bộ nhớ canvas: trả lại ngay, không chờ dọn rác.
     c.width = 0;

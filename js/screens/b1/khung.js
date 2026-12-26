@@ -3,7 +3,7 @@
 // Trò buổi 1 mở thẳng bằng địa chỉ #/b1/<mã> được cả khi em chưa có biệt danh; sao chỉ lưu khi đã có hồ sơ.
 import { HOAT_DONG_B1 } from '../../noi_dung_b1.js';
 import { lay, datNgay } from '../../db.js';
-import { h, icon, nut, hinhNhanVat, datHinhNhanVat, thongBao } from '../../ui.js';
+import { h, icon, nut, hinhNhanVat, datHinhNhanVat, thongBao, chanChamTrong } from '../../ui.js';
 import { chuanBiTieng, nutTieng, keu, dungDoc } from '../../am_thanh.js';
 import { phaoGiay } from '../../hieu_ung.js';
 import { khoaXong } from '../../tien_do.js';
@@ -71,7 +71,7 @@ export const nutTiep = (chu, href) => h('a', { class: 'nut nut-chinh nut-to', hr
 // (chạm đúp vào Xong, vào chỗ đặt thẻ cuối), lần chạm thứ hai không được thành Chơi lại hay Chơi tiếp.
 export function manKet({ hinh = 'pai_cuoi_lon', minh_hoa = null, tieu_de, noi_dung = [], cau_noi, cac_nut = [] }) {
   const tieu = h('h2', { class: 'b1-ket-tieu-de', tabindex: '-1', text: tieu_de });
-  const el = h('section', { class: `b1-ket vua-hien${minh_hoa ? ' co-minh-hoa' : ''}` },
+  const el = h('section', { class: `b1-ket${minh_hoa ? ' co-minh-hoa' : ''}` },
     minh_hoa || hinhNhanVat(hinh, 'b1-ket-hinh'),
     h('div', { class: 'b1-ket-chu' },
       tieu,
@@ -83,7 +83,7 @@ export function manKet({ hinh = 'pai_cuoi_lon', minh_hoa = null, tieu_de, noi_du
     phaoGiay();
     keu('xong');
   });
-  setTimeout(() => el.classList.remove('vua-hien'), 500);
+  chanChamTrong(el, 500);
   return el;
 }
 

@@ -1,9 +1,10 @@
 // Chụp tranh giấy: chọn ảnh từ máy ảnh, xoay đúng chiều theo EXIF, thu nhỏ (cạnh dài <= 1600 px),
 // rồi cắt khung (mặc định 4:3; tranh nhân vật 3:4). Kéo ảnh, chụm hai ngón hoặc bấm nút để phóng to, thu nhỏ.
 // Tờ giấy gấp làm bốn thì cắt một lần ra 4 khung (chia_4).
-import { h, nut, moLopPhu } from './ui.js';
+import { h, nut, moLopPhu, thongBao } from './ui.js';
 
 const CANH_TOI_DA = 1600;
+const CHO_NEN_MS = 300;
 // Ảnh JPEG 2 x 1 px có EXIF Orientation = 6: trình duyệt tự xoay thì ảnh giải mã ra 1 x 2 px.
 const ANH_THU = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAABAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDFoooryz7w/9k=';
 
@@ -49,7 +50,21 @@ async function docHuongExif(tep) {
 }
 
 const taoCanvas = (w, h0) => Object.assign(document.createElement('canvas'), { width: w, height: h0 });
-export const raBlob = (c, kieu = 'image/jpeg', cl = 0.9) => new Promise((ok) => c.toBlob(ok, kieu, cl));
+
+function nenNgay(c, kieu, cl) {
+  const nhi_phan = atob(c.toDataURL(kieu, cl).split(',')[1]); // máy hết RAM thì chuỗi này rỗng
+  return nhi_phan ? new Blob([Uint8Array.from(nhi_phan, (k) => k.charCodeAt(0))], { type: kieu }) : null;
+}
+
+// Canvas -> tệp ảnh, hoặc null nếu máy không nén được. Chrome để việc nén của toBlob tới lúc máy rảnh, có lần 1 tới 7 giây sau mới xong; quá CHO_NEN_MS
+// thì nén ngay bằng toDataURL.
+export const raBlob = (c, kieu = 'image/jpeg', cl = 0.9) => new Promise((ok) => {
+  const hen = setTimeout(() => ok(nenNgay(c, kieu, cl)), CHO_NEN_MS);
+  c.toBlob((blob) => {
+    clearTimeout(hen);
+    ok(blob);
+  }, kieu, cl);
+});
 
 // Hai ô chọn tệp dùng lại nhiều lần: ô chụp mở thẳng máy ảnh (capture), ô kia để chọn ảnh có sẵn trong máy, vì điện thoại
 // thấy capture thì chỉ cho chụp mới. Phải gọi chonAnh() ngay trong lúc em bấm nút.
@@ -118,20 +133,21 @@ function xoay90(nguon) {
   return c;
 }
 
-function catVung(nguon, x, y, w, hh, rong = w) {
+async function catVung(nguon, x, y, w, hh, rong = w) {
   const c = taoCanvas(Math.round(rong), Math.round((rong * hh) / w));
   c.getContext('2d').drawImage(nguon, x, y, w, hh, 0, 0, c.width, c.height);
-  return raBlob(c);
+  const blob = await raBlob(c);
+  if (!blob) throw new Error('Không nén được ảnh');
+  return blob;
 }
 
 // Chia vùng (x, y, w, hh) của ảnh thành 4 khung 4:3 theo thứ tự đọc, bỏ phần nếp gấp ở mép. Mỗi khung giữ thêm ảnh gốc
 // rộng hơn một chút (goc) để em còn chỉnh lại từng khung.
-async function chiaBon(nguon, x, y, w, hh) {
+function chiaBon(nguon, x, y, w, hh) {
   const [ow, oh] = [w / 2, hh / 2];
   const kh = Math.min(oh * 0.97, (ow * 0.97 * 3) / 4);
   const kw = (kh * 4) / 3;
-  const ra = [];
-  for (let i = 0; i < 4; i += 1) {
+  return Promise.all([0, 1, 2, 3].map(async (i) => {
     const [ox, oy] = [x + (i % 2) * ow, y + Math.floor(i / 2) * oh];
     const [kx, ky] = [ox + (ow - kw) / 2, oy + (oh - kh) / 2];
     const gx = Math.max(0, ox - ow * 0.08);
@@ -139,9 +155,8 @@ async function chiaBon(nguon, x, y, w, hh) {
     const gw = Math.min(nguon.width, ox + ow * 1.08) - gx;
     const gh = Math.min(nguon.height, oy + oh * 1.08) - gy;
     const [blob, goc] = await Promise.all([catVung(nguon, kx, ky, kw, kh), catVung(nguon, gx, gy, gw, gh)]);
-    ra.push({ blob, goc, cat: { x: (kx - gx) / gw, y: (ky - gy) / gh, w: kw / gw } });
-  }
-  return ra;
+    return { blob, goc, cat: { x: (kx - gx) / gw, y: (ky - gy) / gh, w: kw / gw } };
+  }));
 }
 
 // Mở khung cắt theo tỉ lệ ti_le (rộng / cao). cat_cu: { x, y, w } (theo tỉ lệ ảnh) để chỉnh lại khung đã cắt.
@@ -271,21 +286,30 @@ export function catAnh(nguon_vao, cat_cu = null, { ti_le = 4 / 3, chia_4 = false
       xong(kq);
     };
     huy = () => ket_thuc(null);
+    const cat = async () => {
+      const cx = (khung.x - ox) / s;
+      const cy = (khung.y - oy) / s;
+      const cw = khung.w / s;
+      const ch = khung.h / s;
+      if (chia_4) return chiaBon(nguon, cx, cy, cw, ch);
+      const rw = Math.round(Math.min(CANH_TOI_DA * Math.min(1, ti_le), cw));
+      const [blob, goc] = await Promise.all([catVung(nguon, cx, cy, cw, ch, rw), raBlob(nguon)]);
+      return { blob, goc, cat: { x: cx / nguon.width, y: cy / nguon.height, w: cw / nguon.width } };
+    };
     const nut_xong = nut('Xong', {
       bieu_tuong: 'check', kieu: 'chinh',
       on: async () => {
+        const chu = nut_xong.querySelector('span');
         nut_xong.disabled = true;
-        const cx = (khung.x - ox) / s;
-        const cy = (khung.y - oy) / s;
-        const cw = khung.w / s;
-        const ch = khung.h / s;
-        if (chia_4) {
-          ket_thuc(await chiaBon(nguon, cx, cy, cw, ch));
-          return;
+        chu.textContent = 'Đang cắt…';
+        try {
+          ket_thuc(await cat());
+        } catch {
+          // máy hết RAM giữa chừng: ảnh và khung còn nguyên, em bấm lại được
+          nut_xong.disabled = false;
+          chu.textContent = 'Xong';
+          thongBao('Chưa cắt được ảnh, bấm Xong lại nhé.', { ms: 4000 });
         }
-        const rw = Math.round(Math.min(CANH_TOI_DA * Math.min(1, ti_le), cw));
-        const [blob, goc] = await Promise.all([catVung(nguon, cx, cy, cw, ch, rw), raBlob(nguon)]);
-        ket_thuc({ blob, goc, cat: { x: cx / nguon.width, y: cy / nguon.height, w: cw / nguon.width } });
       },
     });
     lp.el.append(

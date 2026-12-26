@@ -125,11 +125,11 @@ export function moPhim({ biet_danh, khung, ke = false, khi_xem_het }) {
         }),
       },
       ...khung.map((k, i) => ({
-        dai: MOI_KHUNG, tieng: k.hoi_hop ? NHIP_TIM.map((s) => [s, 'tim_dap']) : [],
+        dai: MOI_KHUNG, nhac: k.hoi_hop ? 0.4 : 1, tieng: k.hoi_hop ? NHIP_TIM.map((s) => [s, 'tim_dap']) : [],
         ve: (ctx, tl) => veKhung(ctx, tl, { k, i, img: anh[i] }),
       })),
       {
-        dai: KET, tu_qua: true, tieng: [[0.4, 'vo_tay']],
+        dai: KET, tu_qua: true, nhac: 0.25, tieng: [[0.4, 'vo_tay']],
         ve: (ctx, tl) => theChu(ctx, tl, {
           tren: { chu: 'Hết', co: 180, y: 320, mau: THAN, phong: TIEU_DE },
           duoi: { chu: 'Phim nháp buổi 2', co: 64, y: 470, mau: CAM, phong: NUT_CHU },

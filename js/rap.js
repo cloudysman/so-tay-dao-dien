@@ -4,10 +4,12 @@
 import { h, nut, moLopPhu, hopLuuTep, thongBao } from './ui.js';
 import { taoNhac } from './music.js';
 import { phatTieng } from './tieng_canh.js';
-import { daTat } from './am_thanh.js';
+import { daTat, nangTo } from './am_thanh.js';
 
 export const TIEU_DE = '"Nunito Black", system-ui, sans-serif';
 export const NUT_CHU = '"Nunito ExtraBold", system-ui, sans-serif';
+const TO_PHIM = 2.2; // tiếng gốc của phim khoảng -33 LUFS, phim YouTube khoảng -14: không nâng thì chiếu liền nhau cả lớp nghe không rõ
+const TO_KE = 0.7; // Em kể: nhạc nhỏ cho nghe rõ giọng em
 
 export const napPhong = () => Promise.all([TIEU_DE, NUT_CHU].map((p) => document.fonts?.load(`64px ${p}`)));
 
@@ -82,7 +84,8 @@ export function phuDe(ctx, [x, y, w, cao], { cau = '', noi = '', nen = '#FF7A21'
 }
 
 // Mở rạp và chiếu. Gọi ngay trong lúc em bấm nút để tiếng chạy được.
-//   doan: các đoạn phim [{ dai (giây), ve(ctx, t), tieng: [[giây, tên tiếng]], cat }]; cat: vào đoạn này không mờ dần
+//   doan: các đoạn phim [{ dai (giây), ve(ctx, t), tieng: [[giây, tên tiếng]], nhac, cat }]; nhac: nhạc nền to bao nhiêu
+//   (mặc định 1); cat: vào đoạn này không mờ dần
 //   nap: Promise nạp hình, phông; nạp xong mới chạy
 //   co_nhac: có nhạc nền; chuyen: số giây mờ dần giữa hai đoạn
 //   ke: chế độ "Em kể": hết mỗi đoạn (trừ đoạn có tu_qua) phim đứng chờ, em kể xong thì chạm để sang đoạn sau
@@ -102,10 +105,10 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   const AC = window.AudioContext || window.webkitAudioContext;
   const actx = AC ? new AC() : null;
   actx?.resume();
-  // Mọi tiếng đi qua tong rồi mới tới loa: tắt tiếng chỉ khoá loa, phim ghi lại vẫn có tiếng.
-  const tong = actx?.createGain();
+  // Mọi tiếng vào tong, nâng to ở nangTo rồi mới tới loa: tắt tiếng chỉ khoá loa, phim ghi lại (lấy ở da_nang) vẫn có tiếng.
+  const { vao: tong, ra: da_nang } = actx ? nangTo(actx, ke ? TO_KE : TO_PHIM) : {};
   const loa = actx?.createGain();
-  tong?.connect(loa).connect(actx.destination);
+  da_nang?.connect(loa).connect(actx.destination);
   const nhac = actx && co_nhac ? taoNhac(actx, tong) : null;
   let tat_tieng = daTat();
   if (loa) loa.gain.value = tat_tieng ? 0 : 1;
@@ -169,6 +172,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   const phat = (tu, den) => {
     if (!actx) return;
     for (const d of cac_doan) {
+      if (d.bd > tu && d.bd <= den) nhac?.to(d.nhac ?? 1);
       for (const [s, ten] of d.tieng || []) if (d.bd + s > tu && d.bd + s <= den) phatTieng(actx, tong, ten);
     }
   };
@@ -288,7 +292,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   // Ghi phim: chạy lại từ đầu, ghi hình trên canvas cùng nhạc và tiếng, xong thì mở hộp lưu.
   async function ghiPhim() {
     const dich = actx.createMediaStreamDestination();
-    tong.connect(dich);
+    da_nang.connect(dich);
     const luong = canvas.captureStream(30);
     dich.stream.getAudioTracks().forEach((tr) => luong.addTrack(tr));
     const manh = [];
@@ -297,7 +301,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
       // 2,5 Mbit/s: phim nửa phút khoảng 10 MB, đủ nét mà lưu nhanh
       mr = new MediaRecorder(luong, { mimeType: kieu_ghi, videoBitsPerSecond: 2500000 });
     } catch {
-      tong.disconnect(dich);
+      da_nang.disconnect(dich);
       luong.getTracks().forEach((tr) => tr.stop());
       thongBao('Máy này chưa ghi được phim.');
       return;
@@ -315,7 +319,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     mr.stop();
     await da_dung;
     try {
-      tong.disconnect(dich);
+      da_nang.disconnect(dich);
     } catch {
       // âm thanh đã đóng khi thoát
     }

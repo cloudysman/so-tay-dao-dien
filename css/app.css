@@ -862,6 +862,9 @@ a { color: inherit; }
 html.dang-phu .da-luu { visibility: hidden; } /* có lớp phủ: dấu này không che nút Xong (bảng vẽ đã có chữ Đã lưu riêng) */
 
 @media (max-width: 480px) {
+  /* điện thoại: chỉ còn dấu tích sát góc, không che tên bài; máy đọc màn hình vẫn đọc "Đã lưu" */
+  .da-luu:not(.loi), body:has(.man-b1) .da-luu:not(.loi) { top: calc(3px + env(safe-area-inset-top)); right: calc(4px + env(safe-area-inset-right)); padding: 2px; }
+  .da-luu:not(.loi) span { position: absolute; right: 0; clip-path: inset(50%); white-space: nowrap; }
   body { font-size: 18px; }
   .the { padding: 16px; }
   .khoi-o, .khoi-khung { padding-left: 22px; }

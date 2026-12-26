@@ -5,7 +5,7 @@ import { HOAT_DONG_B1 } from './noi_dung_b1.js';
 import { HOAT_DONG_B2 } from './noi_dung_b2.js';
 
 // Phiên bản app: hiện ở cuối mục bố mẹ, thầy và gửi kèm kết quả cho thầy. Đổi cùng PHIEN_BAN (tệp ở gốc dự án).
-export const PHIEN_BAN = '1.9.0';
+export const PHIEN_BAN = '1.9.1';
 export const NGAY_PHIEN_BAN = '26/12/2026';
 
 // Năm tầng của Ngôi nhà phim, đọc từ móng lên mái (màu, biểu tượng theo bộ slide).

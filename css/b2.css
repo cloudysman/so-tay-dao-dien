@@ -347,10 +347,10 @@
 .cd-the[aria-pressed='true'], .cd-y[aria-pressed='true'] { outline: 5px solid var(--cam); outline-offset: 2px; }
 .cd-anh { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 12px; }
 .cd-the-chu { font: 800 19px/1.28 var(--chu-nut); padding-right: 6px; text-wrap: pretty; }
-.cd-tich { position: absolute; top: -8px; right: -8px; padding: 4px; border: 3px solid #fff; border-radius: 50%; background: var(--ngoc); box-sizing: content-box; opacity: 0; transform: scale(0.4); transition: opacity 0.2s, transform 0.25s; }
-.da-xem .cd-tich { opacity: 1; transform: none; }
 .cd-y-so { display: grid; place-items: center; justify-self: center; width: 62px; height: 62px; border-radius: 50%; background: var(--vang); border: 3px solid var(--than); font: 900 32px/1 var(--chu-tieu-de); }
 .cd-nhan { position: absolute; top: -14px; left: 12px; display: flex; align-items: center; gap: 6px; padding: 4px 12px; border: 3px solid var(--than); border-radius: 99px; font: 800 16px/1.2 var(--chu-nut); }
+.cd-nhan-xem { background: #E4EDF5; visibility: hidden; }
+.da-xem .cd-nhan-xem { visibility: visible; }
 
 .cd-da-chon { display: grid; gap: 14px; justify-items: center; width: min(100%, 560px); padding: 16px; border: 3px solid var(--than); border-radius: 24px; background: #fff; box-shadow: var(--bong); }
 .cd-da-chon .cd-anh { width: clamp(220px, calc((100dvh - 520px) * 1.5), 400px); max-width: 100%; border-radius: 16px; }
@@ -358,6 +358,7 @@
 .cd-cau-phim { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font: 800 19px/1.35 var(--chu-nut); }
 .cd-cau-phim li { display: flex; align-items: baseline; gap: 10px; }
 .cd-cau-phim b { flex: none; padding: 4px 14px; border-radius: 99px; background: var(--nen); color: var(--chu); font: 900 17px/1.3 var(--chu-tieu-de); }
+.cd-cau-phim .cd-hoi-cuoi { justify-content: center; padding: 6px 14px; border-radius: 14px; background: var(--nen); }
 
 .cd-chon { display: grid; gap: 20px; justify-items: center; }
 .cd-ds-chon { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 330px)); justify-content: center; gap: 18px; width: 100%; }

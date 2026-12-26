@@ -6,6 +6,8 @@ import { h, icon } from './ui.js';
 const KHOA_TAT = 'cai_dat.tat_tieng';
 let ctx = null;
 let nhieu = null; // tiếng ồn trắng dùng chung (lật giấy, lắc túi, gió, mưa)
+let do_to = 1; // Màn hình lớp nâng lên cho cả phòng nghe (datDoTo)
+let cua = null; // cửa ra loa khi có nâng
 
 export const daTat = () => lay(KHOA_TAT) === true;
 
@@ -42,8 +44,37 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && ctx) chuanBiTieng();
 });
 
-// Một nốt; dich: chỗ nối vào (mặc định là loa, phim đang ghi thì nối vào đường ghi).
-export function not(c, { f, f2, t = 0, dai = 0.16, kieu = 'triangle', to = 0.2 }, dich = c.destination) {
+// Nâng to `lan` lần rồi chặn đỉnh: tiếng nhỏ nghe rõ mà tiếng cây đổ không vỡ. Nguồn nối vào `vao`, `ra` nối tới loa.
+export function nangTo(c, lan) {
+  const vao = c.createGain();
+  const ra = c.createDynamicsCompressor();
+  vao.gain.value = lan;
+  ra.threshold.value = -12;
+  ra.knee.value = 6;
+  ra.ratio.value = 20;
+  ra.release.value = 0.2;
+  vao.connect(ra);
+  return { vao, ra };
+}
+
+// Tiếng trò chơi trên máy của em vừa đủ em nghe; Màn hình lớp phát cho cả phòng nên gọi datDoTo trước.
+export function datDoTo(lan) {
+  do_to = lan;
+  cua = null;
+}
+export function raLoa(c) {
+  if (do_to === 1) return c.destination;
+  if (!cua) {
+    const { vao, ra } = nangTo(c, do_to);
+    ra.connect(c.destination);
+    cua = vao;
+  }
+  return cua;
+}
+
+// Một nốt; giu: giữ nguyên độ to tới phần nào của nốt rồi mới tắt dần; dich: chỗ nối vào (mặc định là loa, phim thì nối
+// vào đường tiếng của phim).
+export function not(c, { f, f2, t = 0, dai = 0.16, kieu = 'triangle', to = 0.2, giu = 0 }, dich = raLoa(c)) {
   const t0 = c.currentTime + t;
   const o = c.createOscillator();
   const g = c.createGain();
@@ -52,6 +83,7 @@ export function not(c, { f, f2, t = 0, dai = 0.16, kieu = 'triangle', to = 0.2 }
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dai);
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(to, t0 + 0.012);
+  if (giu) g.gain.setValueAtTime(to, t0 + dai * giu);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dai);
   o.connect(g).connect(dich);
   o.start(t0);
@@ -68,7 +100,7 @@ export function tiengOn(c) {
   return nhieu;
 }
 
-export function xaoXac(c, { t = 0, dai = 0.06, to = 0.16, tan = 2500 }, dich = c.destination) {
+export function xaoXac(c, { t = 0, dai = 0.06, to = 0.16, tan = 2500 }, dich = raLoa(c)) {
   const t0 = c.currentTime + t;
   const nguon = c.createBufferSource();
   const loc = c.createBiquadFilter();

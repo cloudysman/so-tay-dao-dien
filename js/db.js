@@ -237,6 +237,7 @@ export async function layAnh(khoa) {
 // để màn hình không kẹt (bảng vẽ vẫn đóng được) và em thấy lời báo.
 export async function datAnh(khoa, ban_ghi) {
   try {
+    if (!ban_ghi.blob) throw new Error('Không có ảnh');
     const gia_tri = await catBlob({ ...ban_ghi, t: Date.now() }); // chuyển xong mới mở giao dịch: giao dịch không chờ việc khác
     await ghiAnh(khoa, gia_tri);
   } catch (e) {

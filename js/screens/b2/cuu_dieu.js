@@ -119,7 +119,7 @@ export function manCuuDieu() {
       };
       const the = Object.fromEntries(CUU_DIEU.kho.map((x) => [x.id, h('button', {
         type: 'button', class: `cd-the${xem.has(x.id) ? ' da-xem' : ''}`, 'aria-pressed': 'false', on: { click: () => chon(x) },
-      }, anhCanh(CANH[x.canh]), h('span', { class: 'cd-the-chu', text: x.chu }), icon('check', { co: 22, lop: 'cd-tich' }))]));
+      }, anhCanh(CANH[x.canh]), h('span', { class: 'cd-the-chu', text: x.chu }), h('span', { class: 'cd-nhan cd-nhan-xem', text: CUU_DIEU.nhan_da_xem }))]));
       san.mo(CANH.muon);
       return {
         el: h('div', { class: 'cd-san' }, h('div', { class: 'cd-trai' }, san.el),
@@ -150,7 +150,7 @@ export function manCuuDieu() {
       const hienLenh = (...con) => {
         lenh.replaceChildren(...con);
         if (con.length) cuonToi(lenh);
-        chanChamTrong(); // chạm đúp vào Đổi không bấm luôn Em nghĩ xong vừa hiện đúng chỗ đó
+        chanChamTrong(k.than); // chạm đúp vào Đổi không bấm luôn Em nghĩ xong vừa hiện đúng chỗ đó
       };
 
       const nutXet = () => h('div', { class: 'cd-ba-nut' }, Object.entries(CUU_DIEU.xet).map(([ma, x]) => h('button', {
@@ -278,7 +278,7 @@ export function manCuuDieu() {
     don_buoc = b.don_dep || null;
     k.than.replaceChildren(b.el, ...(buoc === 'go_so' ? [] : [nguonTranh()]));
     window.scrollTo(0, 0);
-    chanChamTrong();
+    chanChamTrong(k.than);
   }
   napRoiVe(k, HINH_DIEU, ve);
   return { el: k.el, don_dep: k.don_dep };

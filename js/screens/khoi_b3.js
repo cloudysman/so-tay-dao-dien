@@ -2,7 +2,7 @@
 // bảng Nhân vật × Cảnh, phác thảo nhân vật chính, câu giới thiệu 20 giây, đồng hồ, bài về nhà.
 import { PHAN, KHOA_PHIM } from '../content.js';
 import { lay, dat, datNgay } from '../db.js';
-import { h, icon, nut, thongBao, xacNhan } from '../ui.js';
+import { h, icon, nut, thongBao, xacNhan, chanChamTrong } from '../ui.js';
 import { khoaKhoi } from '../tien_do.js';
 import { TOI_DA_NV, soCanh, caoTrao, bangNv, coTen, nvCoTen, canhCua, nvChinh, noiSo } from '../buoi3.js';
 import { oAnh } from './o_anh.js';
@@ -102,7 +102,6 @@ export function khoiBuoi3(ctx) {
 
     const than = h('tbody');
     const hang = new Map(); // id -> phần tử của dòng
-    let luc_xoa = -Infinity; // lúc vừa xoá một dòng
     const nut_them = nut('Thêm nhân vật', { bieu_tuong: 'plus', kieu: 'phu', on: () => them() });
     const nhac_du = h('p', { class: 'nhac', text: 'Bảng có tối đa 6 nhân vật.' });
 
@@ -145,13 +144,12 @@ export function khoiBuoi3(ctx) {
       const xoa = nut('', {
         bieu_tuong: 'trash', kieu: 'phu', lop: 'nut-tron', nhan: `Xoá dòng nhân vật ${i + 1}`,
         on: async () => {
-          if (performance.now() - luc_xoa < 500) return; // chạm đúp: dòng dưới vừa dồn lên đúng chỗ này
           const ten = nv.ten.trim();
           if ((ten || nv.canh.length) && !(await xacNhan({ tieu_de: ten ? `Xoá ${ten} khỏi bảng?` : 'Xoá dòng này?', dong_y: 'Xoá', thoi: 'Không xoá', nguy_hiem: true }))) return;
           ds = ds.filter((x) => x.id !== nv.id);
           if (chinh === nv.id) chinh = null;
           if (!ds.length) ds = [moiNv()];
-          luc_xoa = performance.now();
+          chanChamTrong(than, 500); // chạm đúp: dòng dưới vừa dồn lên đúng chỗ này
           luu();
           veLai();
         },

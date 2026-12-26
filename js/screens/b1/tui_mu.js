@@ -6,7 +6,7 @@
 // Nút "Làm lại từ đầu" luôn có ở cuối màn khi đã có lựa chọn (thầy chạy thử trước giờ học, lớp trước dùng máy này).
 import { TUI_MU } from '../../noi_dung_b1.js';
 import { lay, dat } from '../../db.js';
-import { h, icon, nut, hinhNhanVat, thongBao, xacNhan, moLopPhu, cho, tuCao } from '../../ui.js';
+import { h, icon, nut, hinhNhanVat, thongBao, xacNhan, moLopPhu, chanChamTrong, cho, tuCao } from '../../ui.js';
 import { keu } from '../../am_thanh.js';
 import { xao, lapLanh, phaoGiay, itChuyenDong } from '../../hieu_ung.js';
 import { khungB1, nutTiep } from './khung.js';
@@ -46,7 +46,6 @@ const hinhMon = (mon, lop) => (mon.anh ? hinhNhanVat(mon.anh, lop)
 const nhanMon = (mon) => mon.ten.charAt(0).toUpperCase() + mon.ten.slice(1);
 
 const soiMoi = () => TUI_MU.soi_loi.map(() => null);
-const CHO_NHAP_MS = 300; // nhấp đúp nút Tiếp, Bốc túi khác: cú nhấp thứ hai không rơi vào thứ vừa hiện ở bước mới
 
 const trangThaiMoi = () => ({
   buoc: 0,
@@ -69,9 +68,7 @@ export function manTuiMu() {
 
   // Lớp phủ khoe món vừa bốc, phim 24 tranh đang phát: dừng khi rời bước hoặc rời màn.
   let lo = null;
-  let doi_luc = 0; // lúc màn vừa đổi (sang bước khác, đóng lớp phủ)
   const dongLo = () => {
-    if (lo) doi_luc = performance.now();
     lo?.dong();
     lo = null;
   };
@@ -84,12 +81,6 @@ export function manTuiMu() {
   while (!denDuoc(tt.buoc)) tt.buoc -= 1;
 
   const vung = h('div', { class: 'tm-vung' });
-  vung.addEventListener('click', (e) => {
-    if (e.detail > 0 && performance.now() - doi_luc < CHO_NHAP_MS) { // bàn phím (detail = 0) vẫn bấm được ngay
-      e.stopPropagation();
-      e.preventDefault();
-    }
-  }, true);
   const nut_lam_lai = nut('Làm lại từ đầu', { bieu_tuong: 'repeat', kieu: 'phu', on: () => lamLai() });
   const chan = h('div', { class: 'tm-chan' }, nut_lam_lai);
   const laMoi = () => tt.buoc === 0 && LOAI.every((l) => !tt.mo[l].length && tt.chon[l] === null) && tt.soi.every((v) => v === null);
@@ -121,7 +112,7 @@ export function manTuiMu() {
   function ve() {
     dungPhim?.();
     dungPhim = null;
-    doi_luc = performance.now();
+    chanChamTrong(vung); // chạm đúp nút Tiếp: cú chạm thứ hai không rơi vào thứ vừa hiện ở bước mới
     vung.replaceChildren(tt.buoc < LOAI.length ? buocTui(tt.buoc) : [buocCau, buocSoi, buocMotGiay][tt.buoc - LOAI.length]());
     capNhatBuoc();
   }
