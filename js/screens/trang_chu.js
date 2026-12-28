@@ -58,7 +58,7 @@ export function manTrangChu() {
         h('p', { class: 'tong-sao' }, icon('star', { co: 24, to_mau: true }), h('span', { text: `Em có ${sao} ngôi sao` }))),
       hinhNhanVat('pai_vui_chao', 'chu-pai')),
     daiDiaChiMoi() || daiNhacLuuBai(true),
-    dang_mo.length ? h('ol', { class: 'luoi-buoi' }, dang_mo.map((b) => theBuoi(b, true)))
+    dang_mo.length ? h('ol', { class: 'luoi-buoi luoi-mo' }, dang_mo.map((b) => theBuoi(b, true)))
       : h('p', { class: 'nhac chu-chua-mo', role: 'status' }, icon('lock', { co: 22 }), h('span', { text: 'Thầy chưa mở buổi nào. Em chờ thầy một chút nhé.' })),
     chua_mo.length ? h('ol', { class: 'luoi-buoi' }, chua_mo.map((b) => theBuoi(b, false, b === sap_hoc))) : null,
     h('footer', { class: 'chu-cuoi' }, nut_bo_me, nutNgonNgu()));

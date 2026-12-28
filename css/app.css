@@ -321,6 +321,10 @@ a { color: inherit; }
   padding: 0;
   list-style: none;
 }
+/* Buổi đang mở: các thẻ trải hết chiều ngang; chỉ có một buổi thì danh sách trò chơi chia cột */
+.luoi-mo { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.luoi-mo > :only-child .ds-hd { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+.luoi-mo > :only-child .ds-hd li { display: grid; }
 .the-buoi-dau { display: flex; align-items: center; gap: 10px; }
 .chip-buoi {
   padding: 4px 14px;
