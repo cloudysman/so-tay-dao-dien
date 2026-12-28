@@ -348,7 +348,7 @@ export async function xuatPdfTongKet() {
   const da_mo = BUOI.filter((b) => b.hoat_dong);
   const coLam = (b) => b.hoat_dong.some((hd) => (hd.tro_choi
     ? lay(khoaXong(b.so, hd.id)) === true || !!(TONG_TRO[hd.id] && docDapAn(hd.id, b.so)) || (hd.id === 'tui-mu' && !!cauTuiMu())
-      || !!ketQuaBuoi2(hd.id)
+      || !!ketQuaB2(hd.id)
     : tienDo(b.so, hd).xong > 0));
   const chua_lam = da_mo.filter((b) => b.so !== 1 && !coLam(b)).map((b) => b.so);
   const tom_tat = { v: 1, biet_danh, luc: luc.toISOString(), sao: tongSao(), hd: [] };
@@ -418,7 +418,7 @@ export async function xuatPdfTongKet() {
       s.tieuDe(hd.ten, { co: 36 });
       for (const m of hd.muc) {
         if (m.kq) s.dongDau(`${m.nhan} → ${m.chu}`, { kieu: m.kq, phu: m.kq === 'thu' ? `Cần thử thêm. ${m.them}.` : undefined });
-        else s.doan(`${m.nhan}: ${m.chu}`, { sau: 6 });
+        else s.doan(`${m.nhan}: ${m.chu || 'có ảnh trên máy của bé'}`, { sau: 6 });
       }
     }
   }
