@@ -30,6 +30,9 @@ export function h(the, thuoc_tinh = {}, ...con) {
   return el;
 }
 
+// Máy dùng chuột và bàn phím thật. iPad, điện thoại có bàn phím ảo kèm nút micro, máy này thì không.
+export const laMayTinh = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 // Biểu tượng SVG nét: stroke currentColor, nét 2, đầu tròn.
 export function icon(ten, { co = 28, to_mau = false, lop = '' } = {}) {
   const svg = document.createElementNS(SVG_NS, 'svg');

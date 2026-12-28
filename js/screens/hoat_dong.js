@@ -1,7 +1,7 @@
 // Màn một hoạt động: dựng các khối theo content.js, lưu tự động khi gõ và khi vẽ xong.
 import { TANG, PHAN, timHoatDong } from '../content.js';
 import { lay, dat, layAnh, datAnh, coAnh } from '../db.js';
-import { h, icon, nut, hinhNhanVat, tuCao, thongBao, hopLuuTep } from '../ui.js';
+import { h, icon, nut, hinhNhanVat, tuCao, thongBao, hopLuuTep, laMayTinh } from '../ui.js';
 import { moBangVe } from '../draw.js';
 import { khoaKhoi, tienDo } from '../tien_do.js';
 import { xuatAnhBaiLam } from '../export.js';
@@ -165,7 +165,7 @@ export function manHoatDong(so, id) {
       hinhNhanVat(hd.hinh, 'hd-hinh'),
       h('div', { class: 'bong-thoai trai' }, h('p', { class: 'bt-loi', text: hd.loi }), hd.phu ? h('p', { class: 'bt-phu', text: hd.phu }) : null,
         hd.ghi ? h('p', { class: 'bt-phu', text: hd.ghi }) : null)),
-    hd.khoi.some((k) => ['o', 'khung', 'cau_mau', 've_nv'].includes(k.loai))
+    !laMayTinh() && hd.khoi.some((k) => ['o', 'khung', 'cau_mau', 've_nv'].includes(k.loai))
       ? h('p', { class: 'nhac nhac-mic' }, icon('microphone', { co: 22 }), h('span', { text: 'Muốn nói thay vì gõ? Bấm nút micro trên bàn phím.' }))
       : null,
     // Máy đang nộp kết quả cho thầy: nhắc em bài làm ở đây thầy sẽ xem.

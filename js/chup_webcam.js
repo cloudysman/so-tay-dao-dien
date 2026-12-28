@@ -1,6 +1,6 @@
 // Chụp tờ giấy bằng camera của máy tính. Điện thoại, máy tính bảng dùng thẳng máy ảnh của máy (photo.js chonAnh).
 // Hình xem trước soi gương cho em dễ canh, ảnh lưu lại đúng chiều chữ. Bấm Chụp thì đếm 5 giây để em giơ tờ giấy lên.
-import { h, nut, moLopPhu, thongBao } from './ui.js';
+import { h, nut, moLopPhu, thongBao, laMayTinh } from './ui.js';
 import { keu } from './am_thanh.js';
 
 const DEM = 5;
@@ -10,7 +10,7 @@ const LOI = {
   NotReadableError: 'Camera đang dùng cho lớp học online. Em chụp sau giờ học, hoặc bấm Chọn ảnh có sẵn nhé.',
 };
 
-export const coWebcam = () => !!navigator.mediaDevices?.getUserMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+export const coWebcam = () => !!navigator.mediaDevices?.getUserMedia && laMayTinh();
 
 // Trả về canvas ảnh vừa chụp, hoặc null nếu em bấm Huỷ hay camera không mở được (đã báo cho em).
 export function chupWebcam() {

@@ -2,7 +2,7 @@
 // nháp" thì bản nháp khoá lại, không bị ghi đè nữa; các lần sửa sau nằm ở bản chốt (hoạt động Trợ lý AI).
 import { VIET, CHANG, MAU_PAI, HOI_BI } from '../../noi_dung_b2.js';
 import { lay, dat, datNgay } from '../../db.js';
-import { h, icon, nut } from '../../ui.js';
+import { h, icon, nut, laMayTinh } from '../../ui.js';
 import { keu } from '../../am_thanh.js';
 import { cuonToi, lapLanh } from '../../hieu_ung.js';
 import { CHANG_4, KHOA_ANH_NHAP, docTT, luuTT, docHat, cauHat, cauNhap, daNopNhap, vietTrenGiay, thuongDau } from '../../buoi2.js';
@@ -54,7 +54,7 @@ export function manViet() {
       h('section', { class: 'the n2-viet', style: { '--mau': c.nen, '--nhat': c.nhat } },
         h('div', { class: 'n2-viet-dau' }, chipChang(p, i), h('h2', { text: c.hoi })),
         h('p', { class: 'n2-viet-loi', text: VIET.loi[p] }), o,
-        h('p', { class: 'nhac' }, icon('microphone', { co: 20 }), h('span', { text: VIET.ngan })),
+        h('p', { class: 'nhac' }, icon(laMayTinh() ? 'pencil' : 'microphone', { co: 20 }), h('span', { text: laMayTinh() ? VIET.ngan : `${VIET.ngan} ${VIET.noi}` })),
         h('div', { class: 'n2-viet-giup' }, nut_bi, nut_mau), bi, mau),
       h('div', { class: 'n2-duoi' }, i > 0 ? nut('Chặng trước', { bieu_tuong: 'arrow_left', kieu: 'phu', on: () => { luu({ buoc: CHANG_4[i - 1] }); ve(); } }) : phanChup(tiep), tiep)];
   };

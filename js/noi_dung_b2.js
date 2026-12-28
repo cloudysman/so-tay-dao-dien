@@ -156,7 +156,7 @@ export const HOI_BI = {
 export const VIET = {
   loi: { p1: 'Bắt đầu nhé! Câu này lấy từ hạt giống của em, em sửa được.', p2: 'Ôi không! Chuyện gì xảy ra vậy?', p3: 'Rồi sao nữa? Nhân vật làm gì?', p4: 'Sắp tới đỉnh núi rồi! Cuối cùng ra sao?' },
   o: { p1: 'Ai? Muốn gì?', p2: 'Gặp khó khăn gì?', p3: 'Nhân vật làm gì?', p4: 'Cuối cùng ra sao?' },
-  ngan: 'Viết ngắn cũng được. Muốn nói thay vì gõ, em bấm nút micro trên bàn phím.',
+  ngan: 'Viết ngắn cũng được.', noi: 'Muốn nói thay vì gõ, em bấm nút micro trên bàn phím.',
   xem_mau: 'Xem câu của Pai và Mai', bi: 'Em bí rồi', bi_dau: 'Bí thì hỏi: rồi sao nữa?',
   tiep: 'Chặng tiếp theo', xem_lai: 'Xem cả 4 chặng',
   bon: 'Kịch bản 4 chặng của em', bon_nhac: 'Chặng nào muốn đổi, em bấm Sửa.',
