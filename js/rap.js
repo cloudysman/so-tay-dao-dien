@@ -1,5 +1,5 @@
 // Rạp chiếu: lớp phủ toàn màn hình (không cần Fullscreen API) phát một bộ phim vẽ trên canvas, có nhạc nền Web Audio.
-// Dùng cho phim nháp (film.js), máy chiếu chuyện (phong_chieu.js) và phim của lớp (trò Cứu diều).
+// Dùng cho phim 4 khung của em (film.js) và rạp chiếu thử bốn thẻ (rap_chieu.js).
 // Trình duyệt nào ghi được canvas kèm tiếng (MediaRecorder) thì có thêm nút "Lưu phim về máy".
 import { h, nut, moLopPhu, hopLuuTep, thongBao } from './ui.js';
 import { taoNhac } from './music.js';
@@ -91,9 +91,9 @@ export function phuDe(ctx, [x, y, w, cao], { cau = '', noi = '', nen = '#FF7A21'
 //   ke: chế độ "Em kể": hết mỗi đoạn (trừ đoạn có tu_qua) phim đứng chờ, em kể xong thì chạm để sang đoạn sau
 //   tu_dong: chiếu xong tự đóng (Chiếu thử)
 //   ten_tep, tieu_de_tep: có thì hiện nút Lưu phim về máy
-//   khi_xem_het: gọi mỗi lần phim chạy hết; khi_thoat(da_xem_het): gọi một lần sau khi rạp đóng
+//   khi_thoat(da_xem_het): gọi một lần sau khi rạp đóng
 export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = Promise.resolve(), co_nhac = true, ke = false,
-  tu_dong = false, ten_tep = '', tieu_de_tep = '', khi_xem_het, khi_thoat }) {
+  tu_dong = false, ten_tep = '', tieu_de_tep = '', khi_thoat }) {
   // Safari 16.4 trở lên: xin phát như phim để nhạc vẫn kêu khi iPad đang ở chế độ im lặng.
   if (navigator.audioSession) {
     try {
@@ -180,7 +180,8 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   const vong = (bay_gio) => {
     if (!dang_chay) return;
     const truoc = t;
-    t = Math.min(TONG, t + Math.min(0.1, Math.max(0, bay_gio - moc) / 1000)); // app vừa hiện lại thì phim không nhảy cóc
+    // Máy chậm thì bỏ bớt khung hình chứ phim vẫn chạy đúng giờ, khớp với nhạc; máy khựng lâu thì chỉ nhảy tối đa nửa giây.
+    t = Math.min(TONG, t + Math.min(0.5, Math.max(0, bay_gio - moc) / 1000));
     moc = bay_gio;
     if (ke && !dang_ghi) {
       const d = cac_doan[soDoan(truoc)];
@@ -196,7 +197,6 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     if (t >= TONG) {
       dung();
       da_het = true;
-      khi_xem_het?.();
       cho_het?.();
       if (tu_dong && !da_thoat) setTimeout(thoat, 250);
       return;

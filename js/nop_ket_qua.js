@@ -49,9 +49,10 @@ const KHOA_ANH = 'nop.anh'; // ảnh thu nhỏ đã gửi: { [khoá ảnh]: { t,
 // Theo lần gần nhất máy chủ trả lời: các buổi thầy mở ([1, 2]), đã mở tới hoạt động thứ mấy của từng buổi ({ "2": 3 }).
 export const KHOA_BUOI_THAY = 'mo_buoi.thay';
 export const KHOA_DEN_THAY = 'mo_buoi.den';
+export const KHOA_GOI_Y = 'b2.ai.goi_y'; // { luc, dong }: góp ý của AI cho bản nháp, thầy gửi về máy này
 const KHOA_BAI = 'nop.bai'; // bài về nhà đã bấm nộp: { '<buổi>.<mã>': { bam, bam_nhan, nhan, ky } }, xem phần Bài về nhà
 const KHOA_LINK = 'nop.ma_lop_link'; // lớp ghi trong link thầy gửi (mã nội bộ; link cũ là mã 6 số), giữ tới khi vào lớp xong
-const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam', 'cau-nay']);
+const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam']);
 const CHO_SAU_KHI_LUU = 3000;
 const CHO_TOI_DA = 20000;
 const CHO_KHI_ROI = 1000;
@@ -97,7 +98,7 @@ export const loiNop = (ma) => LOI[ma] || 'Máy chủ đang bận, app sẽ tự 
 
 // Những thứ máy gửi, để nói rõ với bố mẹ ở mục bố mẹ, thầy và cạnh nút Nộp bài cho thầy.
 export const CHU_CAC_THU = 'bảng tóm tắt (biệt danh, hình đại diện, số sao, số phần đã làm của từng hoạt động, số câu đúng '
-  + 'ngay lần đầu, số lượt chơi, thẻ và cách em chọn ở trò buổi 2, lúc nộp bài về nhà); chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi; ảnh '
+  + 'ngay lần đầu, số lượt chơi, lựa chọn của em ở các hoạt động buổi 2, lúc nộp bài về nhà); chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi; ảnh '
   + 'thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp)';
 
 export function caiDatNop() {
@@ -502,11 +503,13 @@ async function thoiNop(c) {
   bao();
 }
 
-// Lưu các buổi (mo), các hoạt động (den) thầy đang mở theo câu trả lời của máy chủ. Trả về mo, hoặc null khi không có.
+// Lưu các buổi (mo), các hoạt động (den) thầy đang mở, góp ý của AI thầy gửi về máy (goi_y) theo câu trả lời của máy chủ. Trả
+// về mo, hoặc null khi không có.
 async function luuTheoThay(kq) {
   const mo = Array.isArray(kq?.mo) && kq.mo.every(Number.isInteger) ? kq.mo : null;
   const den = kq?.den && Object.values(kq.den).every(Number.isInteger) ? kq.den : null;
-  for (const [khoa, v] of [[KHOA_BUOI_THAY, mo], [KHOA_DEN_THAY, den]]) {
+  const goi_y = Number.isInteger(kq?.goi_y?.luc) && Array.isArray(kq.goi_y.dong) ? kq.goi_y : null;
+  for (const [khoa, v] of [[KHOA_BUOI_THAY, mo], [KHOA_DEN_THAY, den], [KHOA_GOI_Y, goi_y]]) {
     if (v && JSON.stringify(v) !== JSON.stringify(lay(khoa))) await datIm(khoa, v);
   }
   return mo;

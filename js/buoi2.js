@@ -1,91 +1,129 @@
-// Đọc bài làm buổi 2 đã lưu trên máy, dùng chung cho các trò, phim nháp, gói gửi cho thầy và PDF tổng kết.
-//   b2.may-chieu.trang_thai { lan_1, lan_2, xong_sua, lo_nhat, chot }: hai lần xếp thẻ (mảng 4 chữ cái), thẻ em lo nhất
-//   b2.cuu-dieu.trang_thai { xem, kho, xet, chon, da_xem }: các chuyện khó đã diễn thử, chuyện em chọn, cách em xét từng
-//     gợi ý của AI (giu, doi, dung), cách giải quyết trong phim của em (chim, sieu, huc hoặc doi_...)
-//   b2.cau-nay.trang_thai { xet, ly_do }: em xét gợi ý "Thỏ mọc cánh"; đáp án 4 câu ở b2.cau-nay.dap_an (ket_qua.js)
-//   b2.kich_ban.nv, b2.kich_ban.p1..p4: nhân vật và câu của từng khung (phần sau từ nối), b2.khung.k1..k4: bốn tranh
-import { MAY_CHIEU, CUU_DIEU, CAU_NAY } from './noi_dung_b2.js';
-import { PHAN } from './content.js';
-import { lay } from './db.js';
+// Đọc, lưu bài làm buổi 2 trên máy; dùng chung cho các màn, phim 4 khung, gói gửi cho thầy và PDF tổng kết.
+//   b2.<mã hoạt động>.tt    lựa chọn và bước đang làm của từng hoạt động
+//   b2.nhap.p1..p4          bản nháp: khoá lại từ lúc em bấm "Em viết xong bản nháp" (b2.nhap.luc), không bị ghi đè
+//   b2.nhap.anh             ảnh tờ nháp, khi em viết trên giấy
+//   b2.kich_ban.nv, p1..p4  tên nhân vật và bản chốt; buổi 3 đọc từ đây
+//   b2.khung.k1..k4         bốn khung tranh
+//   b2.ai.goi_y             { luc, dong: [...] }: góp ý của AI mà thầy gửi về máy này (mo_buoi.js ghi)
+import { HOAT_DONG_B2, TET, NHAN_VAT, THE, XET, TRO_LY } from './noi_dung_b2.js';
+import { lay, datNgay, coAnh } from './db.js';
+import { denTram } from './mo_buoi.js';
+import { guiSom } from './nop_ket_qua.js';
+
+export const CHANG_4 = ['p1', 'p2', 'p3', 'p4'];
+export const KHOA_KHUNG = ['k1', 'k2', 'k3', 'k4'].map((x) => `b2.khung.${x}`);
+export const KHOA_ANH_CHOT = 'b2.kich_ban.anh'; // em viết trên giấy: ảnh tờ giấy sau khi sửa
+export const KHOA_ANH_NHAP = 'b2.nhap.anh';
+const KHOA_NV_B1 = 'b1.ve_nha.nv_moi'; // nhân vật em vẽ ở bài về nhà buổi 1
 
 const vat = (khoa) => {
   const v = lay(khoa);
-  return v && typeof v === 'object' ? v : {};
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 };
-const CHU_CAI = MAY_CHIEU.the.map((x) => x.id);
-const duThe = (v) => Array.isArray(v) && v.length === 4 && CHU_CAI.every((c) => v.includes(c));
+const chuoi = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
 
-export const KHOA_MAY_CHIEU = 'b2.may-chieu.trang_thai';
-export const KHOA_CUU_DIEU = 'b2.cuu-dieu.trang_thai';
-export const KHOA_CAU_NAY = 'b2.cau-nay.trang_thai';
+export const docTT = (id) => vat(`b2.${id}.tt`);
+// Ghi thêm vào phần đang làm của một hoạt động. gui: lựa chọn vừa chốt, gửi cho thầy ngay.
+export function luuTT(id, moi, { gui = false } = {}) {
+  const cho = datNgay(`b2.${id}.tt`, { ...docTT(id), ...moi });
+  if (gui) guiSom();
+  return cho;
+}
 
-export function docMayChieu() {
-  const v = vat(KHOA_MAY_CHIEU);
+export const tramXong = (id) => lay(`b2.${id}.xong`) === true;
+
+// ----- 2. Xếp lại câu chuyện -----
+const CHU_CAI = THE.map((x) => x.id);
+export const theChuyen = (id) => THE.find((x) => x.id === id);
+export const duThe = (v) => Array.isArray(v) && v.length === 4 && CHU_CAI.every((c) => v.includes(c));
+// Bốn ô đang xếp; thẻ lạ hay thẻ trùng (dữ liệu hỏng) thì coi là ô trống.
+export const docO = (v) => [0, 1, 2, 3].map((i) => (Array.isArray(v) && CHU_CAI.includes(v[i]) && v.indexOf(v[i]) === i ? v[i] : null));
+
+// ----- 3. Hạt giống -----
+export const nhanVatB1 = () => ({ ten: chuoi(lay(`${KHOA_NV_B1}.ten`)), anh: coAnh(KHOA_NV_B1) ? KHOA_NV_B1 : null });
+export function docHat() {
+  const v = docTT('hat-giong');
+  const tet = TET.find((x) => x.id === v.tet) || null;
+  const nv = NHAN_VAT.find((x) => x.id === v.nv) || null;
   return {
-    lan_1: duThe(v.lan_1) ? v.lan_1 : null,
-    lan_2: duThe(v.lan_2) ? v.lan_2 : null,
-    xong_sua: v.xong_sua === true,
-    lo_nhat: CHU_CAI.includes(v.lo_nhat) ? v.lo_nhat : null,
-    chot: Number(v.chot) || 0,
+    tet, ten_tet: tet ? tet.ten : chuoi(v.tet_y),
+    nv, nv_rieng: v.nv === 'cu' || v.nv === 'khac' ? v.nv : null,
+    ten: tenNhanVat(), muon: boLapMuon(chuoi(v.muon), tenNhanVat()), kho: v.kho === true,
   };
 }
-export const theChuyen = (id) => MAY_CHIEU.the.find((x) => x.id === id);
-export const soDung = (ds) => ds.filter((id, i) => id === MAY_CHIEU.dung[i]).length;
-
-// Một cách giải quyết trong phim: 'chim' (giữ gợi ý) hoặc 'doi_chim' (cách đổi khác). Không có thì null.
-export function cachPhim(cach) {
-  const doi = String(cach || '').startsWith('doi_');
-  const g = CUU_DIEU.goi_y.find((x) => x.id === (doi ? cach.slice(4) : cach));
-  if (!g) return null;
-  return doi ? { cach, canh: g.doi.canh, chu: g.doi.chu, gon: g.doi.gon, ket: g.doi.ket, hut: false, goc: g }
-    : { cach, canh: g.canh, chu: g.chu, gon: g.gon, ket: g.ket, hut: !!g.hut, goc: g };
+export const tenNhanVat = () => chuoi(lay('b2.kich_ban.nv'));
+// Em gõ cả "muốn…" hay "Mầm muốn…" thì bỏ phần lặp, vì câu hạt giống đã có sẵn mấy chữ đó.
+function boLapMuon(cau, ten) {
+  const dau = `${ten} muốn `.toLowerCase();
+  return (ten && cau.toLowerCase().startsWith(dau) ? cau.slice(dau.length) : cau).replace(/^muốn\s+/i, '');
+}
+// Tên hoạt động Tết đứng giữa câu: chỉ hạ chữ đầu, giữ chữ hoa ở Tết, ông Công ông Táo.
+export const thuongDau = (s) => (/^(Giao thừa|Cơm|Dọn|Đi|Gói|Tiễn|Xông|Chúc|Thăm)/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const hoaDau = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const coCham = (s) => (s && !/[.!?…]$/.test(s) ? `${s}.` : s);
+export function cauHat() {
+  const { ten, muon } = docHat();
+  return ten && muon ? coCham(`${hoaDau(ten)} muốn ${muon}`) : '';
 }
 
-export function docCuuDieu() {
-  const v = vat(KHOA_CUU_DIEU);
-  const xet = {};
-  for (const g of CUU_DIEU.goi_y) if (CUU_DIEU.xet[v.xet?.[g.id]]) xet[g.id] = v.xet[g.id];
-  return {
-    xem: CUU_DIEU.kho.map((x) => x.id).filter((id) => Array.isArray(v.xem) && v.xem.includes(id)),
-    kho: CUU_DIEU.kho.some((x) => x.id === v.kho && x.id !== 'ban') ? v.kho : null,
-    xet,
-    chon: cachPhim(v.chon) ? v.chon : null,
-    da_xem: v.da_xem === true,
-  };
+// ----- 4, 5. Bản nháp, bản chốt -----
+export const cauNhap = (p) => chuoi(lay(`b2.nhap.${p}`));
+export const cauChot = (p) => chuoi(lay(`b2.kich_ban.${p}`));
+export const daNopNhap = () => Number(lay('b2.nhap.luc')) > 0;
+// Em viết bản nháp trên giấy: có ảnh tờ nháp, trên máy nhiều nhất mới có dòng đầu ghép từ hạt giống.
+export const vietTrenGiay = () => coAnh(KHOA_ANH_NHAP) && !CHANG_4.slice(1).some(cauNhap);
+// Câu đang dùng của một chặng: bản chốt, chưa chốt thì bản nháp.
+export const cauCua = (p) => cauChot(p) || cauNhap(p);
+export function goiYAI() {
+  const v = vat('b2.ai.goi_y');
+  const dong = Array.isArray(v.dong) ? v.dong.map(chuoi).filter(Boolean) : [];
+  return dong.length ? dong.slice(0, 5) : null;
+}
+// Câu của một khung tranh, cho phim 4 khung, ảnh bài làm và Sổ lớp.
+export const cauKhung = (p) => ({ noi: '', cau: cauCua(p), du: cauCua(p) });
+
+export const soKhung = () => KHOA_KHUNG.filter(coAnh).length;
+
+// ----- Đường lên núi -----
+export const moHetB2 = (mo = true) => datNgay('b2.mo_het', mo ? true : undefined);
+export const daMoHetB2 = () => lay('b2.mo_het') === true;
+
+// Hoạt động thứ i (từ 1) đã mở chưa. Thầy dùng nút "Mở hoạt động tiếp theo" thì theo thầy; thầy chưa dùng thì xong hoạt
+// động trước mới tới hoạt động sau. Hoạt động em đã bắt đầu thì lúc nào cũng mở lại được.
+export function tramMo(i) {
+  const hd = HOAT_DONG_B2[i - 1];
+  if (!hd) return false;
+  if (i === 1 || daMoHetB2() || tramXong(hd.id) || Object.keys(docTT(hd.id)).length) return true;
+  const den = denTram(2);
+  return den === null ? tramXong(HOAT_DONG_B2[i - 2].id) : i <= den;
+}
+export const tramMoTheoId = (id) => tramMo(HOAT_DONG_B2.findIndex((x) => x.id === id) + 1);
+export const thayDangMo = () => denTram(2) !== null && !daMoHetB2();
+// Thứ tự (từ 1) của hoạt động em nên làm tiếp; làm hết rồi thì 0.
+export const tramKe = () => HOAT_DONG_B2.findIndex((x) => !tramXong(x.id)) + 1;
+
+// Tám món hành trang (HANH_TRANG): món nào em đã có.
+export function hanhTrang() {
+  const co = new Set(HOAT_DONG_B2.filter((x) => x.id !== 'khung' && tramXong(x.id)).flatMap((x) => x.mon));
+  if (soKhung() === 4) co.add(6); // đủ 4 khung tranh mới có món "4 khung"
+  return Array.from({ length: 8 }, (_, i) => co.has(i));
 }
 
-export function docCauNay() {
-  const v = vat(KHOA_CAU_NAY);
-  return { xet: CAU_NAY.ly_do[v.xet] ? v.xet : null, ly_do: typeof v.ly_do === 'string' ? v.ly_do : '' };
-}
-
-// Tên nhân vật của em: em gõ ở buổi 2, chưa gõ thì để trống.
-export const tenNhanVat = () => String(lay('b2.kich_ban.nv') || '').trim();
-
-// Bỏ từ nối em gõ lặp lại ở đầu câu: ô đã in sẵn chữ "nhưng" mà em gõ "nhưng trời mưa" thì chỉ giữ "trời mưa".
-export function boTuNoi(chu, p) {
-  const s = String(chu || '').trim();
-  const noi = PHAN[p].noi;
-  return s.toLowerCase().startsWith(`${noi} `) ? s.slice(noi.length).trim() : s;
-}
-
-// Câu của một khung tranh: noi là từ nối kèm tên nhân vật ở khung 1 ("Chú mèo muốn", "nhưng"...), cau là phần em viết.
-export function cauKhung(p) {
-  const cau = boTuNoi(lay(`b2.kich_ban.${p}`), p);
-  const noi = p === 'p1' ? `${tenNhanVat() || 'Bạn ấy'} ${PHAN.p1.noi}` : PHAN[p].noi;
-  return { noi, cau, du: cau ? `${noi} ${cau}` : '' };
-}
-
-// Lựa chọn của em ở một trò, viết gọn để Màn hình lớp của thầy đọc: may-chieu "BDAC|D", cuu-dieu "cay|doi_huc".
-// Phần sau dấu | để trống tới khi em chốt thẻ lo nhất, hoặc xem xong phim theo cách em chọn.
+// Lựa chọn của em, viết gọn (chữ không dấu, số, _ | -) để Màn hình lớp của thầy hiện ngay.
 export function chonGon(id) {
-  if (id === 'may-chieu') {
-    const v = docMayChieu();
-    return v.lan_1 ? `${(v.lan_2 || v.lan_1).join('')}|${v.chot && v.lo_nhat ? v.lo_nhat : ''}` : '';
+  const v = docTT(id);
+  const ghep = (...ds) => (ds.some(Boolean) ? ds.map((x) => x || '').join('|') : '');
+  switch (id) {
+    case 'du-doan': return ghep(v.c1, v.c2);
+    case 'xep': return duThe(v.chot) ? ghep(v.chot.join(''), v.bo) : '';
+    case 'hat-giong': return ghep(v.tet ? String(v.tet) : v.tet_y ? 'y' : '', v.nv, v.muon ? 'muon' : '');
+    case 'viet': return ghep(String(CHANG_4.filter((p) => cauNhap(p)).length || ''), daNopNhap() ? 'nop' : '');
+    case 'tro-ly': return ghep(CHANG_4.filter((p) => v.xet?.[p] === 'sua').join('_'), CHANG_4.some((p) => cauChot(p)) ? 'chot' : '', v.ly_do);
+    case 'khung': return ghep(String(soKhung() || ''));
+    case 'phim-thu': return ghep(v.khung ? `k${v.khung}` : '', (v.doan || []).join('_'));
+    case 'giu-doi-dung': return ghep(...XET.ba.map((x) => v[x.id]?.cai));
+    case 've-ra-cua': return ghep((v.c2 || []).join('_'), (v.c3 || []).join('_'), v.quyet);
+    default: return '';
   }
-  if (id === 'cuu-dieu') {
-    const v = docCuuDieu();
-    return v.kho || v.chon ? `${v.kho || ''}|${v.da_xem && v.chon ? v.chon : ''}` : '';
-  }
-  return '';
 }
+export const tenLyDo = (id) => TRO_LY.ly_do.find((x) => x.id === id)?.ten || '';

@@ -1,7 +1,10 @@
 // Màn "Vào lớp của thầy", mở từ link thầy gửi đầu giờ (trang /vao-lop của máy chủ lớp đưa tới #/vao-lop, hoặc
 // #/vao-lop/<lớp> khi máy chủ có nhiều lớp). Bấm Vào lớp thì máy nối với lớp: buổi thầy đã mở hiện ra ngay, lựa chọn em chốt ở trò buổi 2 lên
-// Màn hình lớp. Máy đã nối từ trước thì vào luôn, không hỏi lại.
+// Màn hình lớp. Máy đã nối từ trước thì vào luôn, không hỏi lại. Vào rồi thì em tới thẳng ngọn núi nếu buổi mới nhất thầy mở có bản đồ,
+// không thì về trang chủ.
+import { BUOI } from '../content.js';
 import { h, icon, nut, hinhNhanVat, thongBao } from '../ui.js';
+import { daMo } from '../mo_buoi.js';
 import { batNop, caiDatNop, CHU_CAC_THU } from '../nop_ket_qua.js';
 
 const LOI = {
@@ -29,7 +32,8 @@ export function manVaoLop(lop) {
     }
     if (da_roi) return;
     thongBao(`Em đã vào lớp ${caiDatNop()?.ten_lop || 'của thầy'}.`, { hinh: 'pai_vui_chao' });
-    location.replace('#/');
+    const moi_nhat = BUOI.filter((b) => b.hoat_dong && daMo(b.so)).pop();
+    location.replace(moi_nhat?.ban_do ? `#/b/${moi_nhat.so}` : '#/');
   }
 
   const el = h('main', { class: 'man man-vao-lop' },

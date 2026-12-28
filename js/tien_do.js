@@ -1,5 +1,5 @@
 // Tính phần đã làm của từng hoạt động: mỗi hoạt động làm xong hết các khối được một ngôi sao.
-// Trò chơi buổi 1, buổi 2 (tro_choi) không có khối: chơi hết là xong, lưu ở khoá b<buổi>.<mã>.xong.
+// Trò chơi buổi 1, hoạt động trên núi của buổi 2 (tro_choi) không có khối: làm hết là xong, lưu ở khoá b<buổi>.<mã>.xong.
 import { BUOI } from './content.js';
 import { lay, coAnh } from './db.js';
 import { caoTrao, canhCua, nvChinh, nvCoTen } from './buoi3.js';
@@ -33,7 +33,7 @@ export function khoiXong(so, hd, khoi) {
       return caoTrao().length > 0;
     case 'bang_nv':
       return !!nvChinh() && nvCoTen().some((nv) => canhCua(nv).length > 0);
-    case 'phim':
+    case 'clip':
     case 'dong_ho':
       return lay(khoa) === true;
     case 've_nv': {

@@ -10,7 +10,7 @@ import { khoiBuoi3 } from './khoi_b3.js';
 import { khoiBaiVeNha } from './bai_ve_nha.js';
 import { caiDatNop } from '../nop_ket_qua.js';
 
-const KHOI_CO_ANH = ['ca_to', 'khung', 'anh_phieu', 'anh_nv', 've_nv', 'nv_moi']; // khối có nút chụp tranh giấy
+const KHOI_CO_ANH = ['anh_phieu', 'anh_nv', 've_nv', 'nv_moi']; // khối có nút chụp tranh giấy
 
 export function manHoatDong(so, id) {
   const tim = timHoatDong(so, id);
@@ -115,7 +115,7 @@ export function manHoatDong(so, id) {
     h('a', { class: 'nut nut-chinh nut-to', href: k.href, target: '_blank', rel: 'noopener noreferrer' }, icon('external_link'), h('span', { text: k.nhan })),
     k.ghi ? h('p', { class: 'nhac', text: k.ghi }) : null);
 
-  // Ô gõ ngắn kèm thẻ gợi ý (nhân vật buổi 2, từ tính cách buổi 3).
+  // Ô gõ ngắn kèm thẻ gợi ý (từ tính cách buổi 3).
   const khoiGoiY = (k) => {
     const khoa = khoaKhoi(buoi.so, hd, k);
     const o = h('input', {
@@ -159,7 +159,7 @@ export function manHoatDong(so, id) {
 
   const el = h('main', { class: 'man man-hd' },
     h('header', { class: 'dau' },
-      h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')),
+      h('a', { class: 'nut nut-phu nut-tron', href: buoi.so === 2 ? '#/b/2' : '#/', 'aria-label': buoi.so === 2 ? 'Về ngọn núi' : 'Về trang chủ' }, icon('arrow_left')),
       h('div', { class: 'dau-chu' }, h('p', { class: 'dau-phu', text: `Buổi ${buoi.so}` }), h('h1', { class: 'tieu-de', tabindex: '-1', text: hd.ten }))),
     h('div', { class: 'hd-gioi-thieu' },
       hinhNhanVat(hd.hinh, 'hd-hinh'),

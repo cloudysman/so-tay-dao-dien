@@ -7,7 +7,7 @@ import { PHIEN_BAN, NGAY_PHIEN_BAN } from '../content.js';
 import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiLaiNgay, lucThayXoa, DIA_CHI_APP, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { CAC_BUOI_CO_HD } from '../chi_tiet.js';
 import { buoiMo, buoiThay, buoiTam, daMo, theoThay, datBuoi, hoiNgay, suKienBuoi } from '../mo_buoi.js';
-import { daMoHet, moHet } from '../mat_ma.js';
+import { daMoHetB2, moHetB2 } from '../buoi2.js';
 import { daiDiaChiMoi } from './chao.js';
 
 const buoc = (...con) => h('li', {}, ...con);
@@ -154,21 +154,22 @@ function theBuoiHoc() {
   return { el, ve };
 }
 
-// Buổi 2 đi theo từng trò thầy mở trong giờ học. Bé nghỉ học, học bù thì người lớn mở hết ở đây. Buổi 2 đang khoá thì thẻ
-// này ẩn; người lớn vừa mở buổi 2 ở thẻ trên là hiện ngay.
-function theMoHetB2() {
+// Buổi 2: nút mở sẵn cả chín hoạt động cho người lớn (bé nghỉ học, học bù). Buổi 2 đang khoá thì thẻ này ẩn.
+function theMoHet() {
   const el = h('section', { class: 'the bm-the', 'aria-labelledby': 'tieu-de-mo-het' });
   let da_ve = '';
   const ve = () => {
-    const het = daMoHet();
+    const het = daMoHetB2();
     const chu_ky = `${daMo(2)} ${het}`;
     if (chu_ky === da_ve) return;
     da_ve = chu_ky;
     el.hidden = !daMo(2);
-    el.replaceChildren(h('h2', { id: 'tieu-de-mo-het' }, icon('key'), ' Buổi 2: mở các trò'),
-      h('p', { text: 'Trong giờ học, thầy mở từng trò để cả lớp đi cùng một nhịp. Bé nghỉ học hoặc học bù thì bố mẹ mở hết ở đây, bé chơi được mọi trò của buổi 2 trên máy này.' }),
-      h('div', { class: 'hang-nut' }, nut(het ? 'Đang mở hết, bấm để khoá lại' : 'Mở hết buổi 2', {
-        bieu_tuong: het ? 'lock' : 'key', kieu: 'phu', on: () => { moHet(!het); ve(); },
+    el.replaceChildren(h('h2', { id: 'tieu-de-mo-het' }, icon('mountain'), ' Buổi 2: các hoạt động trên núi'),
+      h('p', { text: het
+        ? 'Cả chín hoạt động đang mở sẵn trên máy này. Em chọn hoạt động nào cũng được.'
+        : 'Bình thường các hoạt động mở lần lượt theo thầy. Bé nghỉ học hoặc học bù thì bố mẹ mở sẵn cả chín hoạt động ở đây.' }),
+      h('div', { class: 'hang-nut' }, nut(het ? 'Mở lần lượt như trên lớp' : 'Mở sẵn cả chín hoạt động', {
+        bieu_tuong: het ? 'lock' : 'mountain', kieu: 'phu', on: () => { moHetB2(!het); ve(); },
       })));
   };
   ve();
@@ -185,7 +186,7 @@ export function manBoMe() {
 
   const the_nop = theNop();
   const the_buoi = theBuoiHoc();
-  const the_b2 = theMoHetB2();
+  const the_b2 = theMoHet();
   const rieng_tu = h('p', { text: loiRiengTu() });
   const khiBuoiDoi = () => {
     the_buoi.ve();

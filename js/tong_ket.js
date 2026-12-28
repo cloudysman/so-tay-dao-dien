@@ -6,8 +6,7 @@
 // Không dùng chữ "sai": thẻ em phải đặt lại ghi là "cần thử thêm".
 import { BUOI, TANG } from './content.js';
 import { DO_VUI, TANG_NAO, AI_LAM } from './noi_dung_b1.js';
-import { CAU_NAY } from './noi_dung_b2.js';
-import { docMayChieu, docCuuDieu, soDung, cachPhim } from './buoi2.js';
+import { ketQuaB2 } from './chi_tiet_b2.js';
 import { goiChiTiet } from './chi_tiet.js';
 import { lay } from './db.js';
 import { tienDo, tongSao, khoaXong } from './tien_do.js';
@@ -279,25 +278,12 @@ function tomLuot(luot, tong, don_vi) {
   return `${dung}/${da_lam} ${don_vi}${chua_xong}`;
 }
 
-const TONG_TRO = { 'do-vui': [DO_VUI.cau.length, 'câu'], 'tang-nao': [TANG_NAO.the.length, 'thẻ'], 'ai-lam': [AI_LAM.the.length, 'thẻ'],
-  'cau-nay': [CAU_NAY.the.length, 'câu'] };
+const TONG_TRO = { 'do-vui': [DO_VUI.cau.length, 'câu'], 'tang-nao': [TANG_NAO.the.length, 'thẻ'], 'ai-lam': [AI_LAM.the.length, 'thẻ'] };
 
 // Câu của lớp ở Túi mù (đủ ba món) và kết quả soi lỗi; chưa đủ ba món thì null.
 function cauTuiMu() {
   const tm = docTuiMu();
   return tm?.cau ? { cau: tm.cau, soi: tm.soi } : null;
-}
-
-// Hai trò buổi 2 không chấm đúng sai từng câu: kết quả ngắn là hai lần xếp thẻ, là cách bé lấy cho phim.
-function ketQuaBuoi2(id) {
-  if (id === 'may-chieu') {
-    const { lan_1, lan_2 } = docMayChieu();
-    if (!lan_1) return '';
-    return `Đúng chỗ ${soDung(lan_1)}/4 thẻ ở lần đầu${lan_2 ? `, ${soDung(lan_2)}/4 thẻ sau khi xem lại phim` : ''}.`;
-  }
-  if (id !== 'cuu-dieu') return '';
-  const cach = cachPhim(docCuuDieu().chon);
-  return cach ? `Phim của bé: ${cach.chu}` : '';
 }
 
 function ketQuaTroChoi(so, hd) {
@@ -318,7 +304,7 @@ function ketQuaTroChoi(so, hd) {
     const tm = cauTuiMu();
     if (tm) ket_qua = `Câu của lớp: ${tm.cau}`;
   } else {
-    ket_qua = ketQuaBuoi2(hd.id);
+    ket_qua = so === 2 ? ketQuaB2(hd.id) : '';
   }
   const do_dang = !xong && !!(da || ket_qua);
   if (!da && !xong && do_dang) o = 'Đang làm';
@@ -472,8 +458,9 @@ export async function xuatPdfTongKet() {
 // ----- Gộp PDF cả lớp -----
 
 const TEN_NGAN = { 'do-vui': 'Đố vui', 'tang-nao': 'Tầng nào đây?', 'ai-lam': 'Ai làm việc này?', 'sach-lat': 'Sách lật',
-  'tui-mu': 'Túi mù', ve_nha: 'Bài về nhà', yeu_thich: 'Phim em yêu thích', 'cau-nay': 'Câu ở phần mấy?', khung: '4 khung tranh',
-  phim: 'Phim nháp', phan_canh: 'Bảng phân cảnh', nhan_vat: 'Bảng nhân vật', phac_thao: 'Phác thảo', gioi_thieu: 'Giới thiệu' };
+  'tui-mu': 'Túi mù', ve_nha: 'Bài về nhà', yeu_thich: 'Phim em yêu thích', 'du-doan': 'Dự đoán', xep: 'Xếp chuyện',
+  'hat-giong': 'Hạt giống', viet: 'Bản nháp', 'tro-ly': 'Bản chốt', khung: '4 khung', 'phim-thu': 'Phim thử', 'giu-doi-dung': 'Giữ, Đổi, Đừng', 've-ra-cua': 'Vé',
+  phan_canh: 'Bảng phân cảnh', nhan_vat: 'Bảng nhân vật', phac_thao: 'Phác thảo', gioi_thieu: 'Giới thiệu' };
 
 // cac_tep: các tệp PDF tổng kết của từng bé (xuất từ app). Trả về tệp gộp: trang đầu có bảng kết quả từng buổi
 // của cả lớp, sau đó là các trang của từng bé (giữ nguyên ảnh trang, không nén lại). bo_qua: tên các tệp không đọc được.

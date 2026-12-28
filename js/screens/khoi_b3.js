@@ -1,6 +1,7 @@
 // Các khối của buổi 3 (Chia cảnh và nhân vật): ảnh bảng phân cảnh, số cảnh, cảnh Cao trào,
 // bảng Nhân vật × Cảnh, phác thảo nhân vật chính, câu giới thiệu 20 giây, đồng hồ, bài về nhà.
-import { PHAN, KHOA_PHIM } from '../content.js';
+import { PHAN } from '../content.js';
+import { docHat } from '../buoi2.js';
 import { lay, dat, datNgay } from '../db.js';
 import { h, icon, nut, thongBao, xacNhan, chanChamTrong } from '../ui.js';
 import { khoaKhoi } from '../tien_do.js';
@@ -8,7 +9,7 @@ import { TOI_DA_NV, soCanh, caoTrao, bangNv, coTen, nvCoTen, canhCua, nvChinh, n
 import { oAnh } from './o_anh.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const CAO_TRAO = PHAN.p2;
+const CAO_TRAO = { ...PHAN.p2, icon: 'mountain' };
 
 const taoId = () => `nv${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const moiNv = () => ({ id: taoId(), ten: '', canh: [] });
@@ -223,7 +224,7 @@ export function khoiBuoi3(ctx) {
   // d. Câu giới thiệu: điền sẵn từ bài đã làm; ô "bạn ấy muốn" lấy từ kịch bản buổi 2, sửa được.
   const cauMauKhoi = (k) => {
     const khoa = khoaCua(k);
-    const p1 = lay(KHOA_PHIM.phan[0], '').trim();
+    const p1 = docHat().muon;
     if (lay(khoa) === undefined && p1 && !lay(`${khoa}.da_dien_san`)) { // chỉ điền sẵn một lần
       dat(khoa, p1);
       dat(`${khoa}.da_dien_san`, true);
@@ -233,7 +234,7 @@ export function khoiBuoi3(ctx) {
     const chinh = nvChinh();
     const dien = (gt) => h('span', { class: gt ? 'cho-dien ngan' : 'cho-dien ngan trong', text: gt || '___' });
     const o_muon = h('span', { class: 'cho-dien' });
-    const nhac_b2 = nhac('bulb', 'Câu này lấy từ bài Kịch bản của em. Em sửa cho gọn nhé.');
+    const nhac_b2 = nhac('bulb', 'Câu này lấy từ hạt giống câu chuyện ở buổi 2. Em sửa cho gọn nhé.');
     const capNhatMuon = () => {
       const v = lay(khoa, '').trim().replace(/[.!?…\s]+$/, '');
       o_muon.textContent = v || '___';

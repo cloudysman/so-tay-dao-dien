@@ -5,13 +5,13 @@
 //   Máy chưa bật: theo người lớn mở, khoá ở mục bố mẹ, thầy; chưa chỉnh lần nào thì theo lần gần nhất máy hỏi được thầy
 //     (máy từng bật rồi tắt); không có nữa thì chỉ buổi 1.
 // Hoạt động thầy mở: trong giờ học thầy bấm Mở hoạt động tiếp theo ở Sổ lớp, máy của các em nhận số thứ tự hoạt động đã mở
-// tới (denTram, sự kiện 'den-doi').
+// tới (denTram, sự kiện 'den-doi'). Thầy gửi góp ý của AI về máy này thì có sự kiện 'goi-y' (màn Trợ lý AI đọc ở KHOA_GOI_Y).
 // Hỏi máy chủ khi máy đã bật, có màn đang theo dõi (trang chủ, màn "chưa mở", màn chờ thầy mở hoạt động), app đang hiện trên
 // màn hình và có người chạm máy trong 15 phút gần đây: hỏi ngay rồi 20 giây một lần, hai lần hỏi cách nhau ít nhất 5 giây.
 // Có màn chờ hoạt động thì 5 giây một lần, và máy để yên tới 30 phút vẫn hỏi, vì em đang nghe thầy giảng. Quá lúc đó thì
 // thôi hỏi; chạm lại hoặc bật lại màn hình thì hỏi ngay.
 import { lay, datNgay, datIm, suKien } from './db.js';
-import { caiDatNop, hoiBuoiMo, suKienNop, KHOA_BUOI_THAY, KHOA_DEN_THAY } from './nop_ket_qua.js';
+import { caiDatNop, hoiBuoiMo, suKienNop, DIA_CHI_CU, KHOA_BUOI_THAY, KHOA_DEN_THAY, KHOA_GOI_Y } from './nop_ket_qua.js';
 
 export const MO_MAC_DINH = [1];
 const KHOA_MAY = 'mo_buoi.may'; // máy chưa bật nộp: các buổi người lớn mở
@@ -22,13 +22,15 @@ const NHIP_HOAT_DONG = [5 * 1000, 30 * 60 * 1000];
 const CACH_IT_NHAT = 5 * 1000;
 
 // Báo 'doi' mỗi khi các buổi đang mở trên máy này đổi (app.js vẽ lại trang chủ, màn "chưa mở"), 'den-doi' (detail: { so, den })
-// khi thầy mở tới hoạt động khác của buổi so.
+// khi thầy mở tới hoạt động khác của buổi so, 'goi-y' khi máy vừa nhận góp ý mới của AI.
 export const suKienBuoi = new EventTarget();
 
 const ds = (v) => (Array.isArray(v) ? v.filter((x) => Number.isInteger(x)) : null);
 const xep = (tap) => [...tap].sort((a, b) => a - b);
 
 export const theoThay = () => !!caiDatNop();
+// Máy chưa vào lớp thì không biết thầy đã mở buổi nào: màn khoá buổi có thêm nút tới màn Vào lớp của thầy (#/vao-lop).
+export const nenVaoLop = () => !caiDatNop() && !DIA_CHI_CU;
 export const buoiThay = () => new Set(ds(lay(KHOA_BUOI_THAY)) ?? MO_MAC_DINH);
 export const buoiTam = () => new Set(ds(lay(KHOA_TAM)) ?? []);
 
@@ -53,9 +55,18 @@ function kiemDen() {
   }
 }
 
+const lucGoiY = () => lay(KHOA_GOI_Y)?.luc ?? 0;
+let da_bao_goi_y = 0;
+function kiemGoiY() {
+  if (lucGoiY() === da_bao_goi_y) return;
+  da_bao_goi_y = lucGoiY();
+  suKienBuoi.dispatchEvent(new Event('goi-y'));
+}
+
 let da_bao = '';
 function kiemDoi() {
   kiemDen();
+  kiemGoiY();
   const moi = JSON.stringify(xep(buoiMo()));
   if (moi === da_bao) return;
   da_bao = moi;
@@ -155,6 +166,7 @@ export async function hoiNgay() {
 export function khoiDongBuoi() {
   da_bao = JSON.stringify(xep(buoiMo()));
   da_bao_den = denThay();
+  da_bao_goi_y = lucGoiY();
   const cham = () => {
     luc_cham = Date.now();
     if (dang_nghi) {

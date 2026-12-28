@@ -3,8 +3,8 @@
 //   #/                trang chủ
 //   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động); link thầy gửi bố mẹ nộp bài có thêm /nop (máy chủ nhiều lớp:
 //                     /nop-<lớp>; link gửi trước bản 1.9.2: mã lớp 6 số)
-//   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu) hoặc buổi 2 (#/b2/may-chieu, cuu-dieu,
-//                     cau-nay); mở được cả khi chưa có biệt danh
+//   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu); mở được cả khi chưa có biệt danh
+//   #/b/2             bản đồ ngọn núi của buổi 2; #/b2/du-doan... là từng hoạt động trên núi
 //   #/bo-me           mục dành cho bố mẹ, thầy
 //   #/vao-lop         link vào lớp thầy gửi đầu giờ (máy chủ nhiều lớp: #/vao-lop/<lớp>)
 // Hoạt động, trò chơi của buổi chưa mở (mo_buoi.js) thì hiện màn "Buổi N chưa mở"; các buổi mở đổi thì vẽ lại trang chủ
@@ -24,18 +24,25 @@ import { manTangNao } from './screens/b1/tang_nao.js';
 import { manAiLam } from './screens/b1/ai_lam.js';
 import { manSachLat } from './screens/b1/sach_lat.js';
 import { manTuiMu } from './screens/b1/tui_mu.js';
-import { manMayChieu } from './screens/b2/may_chieu.js';
-import { manCuuDieu } from './screens/b2/cuu_dieu.js';
-import { manCauNay } from './screens/b2/cau_nay.js';
-import { veNhaDaMo, manChoVeNha } from './screens/khoi_b2.js';
-import { moKhoa } from './mat_ma.js';
+import { manBanDo } from './screens/b2/ban_do.js';
+import { manDuDoan } from './screens/b2/du_doan.js';
+import { manXep } from './screens/b2/xep.js';
+import { manHatGiong } from './screens/b2/hat_giong.js';
+import { manViet } from './screens/b2/viet.js';
+import { manTroLy } from './screens/b2/tro_ly.js';
+import { manKhungTranh } from './screens/b2/khung_tranh.js';
+import { manPhimThu } from './screens/b2/phim_thu.js';
+import { manGiuDoiDung } from './screens/b2/giu_doi_dung.js';
+import { manVeRaCua } from './screens/b2/ve_ra_cua.js';
+import { tramMoTheoId } from './buoi2.js';
 import { khoiDongNop, luuLopLink, coBaiCho } from './nop_ket_qua.js';
 import { daMo, datBuoi, suKienBuoi, khoiDongBuoi } from './mo_buoi.js';
 
 // Màn của các trò chơi, theo phần đầu địa chỉ.
 const MAN_TRO = {
   b1: new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam', manAiLam], ['sach-lat', manSachLat], ['tui-mu', manTuiMu]]),
-  b2: new Map([['may-chieu', manMayChieu], ['cuu-dieu', manCuuDieu], ['cau-nay', manCauNay]]),
+  b2: new Map([['du-doan', manDuDoan], ['xep', manXep], ['hat-giong', manHatGiong], ['viet', manViet], ['tro-ly', manTroLy],
+    ['khung', manKhungTranh], ['phim-thu', manPhimThu], ['giu-doi-dung', manGiuDoiDung], ['ve-ra-cua', manVeRaCua]]),
 };
 
 const goc = document.getElementById('app');
@@ -69,7 +76,8 @@ function veMan() {
   don_dep = null;
   let man = null;
   const tro = MAN_TRO[phan[0]]?.get(phan[1]);
-  if (tro) man = daMo(phan[0].slice(1)) ? tro() : manChuaMo(Number(phan[0].slice(1)));
+  if (tro && phan[0] === 'b2' && daMo(2)) man = !co_ho_so ? manChao({ sua: false }) : tramMoTheoId(phan[1]) ? tro() : manBanDo();
+  else if (tro) man = daMo(phan[0].slice(1)) ? tro() : manChuaMo(Number(phan[0].slice(1)));
   else if (!co_ho_so || phan[0] === 'chao') man = manChao({ sua: co_ho_so });
   else if (phan[0] === 'b') man = manBai(phan[1], phan[2]);
   else if (phan[0] === 'bo-me') man = manBoMe();
@@ -84,18 +92,21 @@ function veMan() {
 
 // Màn của một hoạt động (trò chơi có địa chỉ riêng, ở đây trả về null như địa chỉ lạ).
 function manBai(so, id) {
+  if (Number(so) === 2) {
+    if (!daMo(2)) return manChuaMo(2);
+    if (!id) return manBanDo();
+    return manHoatDong(2, id === 'khung' || id === 'phim' ? 've_nha' : id); // hai mã của bài về nhà bản cũ, link thầy đã gửi
+  }
   const tim = timHoatDong(so, id);
   if (!tim || tim.hd.tro_choi) return null;
-  if (!daMo(so)) return manChuaMo(Number(so));
-  return Number(so) === 2 && !veNhaDaMo() ? manChoVeNha(id) : manHoatDong(so, id);
+  return daMo(so) ? manHoatDong(so, id) : manChuaMo(Number(so));
 }
 
 // Bố mẹ mở link bài về nhà thầy gửi: nhớ lớp ghi trong link (nếu có) để nộp bài; thầy đã gửi link của buổi nào thì máy mở
-// buổi đó.
+// buổi đó, không phải chờ thầy bấm mở nữa.
 function khiMoLink(so, lop) {
   luuLopLink(lop);
   if (!daMo(so)) datBuoi(so, true);
-  if (so === 2) moKhoa('ve_nha');
 }
 
 // Thầy (hoặc người lớn) vừa mở, khoá buổi: vẽ lại trang chủ, màn "chưa mở"; màn khác giữ nguyên tới khi em rời màn.

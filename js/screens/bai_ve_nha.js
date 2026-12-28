@@ -42,9 +42,6 @@ export function khoiBaiVeNha(ctx) {
     const cau = hd.khoi.filter((k) => k.loai === 'o');
     const con = cau.filter((k) => !khoiXong(buoi.so, hd, k)).length;
     if (con) ra.push(con === cau.length ? 'cả bài 1' : `${con} câu của bài 1`);
-    const khung = hd.khoi.filter((k) => k.loai === 'khung');
-    const trong = khung.filter((k) => !khoiXong(buoi.so, hd, k)).length;
-    if (trong) ra.push(trong === khung.length ? 'cả 4 khung tranh' : `${trong} khung tranh`);
     for (const k of hd.khoi) {
       const khoa = khoaKhoi(buoi.so, hd, k);
       if (k.loai === 'nv_moi') {
@@ -53,12 +50,13 @@ export function khoiBaiVeNha(ctx) {
         else if (!co_ten) ra.push('tên nhân vật ở bài 2');
         else if (!coAnh(khoa)) ra.push('ảnh tranh ở bài 2');
       }
+      if (k.loai === 'clip' && !khoiXong(buoi.so, hd, k)) ra.push('clip ở bài 2');
       if (k.loai === 've_nv') {
         const chua_ve = nvCoTen().filter((nv) => !coAnh(`${khoa}.${nv.id}`)).length;
         if (chua_ve) ra.push(`tranh của ${chua_ve} nhân vật`);
       }
     }
-    return ra.length > 1 ? `${ra.slice(0, -1).join(', ')} và ${ra.at(-1)}` : ra.join('');
+    return ra.length > 1 ? `${ra.slice(0, -1).join(', ')} và ${ra[ra.length - 1]}` : ra.join('');
   };
 
   const nopBaiKhoi = () => {

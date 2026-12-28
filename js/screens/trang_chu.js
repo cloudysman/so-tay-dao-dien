@@ -4,8 +4,9 @@ import { BUOI, duongDan } from '../content.js';
 import { lay } from '../db.js';
 import { h, icon, hinhNhanVat, giuDeMo } from '../ui.js';
 import { tienDo, tongSao } from '../tien_do.js';
-import { buoiMo, theoDoiBuoi } from '../mo_buoi.js';
+import { buoiMo, nenVaoLop, theoDoiBuoi } from '../mo_buoi.js';
 import { oAvatar, daiNhacLuuBai, daiDiaChiMoi } from './chao.js';
+import { theNgonNui } from './b2/the_nui.js';
 
 function hangHoatDong(so, hd) {
   const td = tienDo(so, hd);
@@ -18,17 +19,20 @@ function hangHoatDong(so, hd) {
 }
 
 // Thẻ một buổi; value của li là số buổi, để danh sách đọc đúng số buổi cả khi buổi đang mở không liền nhau.
-function theBuoi(b, mo) {
+// vao_lop: thẻ của buổi sắp học trên máy chưa vào lớp, có nút Vào lớp của thầy.
+function theBuoi(b, mo, vao_lop = false) {
   if (!mo) {
     return h('li', { class: 'the the-buoi khoa', value: b.so },
       h('div', { class: 'the-buoi-dau' }, h('span', { class: 'chip-buoi', text: `Buổi ${b.so}` }),
         h('span', { class: 'nhan-sap-mo' }, icon('lock', { co: 18 }), h('span', { text: 'Sắp mở' }))),
-      h('h2', { class: 'the-buoi-ten', text: b.ten }));
+      h('h2', { class: 'the-buoi-ten', text: b.ten }),
+      vao_lop ? h('div', { class: 'hang-nut' }, h('a', { class: 'nut nut-phu', href: '#/vao-lop' }, icon('users'), h('span', { text: 'Vào lớp của thầy' }))) : null);
   }
   return h('li', { class: 'the the-buoi', value: b.so },
     h('div', { class: 'the-buoi-dau' }, h('span', { class: 'chip-buoi mo', text: `Buổi ${b.so}` })),
     h('h2', { class: 'the-buoi-ten', text: b.ten }),
-    h('ul', { class: 'ds-hd' }, b.hoat_dong.map((hd) => hangHoatDong(b.so, hd))));
+    b.ban_do ? theNgonNui() : null,
+    h('ul', { class: 'ds-hd' }, b.hoat_dong.filter((hd) => !(b.ban_do && hd.tro_choi)).map((hd) => hangHoatDong(b.so, hd))));
 }
 
 export function manTrangChu() {
@@ -40,8 +44,9 @@ export function manTrangChu() {
   giuDeMo(nut_bo_me, 2000, () => { location.hash = '#/bo-me'; });
   // Buổi đang mở và buổi chưa mở nằm ở hai lưới riêng: thẻ "Sắp mở" không bị kéo cao theo thẻ buổi đang mở cùng hàng.
   const mo = buoiMo();
-  const dang_mo = BUOI.filter((b) => b.hoat_dong && mo.has(b.so));
+  const dang_mo = BUOI.filter((b) => b.hoat_dong && mo.has(b.so)).reverse(); // buổi đang học đứng đầu
   const chua_mo = BUOI.filter((b) => !(b.hoat_dong && mo.has(b.so)));
+  const sap_hoc = nenVaoLop() && chua_mo.find((b) => b.hoat_dong);
 
   const el = h('main', { class: 'man man-chu' },
     h('header', { class: 'chu-dau' },
@@ -54,7 +59,7 @@ export function manTrangChu() {
     daiDiaChiMoi() || daiNhacLuuBai(true),
     dang_mo.length ? h('ol', { class: 'luoi-buoi' }, dang_mo.map((b) => theBuoi(b, true)))
       : h('p', { class: 'nhac chu-chua-mo', role: 'status' }, icon('lock', { co: 22 }), h('span', { text: 'Thầy chưa mở buổi nào. Em chờ thầy một chút nhé.' })),
-    chua_mo.length ? h('ol', { class: 'luoi-buoi' }, chua_mo.map((b) => theBuoi(b, false))) : null,
+    chua_mo.length ? h('ol', { class: 'luoi-buoi' }, chua_mo.map((b) => theBuoi(b, false, b === sap_hoc))) : null,
     h('footer', { class: 'chu-cuoi' }, nut_bo_me));
   return { el, don_dep: theoDoiBuoi(), theo_buoi: true };
 }

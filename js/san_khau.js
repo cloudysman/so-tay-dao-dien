@@ -141,7 +141,7 @@ export function taoSanKhau({ nhan = 'Sân khấu', lop = '', rong: rong_canh = R
       t = moi.dai;
       dang_dung = false;
       moc_ve = performance.now();
-      const cuoi = (moi.loi || []).at(-1);
+      const cuoi = (moi.loi || []).slice(-1)[0];
       if (cuoi) khi_loi(cuoi[1]);
       veLai();
       hen();

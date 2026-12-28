@@ -155,7 +155,7 @@ export async function veAnhBaiLam(buoi, hd) {
     if (k.loai === 'anh_phieu') can_nap.push(`${kk}.1`, `${kk}.2`);
     if (k.loai === 've_nv') can_nap.push(...nvCoTen().map((nv) => `${kk}.${nv.id}`));
   }
-  if (hd.khoi.some((k) => k.loai === 'phim')) can_nap.push(...KHOA_PHIM.khung);
+  if (hd.khoi.some((k) => k.loai === 'phim_4')) can_nap.push(...KHOA_PHIM.khung);
   await Promise.all(can_nap.map(async (kk) => hinh.set(kk, await napBlob(kk))));
   const nhan_vat = await napHinh(`img/${hd.hinh}.png`);
 
@@ -389,10 +389,11 @@ export async function veAnhBaiLam(buoi, hd) {
           } else h0 += doanChu(cx, v, 'Chưa vẽ', LE + DEM, y0 + h0, rong_chu, { mau: MO });
           return h0 + DEM;
         });
-      } else if ((k.loai === 'khung' || k.loai === 'phim') && !da_ve_khung) {
+      } else if (k.loai === 'phim_4' && !da_ve_khung) {
         da_ve_khung = true;
-        const khoa_anh = k.loai === 'khung' ? hd.khoi.filter((x) => x.loai === 'khung').map(k_) : KHOA_PHIM.khung;
-        the((cx, v, y0) => luoiKhung(cx, v, y0, khoa_anh));
+        the((cx, v, y0) => luoiKhung(cx, v, y0, KHOA_PHIM.khung));
+      } else if (k.loai === 'clip') {
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: 'Clip kể chuyện 60 đến 90 giây', tra_loi: lay(khoa) === true ? 'Em đã quay xong.' : null }));
       } else if (k.loai === 'anh_phieu') {
         const ds = [1, 2].map((i) => hinh.get(`${khoa}.${i}`)).filter(Boolean);
         the((cx, v, y0) => anhRong(cx, v, y0, k.nhan, ds));
@@ -401,7 +402,7 @@ export async function veAnhBaiLam(buoi, hd) {
         the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.hoi, tra_loi: n ? `${n} cảnh` : null }));
       } else if (k.loai === 'cao_trao') {
         const ct = caoTrao();
-        the((cx, v, y0) => theCauHoi(cx, v, y0, { nhan: nhanPhan('p2'), hoi: k.hoi, tra_loi: ct.length ? `Cảnh ${noiSo(ct)}` : null }));
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { nhan: { ...nhanPhan('p2'), chu: 'Cao trào', icon: 'mountain' }, hoi: k.hoi, tra_loi: ct.length ? `Cảnh ${noiSo(ct)}` : null }));
       } else if (k.loai === 'bang_nv') {
         the((cx, v, y0) => bangNv(cx, v, y0));
       } else if (k.loai === 'anh_nv') {
