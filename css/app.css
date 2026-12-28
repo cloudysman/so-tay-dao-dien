@@ -896,6 +896,9 @@ a { color: inherit; }
 .da-luu.hien { opacity: 1; transform: none; }
 .da-luu.loi { border-color: #F3A6B5; background: #FDE8EC; color: #9B1C31; }
 html.dang-phu .da-luu { visibility: hidden; } /* có lớp phủ: dấu này không che nút Xong (bảng vẽ đã có chữ Đã lưu riêng) */
+/* trang chủ: Pai đứng ở góc này nên chỉ còn dấu tích sát góc, như trên điện thoại */
+body:has(.man-chu) .da-luu:not(.loi) { top: calc(3px + env(safe-area-inset-top)); right: calc(4px + env(safe-area-inset-right)); padding: 2px; }
+body:has(.man-chu) .da-luu:not(.loi) span { position: absolute; right: 0; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 480px) {
   /* điện thoại: chỉ còn dấu tích sát góc, không che tên bài; máy đọc màn hình vẫn đọc "Đã lưu" */
