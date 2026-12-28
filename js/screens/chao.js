@@ -1,7 +1,9 @@
 // Màn chào lần đầu (và màn đổi hình đại diện, biệt danh): Pai và Mai chào, em chọn hình và gõ biệt danh.
 import { AVATAR } from '../content.js';
-import { lay, datNgay, xinLuuBen } from '../db.js';
+import { lay, datNgay, ghiHet, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, thongBao } from '../ui.js';
+import { cuonToi } from '../hieu_ung.js';
+import { ngonNgu, doiNgonNgu, cuaEm } from '../dich.js';
 import { DIA_CHI_APP, DIA_CHI_CU } from '../nop_ket_qua.js';
 
 let da_an_nhac = false; // bấm "Để sau", "Đã hiểu" thì ẩn dải nhắc đến lần mở app sau
@@ -55,6 +57,13 @@ export function daiDiaChiMoi() {
   return el;
 }
 
+// Nút đổi ngôn ngữ của máy này, viết bằng thứ tiếng sẽ đổi sang để người cần thứ tiếng đó đọc được.
+export function nutNgonNgu() {
+  const sang = ngonNgu() === 'en' ? 'vi' : 'en';
+  return h('button', { type: 'button', class: 'nut nut-phu nut-ngon-ngu', lang: sang, on: { click: () => ghiHet().finally(() => doiNgonNgu(sang)) } },
+    icon('world'), h('span', {}, cuaEm(sang === 'en' ? 'English' : 'Tiếng Việt')));
+}
+
 export function oAvatar(id, co = 56) {
   const a = AVATAR.find((x) => x.id === id) || AVATAR[0];
   return h('span', { class: 'avatar', style: { '--nen': a.nen, '--net': a.net, width: `${co}px`, height: `${co}px` } },
@@ -68,7 +77,7 @@ export function manChao({ sua }) {
 
   const nut_avatar = AVATAR.map((a) => h('button', {
     type: 'button', role: 'radio', class: 'chon-avatar', 'aria-label': a.ten, 'aria-checked': String(a.id === chon),
-    on: { click: () => { chon = a.id; capNhat(); } },
+    on: { click: () => { chon = a.id; capNhat(); cuonToi(nut_bat_dau); } }, // điện thoại: ô biệt danh, nút bắt đầu ở dưới mép màn hình
   }, oAvatar(a.id, 72), h('span', { class: 'chon-avatar-ten', text: a.ten })));
 
   const o_ten = h('input', {
@@ -77,7 +86,7 @@ export function manChao({ sua }) {
     on: { input: () => capNhat(), keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); batDau(); } } },
   });
 
-  const nut_bat_dau = nut(sua ? 'Lưu' : 'Bắt đầu', { bieu_tuong: sua ? 'check' : 'chevron_right', kieu: 'chinh', lop: 'nut-to', on: () => batDau() });
+  const nut_bat_dau = nut(sua ? 'Lưu' : 'Bắt đầu thôi', { bieu_tuong: sua ? 'check' : 'chevron_right', kieu: 'chinh', lop: 'nut-to', on: () => batDau() });
 
   function capNhat() {
     nut_avatar.forEach((b, i) => b.setAttribute('aria-checked', String(AVATAR[i].id === chon)));
@@ -97,6 +106,7 @@ export function manChao({ sua }) {
   }
 
   const el = h('main', { class: 'man man-chao' },
+    sua ? null : h('div', { class: 'chao-ngon-ngu' }, nutNgonNgu()),
     sua ? h('div', { class: 'dau' }, h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')))
       : daiDiaChiMoi() || (tu_link ? null : daiNhacLuuBai(false)), // mở từ link thì để bố mẹ, các em vào thẳng bài
     h('div', { class: 'chao-canh' },

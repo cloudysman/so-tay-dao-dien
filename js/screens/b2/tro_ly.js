@@ -3,6 +3,7 @@
 import { TRO_LY, HOI_BI, CHANG } from '../../noi_dung_b2.js';
 import { dat, datNgay, coAnh } from '../../db.js';
 import { h, icon, nut, thongBao } from '../../ui.js';
+import { cuaEm } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { keuCanh } from '../../tieng_canh.js';
 import { cuonToi, lac, lapLanh } from '../../hieu_ung.js';
@@ -19,7 +20,7 @@ export function manTroLy() {
   const kho = khoAnh(k);
 
   // Bảng góp ý: AI đã đọc xong thì hiện từng câu, chưa thì robot ngẫm nghĩ và Mai hỏi thay.
-  const bang = h('section', { class: 'the n2-ai' });
+  const bang = h('section', { class: 'the n2-ai', 'aria-live': 'polite' });
   const veBang = (moi = false) => {
     const ai = goiYAI();
     const cau = ai || CHANG_4.slice(1).map((p) => thayTen(HOI_BI[p][0], ten));
@@ -27,8 +28,8 @@ export function manTroLy() {
     bang.classList.toggle('moi', moi);
     bang.replaceChildren(
       h('div', { class: `n2-ai-may${ai ? '' : ' nghi'}` }, hinhB2(ai ? 'ai_noi' : 'ai_nghi'), ai ? null : h('span', { class: 'n2-cham-nghi', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))),
-      h('div', { class: 'n2-ai-noi' }, h('p', { class: 'n2-ai-loi', text: ai ? TRO_LY.co : `${TRO_LY.cho} ${TRO_LY.cho_ghi}` }),
-        nhanAi(ai ? 'ai' : 'mai'), h('ul', { class: 'n2-ai-cau' }, cau.map((c, i) => h('li', { style: { '--tre': `${i * 0.35}s` }, text: c })))));
+      h('div', { class: 'n2-ai-noi' }, h('p', { class: 'n2-ai-loi' }, ai ? TRO_LY.co : [TRO_LY.cho, ' ', TRO_LY.cho_ghi]),
+        nhanAi(ai ? 'ai' : 'mai'), h('ul', { class: 'n2-ai-cau' }, cau.map((c, i) => h('li', { style: { '--tre': `${i * 0.35}s` } }, cuaEm(c))))));
     if (moi) keuCanh('bien_hinh');
   };
   // Góp ý của AI vừa về máy (hoặc thầy vừa gửi lại bản đã sửa). Em đã chốt trước đó thì quay lại bước xét để đọc, các câu
@@ -39,8 +40,8 @@ export function manTroLy() {
       luu({ buoc: 'xet' });
       ve();
     } else veBang(true);
-    if (document.activeElement?.tagName !== 'TEXTAREA') window.scrollTo({ top: 0, behavior: 'smooth' }); // em đang gõ thì để yên
-    thongBao(TRO_LY.vua_ve, { ms: 3200 });
+    if (document.activeElement?.tagName === 'TEXTAREA') thongBao(TRO_LY.vua_ve, { ms: 3200 }); // em đang gõ thì để yên, chỉ báo một câu
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   suKienBuoi.addEventListener('goi-y', nghe);
   k.don.add(() => suKienBuoi.removeEventListener('goi-y', nghe));
@@ -87,11 +88,11 @@ export function manTroLy() {
         }
         kiem();
       } });
-      return [p, { el: h('li', { class: 'n2-xet-hang', style: { '--mau': CHANG[p].nen, '--nhat': CHANG[p].nhat } }, h('div', { class: 'n2-xet-dau' }, chipChang(p, i), h('p', { class: cauNhap(p) ? '' : 'trong', text: cauNhap(p) || CHANG[p].hoi }), nhom.el), vung) }];
+      return [p, { el: h('li', { class: 'n2-xet-hang', style: { '--mau': CHANG[p].nen, '--nhat': CHANG[p].nhat } }, h('div', { class: 'n2-xet-dau' }, chipChang(p, i), h('p', { class: cauNhap(p) ? '' : 'trong' }, cauNhap(p) ? cuaEm(cauNhap(p)) : CHANG[p].hoi), nhom.el), vung) }];
     }));
     kiem();
     return [bang, co_nhap ? h('ol', { class: 'n2-xet' }, CHANG_4.map((p) => hang[p].el)) : anhChot(),
-      h('p', { class: 'n2-la' }, icon('bulb', { co: 24 }), h('span', { text: `${TRO_LY.la} ${TRO_LY.an_toan}` })), h('div', { class: 'n2-duoi' }, nhac.el, chot)];
+      h('p', { class: 'n2-la' }, icon('bulb', { co: 24 }), h('span', {}, TRO_LY.la, ' ', TRO_LY.an_toan)), h('div', { class: 'n2-duoi' }, nhac.el, chot)];
   };
 
   const anhChot = () => {
@@ -112,7 +113,7 @@ export function manTroLy() {
   const xong = () => {
     const { xet: chon = {} } = docTT('tro-ly');
     const cot = (ten_cot, cau, lop) => h('div', { class: `n2-cot ${lop}` }, h('h3', { text: ten_cot }), h('ol', {}, CHANG_4.map((p, i) => h('li', { class: cauNhap(p) !== cauChot(p) ? 'khac' : '', style: { '--mau': CHANG[p].nen, '--nhat': CHANG[p].nhat } },
-      h('b', { text: String(i + 1) }), h('span', { text: cau(p) || '…' })))));
+      h('b', { text: String(i + 1) }), h('span', {}, cuaEm(cau(p) || '…'))))));
     k.xong({ tieu_de: TRO_LY.xong, noi_dung: co_nhap ? h('section', { class: 'the n2-so-ban' }, cot(TRO_LY.truoc, cauNhap, 'truoc'), cot(TRO_LY.sau, cauChot, 'sau')) : h('p', { class: 'n2-loi-giua', text: TRO_LY.giay_xong }),
       xem_lai: Object.keys(chon).length ? () => { luu({ buoc: 'xet' }); ve(); } : null });
   };

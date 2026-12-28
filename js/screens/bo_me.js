@@ -2,13 +2,14 @@
 // chỗ lưu bài, xoá toàn bộ bài làm.
 import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, xacNhan, thongBao, hopLuuTep, gioPhut, ngayThang } from '../ui.js';
+import { dich, ngonNgu } from '../dich.js';
 import { xuatPdfTongKet, xuatPdfCaLop } from '../tong_ket.js';
 import { PHIEN_BAN, NGAY_PHIEN_BAN } from '../content.js';
 import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiLaiNgay, lucThayXoa, DIA_CHI_APP, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { CAC_BUOI_CO_HD } from '../chi_tiet.js';
 import { buoiMo, buoiThay, buoiTam, daMo, theoThay, datBuoi, hoiNgay, suKienBuoi } from '../mo_buoi.js';
 import { daMoHetB2, moHetB2 } from '../buoi2.js';
-import { daiDiaChiMoi } from './chao.js';
+import { daiDiaChiMoi, nutNgonNgu } from './chao.js';
 
 const buoc = (...con) => h('li', {}, ...con);
 const TOI_DA_ANH_MAY = 60; // bằng TOI_DA_ANH_MAY ở máy chủ (may_chu_lop/lib/bao_ve.js)
@@ -42,7 +43,7 @@ function theNop() {
           const da_gui = await batNop();
           thongBao(da_gui ? 'Đã bật. Kết quả đã gửi cho thầy.' : 'Đã bật. App sẽ gửi khi có mạng.', { ms: 3500 });
         } catch (e) {
-          loi.textContent = e.message;
+          loi.textContent = dich(e.message);
           nut_bat.disabled = false;
         }
       },
@@ -87,7 +88,7 @@ function theNop() {
     });
     el.replaceChildren(tieuDe(),
       h('p', {}, 'Đang bật cho lớp ', h('strong', { text: c.ten_lop || c.ma }), '. Máy tự gửi kết quả và bài làm (chữ, đáp án, ảnh thu nhỏ của tranh, ảnh) mỗi khi em làm thêm bài.'),
-      h('p', { class: `nhac${tt.loi ? ' bm-nop-loi' : ''}`, role: 'status' }, icon(tt.loi ? 'alert_triangle' : 'check', { co: 22 }), h('span', { text: dong + dong_anh })),
+      h('p', { class: `nhac${tt.loi ? ' bm-nop-loi' : ''}`, role: 'status' }, icon(tt.loi ? 'alert_triangle' : 'check', { co: 22 }), h('span', { text: dich(dong) + dich(dong_anh) })),
       h('div', { class: 'hang-nut' }, nut_gui, nut_tat));
   };
 
@@ -179,9 +180,9 @@ function theMoHet() {
 export function manBoMe() {
   const thong_tin = h('p', { class: 'nhac', text: 'Đang xem dung lượng…' });
   thongTinLuu().then(({ ben, dung }) => {
-    const mb = dung === null ? 'chưa rõ' : `${(dung / 1048576).toFixed(1).replace('.', ',')} MB`;
+    const mb = dung === null ? 'chưa rõ' : `${(dung / 1048576).toLocaleString(ngonNgu(), { maximumFractionDigits: 1 })} MB`;
     const ben_chu = ben === true ? 'trình duyệt đã đồng ý giữ lâu dài' : ben === false ? 'trình duyệt chưa hứa giữ lâu dài' : 'chưa rõ trình duyệt có giữ lâu dài không';
-    thong_tin.textContent = `Bài làm trên máy này đang dùng khoảng ${mb}; ${ben_chu}.`;
+    thong_tin.textContent = dich(`Bài làm trên máy này đang dùng khoảng ${mb}; ${ben_chu}.`);
   });
 
   const the_nop = theNop();
@@ -195,7 +196,7 @@ export function manBoMe() {
   const khiNopDoi = () => {
     the_nop.ve();
     khiBuoiDoi();
-    rieng_tu.textContent = loiRiengTu();
+    rieng_tu.textContent = dich(loiRiengTu());
   };
   suKienNop.addEventListener('doi', khiNopDoi);
   suKienBuoi.addEventListener('doi', khiBuoiDoi);
@@ -259,7 +260,8 @@ export function manBoMe() {
   const el = h('main', { class: 'man man-bo-me' },
     h('header', { class: 'dau' },
       h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')),
-      h('div', { class: 'dau-chu' }, h('h1', { class: 'tieu-de', tabindex: '-1', text: 'Dành cho bố mẹ, thầy' }))),
+      h('div', { class: 'dau-chu' }, h('h1', { class: 'tieu-de', tabindex: '-1', text: 'Dành cho bố mẹ, thầy' })),
+      nutNgonNgu()),
     daiDiaChiMoi(),
 
     the_nop.el,

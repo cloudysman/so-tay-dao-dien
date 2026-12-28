@@ -2,6 +2,7 @@
 // Dùng cho phim 4 khung của em (film.js) và rạp chiếu thử bốn thẻ (rap_chieu.js).
 // Trình duyệt nào ghi được canvas kèm tiếng (MediaRecorder) thì có thêm nút "Lưu phim về máy".
 import { h, nut, moLopPhu, hopLuuTep, thongBao } from './ui.js';
+import { dich } from './dich.js';
 import { taoNhac } from './music.js';
 import { phatTieng } from './tieng_canh.js';
 import { daTat, nangTo } from './am_thanh.js';
@@ -91,9 +92,12 @@ export function phuDe(ctx, [x, y, w, cao], { cau = '', noi = '', nen = '#FF7A21'
 //   ke: chế độ "Em kể": hết mỗi đoạn (trừ đoạn có tu_qua) phim đứng chờ, em kể xong thì chạm để sang đoạn sau
 //   tu_dong: chiếu xong tự đóng (Chiếu thử)
 //   ten_tep, tieu_de_tep: có thì hiện nút Lưu phim về máy
+//   khi_ghi(tep): phim vừa ghi xong và hộp lưu vừa mở; trả về một dòng để đặt vào hộp lưu (đang gửi phim cho thầy), hoặc null
+//   nut_them: các nút thêm vào hàng nút, đứng trước nút Thoát; khi_het(): phim vừa chạy hết
 //   khi_thoat(da_xem_het): gọi một lần sau khi rạp đóng
+// Trả về { thoat(), chayDung(), dangGhi() } cho trang chiếu nhiều phim liền nhau.
 export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = Promise.resolve(), co_nhac = true, ke = false,
-  tu_dong = false, ten_tep = '', tieu_de_tep = '', khi_thoat }) {
+  tu_dong = false, ten_tep = '', tieu_de_tep = '', khi_ghi, nut_them = [], khi_het, khi_thoat }) {
   // Safari 16.4 trở lên: xin phát như phim để nhạc vẫn kêu khi iPad đang ở chế độ im lặng.
   if (navigator.audioSession) {
     try {
@@ -198,6 +202,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
       dung();
       da_het = true;
       cho_het?.();
+      if (!dang_ghi) khi_het?.();
       if (tu_dong && !da_thoat) setTimeout(thoat, 250);
       return;
     }
@@ -261,11 +266,9 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   const khiAn = () => { if (document.visibilityState !== 'visible' && dang_chay && !dang_ghi) dung(); };
   document.addEventListener('visibilitychange', khiAn);
 
-  const nut_chay = nut('Dừng', {
-    bieu_tuong: 'player_pause', kieu: 'chinh', lop: ke ? 'nut-to' : '',
-    on: () => { if (dang_giu) tiep(); else if (dang_chay) dung(); else chay(); },
-  });
-  const nut_lai = tu_dong ? null : nut('Xem lại', { bieu_tuong: 'repeat', kieu: 'phu', on: xemLai });
+  const chayDung = () => { if (dang_ghi) return; if (dang_giu) tiep(); else if (dang_chay) dung(); else chay(); };
+  const nut_chay = nut('Dừng', { bieu_tuong: 'player_pause', kieu: 'chinh', lop: ke ? 'nut-to' : '', on: chayDung });
+  const nut_lai = tu_dong ? null : nut('Xem từ đầu', { bieu_tuong: 'repeat', kieu: 'phu', on: xemLai });
   const nut_tieng = nut('Tắt tiếng', {
     bieu_tuong: 'volume', kieu: 'phu',
     on: () => {
@@ -285,23 +288,23 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     nut_chay.replaceChildren(...nut(chu, { bieu_tuong: ic }).childNodes);
     nut_chay.classList.toggle('ph-moi-cham', dang_giu);
     nut_tieng.replaceChildren(...nut(tat_tieng ? 'Bật tiếng' : 'Tắt tiếng', { bieu_tuong: tat_tieng ? 'volume_off' : 'volume' }).childNodes);
-    [nut_chay, nut_lai, nut_thoat, nut_ghi].forEach((b) => { if (b) b.disabled = dang_ghi; });
-    if (!dang_ghi) thong_tin.textContent = dang_giu ? 'Em kể khung này đi. Kể xong thì chạm vào tranh.' : '';
+    [nut_chay, nut_lai, nut_thoat, nut_ghi, ...nut_them].forEach((b) => { if (b) b.disabled = dang_ghi; });
+    if (!dang_ghi) thong_tin.textContent = dang_giu ? dich('Em kể khung này đi. Kể xong thì chạm vào tranh.') : '';
   }
 
   // Ghi phim: chạy lại từ đầu, ghi hình trên canvas cùng nhạc và tiếng, xong thì mở hộp lưu.
   async function ghiPhim() {
-    const dich = actx.createMediaStreamDestination();
-    da_nang.connect(dich);
+    const noi_ghi = actx.createMediaStreamDestination();
+    da_nang.connect(noi_ghi);
     const luong = canvas.captureStream(30);
-    dich.stream.getAudioTracks().forEach((tr) => luong.addTrack(tr));
+    noi_ghi.stream.getAudioTracks().forEach((tr) => luong.addTrack(tr));
     const manh = [];
     let mr;
     try {
       // 2,5 Mbit/s: phim nửa phút khoảng 10 MB, đủ nét mà lưu nhanh
       mr = new MediaRecorder(luong, { mimeType: kieu_ghi, videoBitsPerSecond: 2500000 });
     } catch {
-      da_nang.disconnect(dich);
+      da_nang.disconnect(noi_ghi);
       luong.getTracks().forEach((tr) => tr.stop());
       thongBao('Máy này chưa ghi được phim.');
       return;
@@ -309,7 +312,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     mr.ondataavailable = (e) => { if (e.data.size) manh.push(e.data); };
     const da_dung = new Promise((ok) => { mr.onstop = ok; });
     dang_ghi = true;
-    thong_tin.textContent = 'Đang ghi phim, em chờ một chút nhé…';
+    thong_tin.textContent = dich('Đang ghi phim, em chờ một chút nhé…');
     const het = new Promise((ok) => { cho_het = ok; });
     mr.start(500);
     xemLai();
@@ -319,7 +322,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     mr.stop();
     await da_dung;
     try {
-      da_nang.disconnect(dich);
+      da_nang.disconnect(noi_ghi);
     } catch {
       // âm thanh đã đóng khi thoát
     }
@@ -332,6 +335,8 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     const duoi = loai.includes('mp4') ? 'mp4' : 'webm';
     const tep = new File([new Blob(manh, { type: loai })], `${ten_tep}.${duoi}`, { type: loai });
     hopLuuTep({ tieu_de: tieu_de_tep, tep, xem_truoc: 'phim' });
+    const dong = khi_ghi?.(tep);
+    if (dong) [...document.querySelectorAll('.hop-xac-nhan .hop-nut')].pop()?.before(dong);
   }
 
   // Canvas luôn giữ đúng tỉ lệ, vừa khít phần màn hình còn lại.
@@ -346,7 +351,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   };
   const ro = new ResizeObserver(doCo);
 
-  lp.el.append(man, thanh, thong_tin, h('div', { class: 'ph-nut' }, nut_chay, nut_lai, nut_tieng, nut_ghi, nut_thoat));
+  lp.el.append(man, thanh, thong_tin, h('div', { class: 'ph-nut' }, nut_chay, nut_lai, nut_tieng, nut_ghi, nut_them, nut_thoat));
   doCo();
   ro.observe(man);
   capNhatNut();
@@ -358,4 +363,5 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     chay();
   });
   nut_chay.focus({ preventScroll: true });
+  return { thoat, chayDung, dangGhi: () => dang_ghi };
 }

@@ -4,6 +4,7 @@
 // không thì về trang chủ.
 import { BUOI } from '../content.js';
 import { h, icon, nut, hinhNhanVat, thongBao } from '../ui.js';
+import { dich } from '../dich.js';
 import { daMo } from '../mo_buoi.js';
 import { batNop, caiDatNop, CHU_CAC_THU } from '../nop_ket_qua.js';
 
@@ -21,12 +22,12 @@ export function manVaoLop(lop) {
   async function vao() {
     nut_vao.disabled = true;
     bao.classList.remove('loi');
-    bao.textContent = 'Đang vào lớp…';
+    bao.textContent = dich('Đang vào lớp…');
     try {
       await batNop(lop);
     } catch (e) {
       bao.classList.add('loi');
-      bao.textContent = LOI[e.ma] || e.message;
+      bao.textContent = dich(LOI[e.ma] || e.message);
       nut_vao.disabled = false;
       return;
     }

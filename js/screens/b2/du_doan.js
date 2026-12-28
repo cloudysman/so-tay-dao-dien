@@ -1,6 +1,7 @@
 // Hoạt động 1 (slide trang 4): phim dừng hai lần, em đoán chuyện sắp xảy ra. Không chấm đúng sai, đổi ý lúc nào cũng được.
 import { DU_DOAN } from '../../noi_dung_b2.js';
 import { h, nut } from '../../ui.js';
+import { cuaEm } from '../../dich.js';
 import { cuonToi, lapLanh } from '../../hieu_ung.js';
 import { docTT, luuTT } from '../../buoi2.js';
 import { khungB2, loiNhac, nhomChon, oViet, hinhB2 } from './khung_b2.js';
@@ -47,7 +48,7 @@ export function manDuDoan() {
     const tt = docTT('du-doan');
     const o = (c, so) => {
       const x = [...DU_DOAN[c].chon, Y].find((y) => y.id === tt[c]);
-      return x ? h('div', { class: 'n2-da-doan' }, hinhB2(x.hinh), h('p', {}, h('small', { text: DU_DOAN.lan_doan(so) }), h('b', { text: (x.id === 'y' && tt[`${c}_y`]?.trim()) || x.ten }))) : null;
+      return x ? h('div', { class: 'n2-da-doan' }, hinhB2(x.hinh), h('p', {}, h('small', { text: DU_DOAN.lan_doan(so) }), h('b', {}, x.id === 'y' && tt[`${c}_y`]?.trim() ? cuaEm(tt[`${c}_y`].trim()) : x.ten))) : null;
     };
     k.xong({ tieu_de: DU_DOAN.xong, noi_dung: h('div', { class: 'n2-hang-doan' }, o('c1', 1), o('c2', 2)), xem_lai: () => { luuTT('du-doan', { buoc: 1 }); ve(); } });
   };

@@ -5,7 +5,8 @@
 //   số phần đã làm, số câu (thẻ) đúng ngay lần đầu, số lượt chơi, lựa chọn em đã chốt ở trò buổi 2 (Màn hình lớp);
 //   chi tiết bài làm của từng buổi (chi_tiet.js): chữ em viết, đáp án em chọn ở trò chơi, các tranh, ảnh có trên máy;
 //   ảnh thu nhỏ của từng tranh, ảnh (anh_nho.js: JPEG cạnh dài tối đa 720 px, ảnh bài về nhà 1280 px, không còn EXIF),
-//   gửi riêng từng ảnh.
+//   gửi riêng từng ảnh;
+//   phim 4 khung lúc em bấm Lưu phim về máy, gửi từng khúc (gui_phim.js); máy chủ chưa nối thư mục Drive của thầy thì không gửi.
 // Không gửi họ tên thật. Đây là tệp duy nhất của app được gọi mạng ra ngoài, và chỉ tới MAY_CHU (cong_cu/kiem_tra.py kiểm).
 //
 // Cách gửi: mỗi lần bài làm được lưu thì chờ 3 giây yên rồi tính lại bảng tóm tắt và gói chi tiết của từng buổi; em gõ
@@ -36,6 +37,7 @@ import { docDapAn, demDung } from './ket_qua.js';
 import { goiChiTiet, CAC_BUOI_CO_HD } from './chi_tiet.js';
 import { anhNho } from './anh_nho.js';
 import { chonGon } from './buoi2.js';
+import { taoLuotGui } from './gui_phim.js';
 
 // Địa chỉ của app và máy chủ của lớp (cùng một nơi trên Vercel).
 export const DIA_CHI_APP = 'https://so-tay-dao-dien.vercel.app';
@@ -50,12 +52,15 @@ const KHOA_ANH = 'nop.anh'; // ảnh thu nhỏ đã gửi: { [khoá ảnh]: { t,
 export const KHOA_BUOI_THAY = 'mo_buoi.thay';
 export const KHOA_DEN_THAY = 'mo_buoi.den';
 export const KHOA_GOI_Y = 'b2.ai.goi_y'; // { luc, dong }: góp ý của AI cho bản nháp, thầy gửi về máy này
+const KHOA_PHIM_THU = 'b2.phim_thu.thay'; // { url, luc }: phim thử thầy đã thêm cho em, url trên máy chủ của lớp
+const KHOA_PHIM = 'nop.phim'; // { ky }: phim 4 khung thầy đã nhận, xem phần Phim
 const KHOA_BAI = 'nop.bai'; // bài về nhà đã bấm nộp: { '<buổi>.<mã>': { bam, bam_nhan, nhan, ky } }, xem phần Bài về nhà
 const KHOA_LINK = 'nop.ma_lop_link'; // lớp ghi trong link thầy gửi (mã nội bộ; link cũ là mã 6 số), giữ tới khi vào lớp xong
 const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam']);
 const CHO_SAU_KHI_LUU = 3000;
 const CHO_TOI_DA = 20000;
 const CHO_KHI_ROI = 1000;
+const CACH_GUI = 2000; // ms, hai lần tự gửi cách nhau ít nhất chừng này: máy chủ nhận mỗi máy tối đa 40 lần một phút
 // ms chờ trước lần thử lại. Mỗi lần hỏng thì gấp đôi, tới THU_LAI với phần chữ, tới THU_LAI_ANH với ảnh.
 const [THU_LAI_SOM, THU_LAI, THU_LAI_ANH] = [3000, 15000, 60000];
 const TOI_DA_LUOT = 72 * 1024; // byte của thân một lượt gửi (máy chủ nhận tối đa 96 KB)
@@ -74,6 +79,7 @@ const da_gui_ct = new Map(); // số buổi -> gói chi tiết (JSON) đã gửi
 const gui_lai_het = new Set(); // các buổi phải gửi lại dù gói không đổi (mở app, Gửi lại ngay, vừa bật)
 let cho_tu = 0; // lúc bài được lưu mà chưa gửi (0: không có bài chờ gửi)
 let hen = null;
+let luc_gui = 0; // lúc bắt đầu lần gửi gần nhất
 let cho_thu_lai = THU_LAI;
 let can_gui_lai = false;
 let dang_gui_anh = false;
@@ -99,7 +105,8 @@ export const loiNop = (ma) => LOI[ma] || 'Máy chủ đang bận, app sẽ tự 
 // Những thứ máy gửi, để nói rõ với bố mẹ ở mục bố mẹ, thầy và cạnh nút Nộp bài cho thầy.
 export const CHU_CAC_THU = 'bảng tóm tắt (biệt danh, hình đại diện, số sao, số phần đã làm của từng hoạt động, số câu đúng '
   + 'ngay lần đầu, số lượt chơi, lựa chọn của em ở các hoạt động buổi 2, lúc nộp bài về nhà); chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi; ảnh '
-  + 'thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp)';
+  + 'thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp); phim 4 khung khi em bấm Lưu phim về máy, '
+  + 'nếu lớp có thư mục Google Drive để thầy cất phim';
 
 export function caiDatNop() {
   const c = lay(KHOA);
@@ -126,13 +133,13 @@ class LoiNop extends Error {
 const ma_hoa = new TextEncoder();
 const soByte = (chu) => ma_hoa.encode(chu).length;
 
-// Gọi một API của máy chủ lớp. Thân gửi dạng text/plain để trình duyệt không phải hỏi trước (preflight);
-// không gửi cookie, không gửi địa chỉ trang. Quá 20 giây chưa trả lời thì coi như mất mạng.
+// Gọi một API của máy chủ lớp. Thân (khúc phim thì gửi nguyên, còn lại là JSON) gửi dạng text/plain để trình duyệt không phải
+// hỏi trước (preflight); không gửi cookie, không gửi địa chỉ trang. Quá `cho` ms chưa trả lời thì coi như mất mạng.
 // roi_app: app đang bị ẩn, gửi kèm keepalive để trình duyệt gửi nốt (chỉ khi thân đủ nhỏ).
-async function goi(duong, than, { roi_app = false } = {}) {
+async function goi(duong, than, { roi_app = false, cho = 20000 } = {}) {
   const dung = new AbortController();
-  const hen_gio = setTimeout(() => dung.abort(), 20000);
-  const chu = JSON.stringify(than);
+  const hen_gio = setTimeout(() => dung.abort(), cho);
+  const chu = than instanceof Blob ? than : JSON.stringify(than);
   let tl;
   try {
     tl = await fetch(`${MAY_CHU}${duong}`, {
@@ -184,7 +191,7 @@ export function tomTatGui() {
 
 function henGui(ms) {
   clearTimeout(hen);
-  hen = setTimeout(() => guiNeuDoi(), ms);
+  hen = setTimeout(() => guiNeuDoi(), Math.max(ms, Math.min(CACH_GUI, luc_gui + CACH_GUI - Date.now())));
 }
 
 // Bài vừa được lưu: chờ CHO_SAU_KHI_LUU yên rồi gửi, nhưng không để bài chờ quá CHO_TOI_DA (em gõ liên tục).
@@ -265,6 +272,7 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
     co += n;
   }
   trang_thai.dang_gui = true;
+  luc_gui = Date.now();
   bao();
   try {
     const than = { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, tom_tat: tt };
@@ -379,6 +387,41 @@ export function luuLopLink(lop) {
   if (lop !== lopLink()) datIm(KHOA_LINK, lop || undefined);
 }
 
+// ----- Phim -----
+// ky: chữ ký của phim 4 khung (tên em, bốn tranh, bốn câu). Em lưu lại đúng phim thầy đã nhận thì máy không gửi nữa; phim đã
+// khác thì thầy nhận thêm bản mới.
+let phim_dang_gui = null; // { ky, luot } của phim em vừa lưu; đóng hộp lưu thì vẫn gửi tiếp
+
+// Gửi phim em vừa lưu. Trả về lượt gửi (gui_phim.js), hoặc null khi máy chưa vào lớp.
+export function guiPhim(tep, ky) {
+  const c = caiDatNop();
+  if (!c) return null;
+  if (phim_dang_gui?.ky !== ky) {
+    const luot = taoLuotGui({
+      tep, da_xong: lay(KHOA_PHIM)?.ky === ky,
+      xin: () => goi('/api/phim', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, viec: 'xin', loai: '4-khung', so: 2, kieu: tep.type, co: tep.size }, { cho: 60000 }),
+      goi: (g, tu, khuc) => goi(`/api/phim?g=${g}&tu=${tu}`, khuc || new Blob([]), { cho: 120000 }),
+    });
+    phim_dang_gui = { ky, luot };
+    luot.nghe(() => { if (luot.tt === 'xong' && phim_dang_gui?.luot === luot) datIm(KHOA_PHIM, { ky }); });
+  }
+  phim_dang_gui.luot.gui();
+  return phim_dang_gui.luot;
+}
+
+// Phim thử thầy đã thêm cho em: { url, luc }, null khi chưa có. Máy chủ đổi url mỗi ngày; luc đổi thì là phim khác; thầy bỏ phim thì
+// máy cũng quên theo. Có gì đổi thì suKienNop báo 'phim'.
+export function phimThu() {
+  const p = caiDatNop() && lay(KHOA_PHIM_THU);
+  return p ? { url: `${MAY_CHU}${p.url}`, luc: p.luc } : null;
+}
+async function luuPhimThu(phim) {
+  const moi = String(phim?.url).startsWith('/api/phim?') ? { url: phim.url, luc: phim.luc } : undefined;
+  if (JSON.stringify(moi) === JSON.stringify(lay(KHOA_PHIM_THU))) return;
+  await datIm(KHOA_PHIM_THU, moi);
+  suKienNop.dispatchEvent(new Event('phim'));
+}
+
 // ----- Ảnh thu nhỏ -----
 
 function henGuiAnh(ms) {
@@ -386,12 +429,13 @@ function henGuiAnh(ms) {
   hen_anh = setTimeout(guiAnh, ms);
 }
 
-// Máy chủ không còn ảnh nào của máy này (rút, thầy xoá, bật lại): quên các ảnh đã gửi để lần sau gửi lại từ đầu.
-async function quenAnhDaGui() {
+// Máy chủ không còn ảnh, phim nào ghi tên máy này (rút, thầy xoá, bật lại): quên những thứ đã gửi để lần sau gửi lại từ đầu.
+async function quenDaGui() {
   clearTimeout(hen_anh);
   bo_qua_anh.clear();
+  phim_dang_gui = null;
   Object.assign(trang_thai, { anh_cho: 0, anh_du: false, loi_anh: null });
-  await datIm(KHOA_ANH, undefined);
+  await Promise.all([datIm(KHOA_ANH, undefined), datIm(KHOA_PHIM, undefined), luuPhimThu(null)]);
 }
 
 // Việc tiếp theo: ảnh của bài về nhà đang chờ nộp; xoá trên máy chủ ảnh em đã xoá trên máy (không còn trong bài làm);
@@ -493,7 +537,7 @@ async function thoiNop(c) {
   Object.assign(trang_thai, { loi: loiNop('da_xoa'), ma_loi: 'da_xoa' });
   da_gui = '';
   da_gui_ct.clear();
-  await quenAnhDaGui();
+  await quenDaGui();
   await datIm(KHOA_BAI, undefined); // bài đã nộp cũng không còn trên máy chủ
   try {
     await datNgay(KHOA, { ma: c.ma, ten_lop: c.ten_lop, thiet_bi: c.thiet_bi, da_xoa: Date.now() });
@@ -515,13 +559,15 @@ async function luuTheoThay(kq) {
   return mo;
 }
 
-// Hỏi máy chủ các buổi, các hoạt động thầy đang mở (mo_buoi.js gọi). Trả về mảng số buổi, hoặc null nếu chưa hỏi được: máy
+// Hỏi máy chủ các buổi, các hoạt động thầy đang mở, phim thử của em (mo_buoi.js gọi). Trả về mảng số buổi, hoặc null nếu chưa hỏi được: máy
 // chưa vào lớp, mất mạng, máy chủ bận; thầy đã xoá máy này thì máy thôi nộp như khi nộp kết quả.
 export async function hoiBuoiMo() {
   const c = caiDatNop();
   if (!c) return null;
   try {
-    return await luuTheoThay(await goi('/api/hoi-buoi', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the }));
+    const kq = await goi('/api/hoi-buoi', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the });
+    await luuPhimThu(kq.phim);
+    return await luuTheoThay(kq);
   } catch (e) {
     if (e instanceof LoiNop && e.ma === 'da_xoa' && caiDatNop()) await thoiNop(c);
     return null;
@@ -550,7 +596,7 @@ export async function batNop(lop = '') {
   await datIm(KHOA_BAI, Object.fromEntries(Object.entries(lay(KHOA_BAI) || {}).map(([k, b]) => [k, { bam: b.bam }])));
   da_gui = '';
   da_gui_ct.clear();
-  await quenAnhDaGui();
+  await quenDaGui();
   Object.assign(trang_thai, { luc: null, loi: null, ma_loi: null });
   bao();
   return guiNeuDoi({ ep: true });
@@ -577,7 +623,7 @@ export async function tatNop() {
   da_gui = '';
   da_gui_ct.clear();
   gui_lai_het.clear();
-  await quenAnhDaGui();
+  await quenDaGui();
   await datIm(KHOA_BAI, undefined);
   cho_tu = 0;
   Object.assign(trang_thai, { luc: null, loi: null, ma_loi: null });

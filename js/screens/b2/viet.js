@@ -3,17 +3,18 @@
 import { VIET, CHANG, MAU_PAI, HOI_BI } from '../../noi_dung_b2.js';
 import { lay, dat, datNgay } from '../../db.js';
 import { h, icon, nut, laMayTinh } from '../../ui.js';
+import { dich, cuaEm } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { cuonToi, lapLanh } from '../../hieu_ung.js';
 import { CHANG_4, KHOA_ANH_NHAP, docTT, luuTT, docHat, cauHat, cauNhap, daNopNhap, vietTrenGiay, thuongDau } from '../../buoi2.js';
 import { khungB2, loiNhac, nhomChon, oViet, hinhB2, khoAnh, chupGiay } from './khung_b2.js';
 
 export const chipChang = (p, i) => h('span', { class: 'n2-chip-chang', style: { '--mau': CHANG[p].nen } }, h('b', { text: String(i + 1) }), h('span', { text: CHANG[p].ten }));
-export const thayTen = (cau, ten) => cau.replaceAll('{ten}', ten || 'nhân vật');
+export const thayTen = (cau, ten) => dich(cau).replaceAll('{ten}', ten || dich('nhân vật'));
 
 // Bốn dòng của em, mỗi dòng một chặng. sua(p): có thì mỗi dòng có nút Sửa.
 export const bonDong = (cau, sua = null) => h('ol', { class: 'n2-bon-dong' }, CHANG_4.map((p, i) => h('li', { style: { '--mau': CHANG[p].nen, '--nhat': CHANG[p].nhat } },
-  chipChang(p, i), h('p', { class: cau(p) ? '' : 'trong', text: cau(p) || CHANG[p].hoi }), sua ? nut(VIET.sua, { bieu_tuong: 'pencil', kieu: 'phu', nhan: `Sửa chặng ${CHANG[p].ten}`, on: () => sua(p) }) : null)));
+  chipChang(p, i), h('p', { class: cau(p) ? '' : 'trong' }, cau(p) ? cuaEm(cau(p)) : CHANG[p].hoi), sua ? nut(VIET.sua, { bieu_tuong: 'pencil', kieu: 'phu', nhan: `Sửa chặng ${CHANG[p].ten}`, on: () => sua(p) }) : null)));
 
 export function manViet() {
   const k = khungB2('viet');
@@ -54,7 +55,7 @@ export function manViet() {
       h('section', { class: 'the n2-viet', style: { '--mau': c.nen, '--nhat': c.nhat } },
         h('div', { class: 'n2-viet-dau' }, chipChang(p, i), h('h2', { text: c.hoi })),
         h('p', { class: 'n2-viet-loi', text: VIET.loi[p] }), o,
-        h('p', { class: 'nhac' }, icon(laMayTinh() ? 'pencil' : 'microphone', { co: 20 }), h('span', { text: laMayTinh() ? VIET.ngan : `${VIET.ngan} ${VIET.noi}` })),
+        h('p', { class: 'nhac' }, icon(laMayTinh() ? 'pencil' : 'microphone', { co: 20 }), h('span', {}, VIET.ngan, laMayTinh() ? null : [' ', VIET.noi])),
         h('div', { class: 'n2-viet-giup' }, nut_bi, nut_mau), bi, mau),
       h('div', { class: 'n2-duoi' }, i > 0 ? nut('Chặng trước', { bieu_tuong: 'arrow_left', kieu: 'phu', on: () => { luu({ buoc: CHANG_4[i - 1] }); ve(); } }) : phanChup(tiep), tiep)];
   };
@@ -88,7 +89,7 @@ export function manViet() {
     const nut_nop = nut(VIET.nop, { bieu_tuong: 'check', kieu: 'chinh', lop: 'nut-to', on: nop });
     nut_nop.disabled = !CHANG_4.some(cauNhap);
     return [h('section', { class: 'the n2-bon' }, h('h2', { text: VIET.bon }), bonDong(cauNhap, (p) => { luu({ buoc: p }); ve(); })),
-      h('section', { class: 'the n2-thu-tet' }, h('h3', { text: docHat().ten_tet ? VIET.thu_tet.replace('Tết', thuongDau(docHat().ten_tet)) : VIET.thu_tet }), thu.el),
+      h('section', { class: 'the n2-thu-tet' }, h('h3', { text: docHat().ten_tet ? dich(VIET.thu_tet).replace('Tết', () => thuongDau(dich(docHat().ten_tet))) : VIET.thu_tet }), thu.el),
       h('div', { class: 'n2-duoi' }, nhac.el, nut_nop)];
   };
 

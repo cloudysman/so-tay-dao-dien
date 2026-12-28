@@ -2,6 +2,7 @@
 // cậu bé đang vui hay buồn ở thẻ đó. Dùng ở hoạt động Xếp lại câu chuyện và Màn hình lớp của thầy.
 import { moRap, hopTron, phuDe, roPhuDe, TIEU_DE, NUT_CHU } from './rap.js';
 import { itChuyenDong } from './hieu_ung.js';
+import { dich } from './dich.js';
 import { kep, doan, em, bat, noi } from './san_khau.js';
 
 const [W, H] = [1280, 720];
@@ -82,7 +83,7 @@ function veThe(ctx, tl, { the, vui_truoc, dem }) {
     ctx.font = `${190 * bat(kep(tl / 0.5))}px ${TIEU_DE}`;
     ctx.fillText('?', x + w / 2, y + CAO_TRANH / 2 + 10);
   }
-  phuDe(ctx, [x, y, w, hh + 13], { cau: the ? the.chu : 'Thiếu một thẻ', co: 27, ro: roPhuDe(tl, MOI_THE) });
+  phuDe(ctx, [x, y, w, hh + 13], { cau: dich(the ? the.chu : 'Thiếu một thẻ'), co: 27, ro: roPhuDe(tl, MOI_THE) });
   // số thứ tự của thẻ ở góc trái
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#102A43';

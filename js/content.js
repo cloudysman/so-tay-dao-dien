@@ -3,19 +3,22 @@
 // 5 trò chơi đầu buổi 1 nằm riêng ở noi_dung_b1.js, chín hoạt động buổi 2 ở noi_dung_b2.js.
 import { HOAT_DONG_B1 } from './noi_dung_b1.js';
 import { HOAT_DONG_B2, CHANG } from './noi_dung_b2.js';
+import { ngonNgu } from './dich.js';
 
 // Phiên bản app: hiện ở cuối mục bố mẹ, thầy và gửi kèm kết quả cho thầy. Đổi cùng PHIEN_BAN (tệp ở gốc dự án).
-export const PHIEN_BAN = '2.0.2';
-export const NGAY_PHIEN_BAN = '28/12/2026';
+export const PHIEN_BAN = '2.1.0';
+export const NGAY_PHIEN_BAN = '29/12/2026';
 
-// Năm tầng của Ngôi nhà phim, đọc từ móng lên mái (màu, biểu tượng theo bộ slide).
+// Năm tầng của Ngôi nhà phim, đọc từ móng lên mái (màu, biểu tượng theo bộ slide). ten_en: tên tầng bằng tiếng Anh khi khác
+// cách dịch thường của chữ đó (tầng Characters, Scenes; ở chỗ khác "Nhân vật" là Character, "Cảnh" là Scene).
 export const TANG = {
   kich_ban: { ten: 'Kịch bản', nen: '#102A43', chu: '#FFFFFF', icon: 'pencil' },
-  nhan_vat: { ten: 'Nhân vật', nen: '#FF7A21', chu: '#102A43', icon: 'user' },
-  canh: { ten: 'Cảnh', nen: '#2EC4B6', chu: '#102A43', icon: 'photo' },
+  nhan_vat: { ten: 'Nhân vật', ten_en: 'Characters', nen: '#FF7A21', chu: '#102A43', icon: 'user' },
+  canh: { ten: 'Cảnh', ten_en: 'Scenes', nen: '#2EC4B6', chu: '#102A43', icon: 'photo' },
   am_thanh: { ten: 'Âm thanh', nen: '#FFD166', chu: '#102A43', icon: 'music' },
   dung_phim: { ten: 'Dựng phim', nen: '#EF476F', chu: '#102A43', icon: 'movie' },
 };
+export const tenTang = (id) => (ngonNgu() === 'en' && TANG[id]?.ten_en) || TANG[id]?.ten || id;
 
 // Bốn chặng của kịch bản (buổi 2, slide trang 8), dùng cho bốn khung tranh, ảnh bài làm và Sổ lớp.
 export const PHAN = CHANG;
@@ -122,7 +125,7 @@ export const BUOI = [
         khoi: [
           { loai: 'anh_phieu', id: 'anh', nhan: 'Ảnh bảng phân cảnh của em' },
           { loai: 'so_canh', id: 'so_canh', hoi: 'Phim của em có mấy cảnh?', tu: 5, den: 8, goi_y: 'Bạn 8-9 tuổi làm 5-6 ô, bạn 10-11 tuổi làm 6-8 ô.' },
-          { loai: 'cao_trao', id: 'cao_trao', hoi: 'Cảnh nào là Cao trào?', goi_y: 'Cao trào ít nhất 2 cảnh.' },
+          { loai: 'cao_trao', id: 'cao_trao', hoi: 'Chặng "Ôi không!" gồm những cảnh nào?', goi_y: 'Chặng "Ôi không!" cần ít nhất 2 cảnh.' },
         ],
       },
       {
@@ -188,7 +191,7 @@ export const KHOA_PHIM = {
   khung: ['k1', 'k2', 'k3', 'k4'].map((k) => `b2.khung.${k}`),
 };
 
-// Khoá dữ liệu buổi 3 mà nhiều hoạt động cùng đọc (số cảnh, cảnh Cao trào, bảng Nhân vật × Cảnh).
+// Khoá dữ liệu buổi 3 mà nhiều hoạt động cùng đọc (số cảnh, cảnh của chặng "Ôi không!", bảng Nhân vật × Cảnh).
 export const KHOA_B3 = {
   so_canh: 'b3.phan_canh.so_canh',
   cao_trao: 'b3.phan_canh.cao_trao',

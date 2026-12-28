@@ -117,7 +117,7 @@ function mucKhoi(so, hd, k, lucAnh) {
     }
     case 'cao_trao': {
       const ct = caoTrao();
-      return [m(k.hoi, { chu: ct.length ? `Cảnh ${noiSo(ct)}` : '' })];
+      return [m(k.hoi, { chu: ct.length ? `Cảnh ${noiSo(ct, 'và')}` : '' })];
     }
     case 'bang_nv': {
       const ds = nvCoTen();
@@ -125,7 +125,7 @@ function mucKhoi(so, hd, k, lucAnh) {
       if (!ds.length) return [m('Bảng Nhân vật × Cảnh')];
       return ds.map((nv) => {
         const canh = canhCua(nv);
-        return m(`${nv.ten.trim()}${chinh?.id === nv.id ? ' (nhân vật chính)' : ''}`, { chu: canh.length ? `Có mặt ở cảnh ${noiSo(canh)}` : 'Chưa đánh dấu cảnh' });
+        return m(`${nv.ten.trim()}${chinh?.id === nv.id ? ' (nhân vật chính)' : ''}`, { chu: canh.length ? `Có mặt ở cảnh ${noiSo(canh, 'và')}` : 'Chưa đánh dấu cảnh' });
       });
     }
     case 'anh_nv': {
@@ -134,7 +134,7 @@ function mucKhoi(so, hd, k, lucAnh) {
     }
     case 'cau_mau': {
       const muon = lay(khoa);
-      return [m('Câu giới thiệu của em', { chu: typeof muon === 'string' && muon.trim() ? cauGioiThieu(muon) : '' })];
+      return [m('Câu giới thiệu của em', { chu: typeof muon === 'string' && muon.trim() ? cauGioiThieu(muon, { noi: 'và' }).join(' ') : '' })];
     }
     case 'dong_ho':
       return [m(`Tập nói ${k.giay} giây`, { chu: lay(khoa) === true ? `Đã tập nói đủ ${k.giay} giây` : '' })];

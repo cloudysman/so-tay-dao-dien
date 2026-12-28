@@ -297,6 +297,9 @@ button.nha-tang { cursor: pointer; touch-action: manipulation; }
   .dv-o { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 76px; padding: 10px 46px 10px 12px; text-align: left; }
   .dv-hinh { font-size: 38px; }
   .dv-dau { top: 50%; right: 8px; width: 32px; height: 32px; margin-top: -16px; }
+  /* Hai cột mà chữ tiếng Anh dài hơn: hình nằm trên, chữ nằm dưới */
+  :lang(en) .dv-5 .dv-o, :lang(en) .dv-8 .dv-o { flex-direction: column; justify-content: center; gap: 4px; min-height: 104px; padding: 10px 8px; font-size: 18px; text-align: center; }
+  :lang(en) .dv-5 .dv-dau, :lang(en) .dv-8 .dv-dau { top: 8px; margin-top: 0; }
 }
 @media (min-width: 601px) {
   .dv-4 { --cot: 2; }
@@ -520,6 +523,7 @@ button.nha-tang { cursor: pointer; touch-action: manipulation; }
 .tm-thanh { display: flex; gap: 8px; margin: 0 0 14px; padding: 2px; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .tm-thanh li { flex: none; }
 .tm-buoc {
+  position: relative; /* giữ chữ ẩn của nút ở trong thanh cuộn ngang */
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -550,7 +554,9 @@ button.nha-tang { cursor: pointer; touch-action: manipulation; }
 .tm-buoc[aria-current="step"] b { background: var(--cam); color: var(--than); }
 .tm-buoc:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 600px) {
-  .tm-buoc { justify-content: center; padding: 0; }
+  .tm-thanh { gap: 6px; }
+  .tm-thanh li { flex: 1 1 0; min-width: 0; }
+  .tm-buoc { justify-content: center; width: 100%; min-width: 0; min-height: 50px; padding: 0; }
   .tm-buoc span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (min-width: 601px) and (max-width: 999px) {

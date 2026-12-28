@@ -35,8 +35,10 @@ export function truotCho(els, doi, ms = 260) {
     const b = el.getBoundingClientRect();
     const [dx, dy] = [a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2];
     if (Math.hypot(dx, dy) < 1) continue;
-    el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width})`, zIndex: 5 }, { transform: 'none', zIndex: 5 }],
+    const truot = el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width})`, zIndex: 5 }, { transform: 'none', zIndex: 5 }],
       { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    el.style.pointerEvents = 'none'; // đang trượt thì không nhận chạm: em chạm vào ô nằm dưới thẻ vẫn trúng ô
+    truot.onfinish = truot.oncancel = () => { el.style.pointerEvents = ''; };
   }
 }
 

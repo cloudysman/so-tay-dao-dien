@@ -7,13 +7,14 @@ const DEM = 5;
 const LOI = {
   NotAllowedError: 'Trình duyệt chưa cho dùng camera. Em bấm Chọn ảnh có sẵn, hoặc nhờ bố mẹ cho phép camera.',
   NotFoundError: 'Máy này không có camera. Em bấm Chọn ảnh có sẵn nhé.',
-  NotReadableError: 'Camera đang dùng cho lớp học online. Em chụp sau giờ học, hoặc bấm Chọn ảnh có sẵn nhé.',
+  NotReadableError: 'Lớp học online đang dùng camera. Em bấm Chọn ảnh có sẵn, hoặc chụp sau giờ học nhé.',
 };
+const BAN_THI_VE = 'Lớp học online đang dùng camera. Em bấm Vẽ ngay để vẽ trên máy, hoặc bấm Chọn ảnh có sẵn nhé.';
 
 export const coWebcam = () => !!navigator.mediaDevices?.getUserMedia && laMayTinh();
 
-// Trả về canvas ảnh vừa chụp, hoặc null nếu em bấm Huỷ hay camera không mở được (đã báo cho em).
-export function chupWebcam() {
+// Trả về canvas ảnh vừa chụp, hoặc null nếu em bấm Huỷ hay camera không mở được (đã báo cho em). ve_ngay: màn đang mở có nút Vẽ ngay.
+export function chupWebcam({ ve_ngay = false } = {}) {
   return new Promise((tra) => {
     let luong = null;
     let da_dong = false;
@@ -68,7 +69,7 @@ export function chupWebcam() {
       video.play().catch(() => {});
     }, (e) => {
       if (da_dong) return;
-      thongBao(LOI[e.name] || 'Chưa mở được camera. Em bấm Chọn ảnh có sẵn nhé.', { ms: 6000 });
+      thongBao(ve_ngay && e.name === 'NotReadableError' ? BAN_THI_VE : LOI[e.name] || 'Chưa mở được camera. Em bấm Chọn ảnh có sẵn nhé.', { ms: 6000 });
       dong();
     });
   });

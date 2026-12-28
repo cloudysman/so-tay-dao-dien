@@ -4,10 +4,10 @@ import { h, nut, thongBao, xacNhan } from '../ui.js';
 import { chonAnh, anhTuTep, catAnh, canvasTuBlob, raBlob } from '../photo.js';
 import { coWebcam, chupWebcam } from '../chup_webcam.js';
 
-// Lấy ảnh tờ giấy: chụp (chup) hoặc chọn ảnh có sẵn trong máy. webcam: máy tính thì chụp bằng camera của máy tính.
-// Trả về canvas (cạnh dài <= canh px), hoặc null nếu em thôi chụp hay ảnh không mở được (đã báo cho em).
-export async function layNguon({ chup, webcam = false, canh, nhan_chup = 'Chụp' }) {
-  if (chup && webcam && coWebcam()) return chupWebcam();
+// Lấy ảnh tờ giấy: chụp (chup) hoặc chọn ảnh có sẵn trong máy. webcam: máy tính thì chụp bằng camera của máy tính; ve_ngay: màn đang
+// mở có nút Vẽ ngay. Trả về canvas (cạnh dài <= canh px), hoặc null nếu em thôi chụp hay ảnh không mở được (đã báo cho em).
+export async function layNguon({ chup, webcam = false, canh, nhan_chup = 'Chụp', ve_ngay = false }) {
+  if (chup && webcam && coWebcam()) return chupWebcam({ ve_ngay });
   const tep = await chonAnh({ chup });
   if (!tep) return null;
   try {
@@ -20,7 +20,7 @@ export async function layNguon({ chup, webcam = false, canh, nhan_chup = 'Chụp
 }
 
 // ctx: { napAnhNho, ve, doi } của màn hoạt động.
-// ten: tên ngắn của tranh, dùng cho nút xoá và hộp hỏi ("tranh khung Cao trào").
+// ten: tên ngắn của tranh, dùng cho nút xoá và hộp hỏi ("tranh khung 2").
 // trong: các phần tử hiện khi chưa có ảnh. cat = false: giữ nguyên cả ảnh, không cắt khung.
 // nhan_chon: chữ của nút chọn ảnh có sẵn trong máy (để trống thì không có nút này); webcam: xem layNguon.
 // Trả về { vung, cac_nut, capNhat } để khối tự xếp chỗ; capNhat: gọi khi ảnh đổi từ chỗ khác.
@@ -43,7 +43,7 @@ export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay
     if (await datAnh(khoa, { blob: kq.blob, loai: 'anh', goc: kq.goc, cat: kq.cat })) capNhat();
   };
   const layTep = async (chup) => {
-    const nguon = await layNguon({ chup, webcam, nhan_chup });
+    const nguon = await layNguon({ chup, webcam, nhan_chup, ve_ngay });
     if (!nguon) return;
     if (!cat) {
       await luu({ blob: await raBlob(nguon) });

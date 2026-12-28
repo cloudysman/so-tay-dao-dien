@@ -1,6 +1,7 @@
 // 1 giây phim = 24 tranh: 24 tranh đầu của phim thử (www/img/mot_giay). Nút Phát chạy 24 tranh trong đúng 1 giây,
 // sáng số tranh đang chạy; chạm một tranh nhỏ để xem to. Dùng ở bước cuối Túi mù, sau phần soi lỗi.
 import { h, nut } from '../../ui.js';
+import { dich } from '../../dich.js';
 
 const anhHinh = (n) => `img/mot_giay/hinh_${String(n).padStart(2, '0')}.jpg`;
 
@@ -22,7 +23,7 @@ export function motGiay({ so_hinh: N, nguon }) {
     dang = n;
     const img = hinh[n - 1];
     if (img.complete && img.naturalWidth) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    so.textContent = `Tranh ${n}/${N}`;
+    so.textContent = dich(`Tranh ${n}/${N}`);
     o.forEach((b, j) => b.classList.toggle('dang', j === n - 1));
   };
   const dung = () => {

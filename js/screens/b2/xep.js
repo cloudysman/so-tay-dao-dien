@@ -6,6 +6,7 @@
 //   nui    bốn thẻ bay lên bốn chặng của ngọn núi
 import { XEP, THU_TU_PHIM, CHANG } from '../../noi_dung_b2.js';
 import { h, icon, nut } from '../../ui.js';
+import { dich } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { keuCanh } from '../../tieng_canh.js';
 import { cuonToi, itChuyenDong } from '../../hieu_ung.js';
@@ -42,7 +43,7 @@ export function duongVui(thu_tu) {
     return `C${t.x + 62} ${t.y} ${d.x - 62} ${d.y} ${d.x} ${d.y}`;
   }).join(' ');
   const duong = svg('path', { d: net, fill: 'none', stroke: '#FF7A21', 'stroke-width': 8, 'stroke-linecap': 'round', pathLength: 1, class: 'n2-duong-net' });
-  return h('div', { class: 'n2-duong', role: 'img', 'aria-label': `Đường vui buồn theo thứ tự ${thu_tu.map((x) => x || 'trống').join(', ')}` },
+  return h('div', { class: 'n2-duong', role: 'img', 'aria-label': `Đường vui buồn theo thứ tự ${thu_tu.map((x) => x || dich('trống')).join(', ')}` },
     h('span', { class: 'n2-duong-chu tren', text: XEP.vui }), h('span', { class: 'n2-duong-chu duoi', text: XEP.buon }),
     svg('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' },
       ...[0, 1, 2].map((i) => svg('line', { x1: 40, x2: W - 20, y1: 40 + i * 70, y2: 40 + i * 70, stroke: '#EBDCC3', 'stroke-width': 3, 'stroke-dasharray': '2 12', 'stroke-linecap': 'round' })),

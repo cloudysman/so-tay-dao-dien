@@ -1,6 +1,7 @@
 // Bảng vẽ dùng chung: Pointer Events, 8 màu, 3 cỡ nét, tẩy, hoàn tác, xoá hết.
 // Nét lưu theo toạ độ 0..1 nên đổi cỡ màn hình (xoay máy) vẽ lại vẫn đúng chỗ; tranh xuất ra PNG 1600 x 1200.
 import { h, nut, moLopPhu, xacNhan } from './ui.js';
+import { dich } from './dich.js';
 
 const MAU = [
   ['#102A43', 'Xanh than'], ['#E5383B', 'Đỏ'], ['#FF7A21', 'Cam'], ['#FFC23D', 'Vàng'],
@@ -132,11 +133,11 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
     const blob = await new Promise((ok) => ra.toBlob(ok, 'image/png'));
     if (!blob || (await khi_luu(blob)) === false) {
       thay_doi = true; // chưa lưu được (máy hết chỗ...): lần lưu sau thử lại
-      trang_thai.textContent = 'Chưa lưu được';
+      trang_thai.textContent = dich('Chưa lưu được');
       return;
     }
     // Em vẽ thêm nét trong lúc đang lưu thì nét đó chưa có trong bản vừa lưu: chưa ghi "Đã lưu", đợi lần lưu kế tiếp
-    trang_thai.textContent = thay_doi ? '' : 'Đã lưu';
+    trang_thai.textContent = thay_doi ? '' : dich('Đã lưu');
   };
   // Các lần lưu nối tiếp nhau: bấm Xong đúng lúc đang tự lưu thì chờ lần đó xong rồi mới đóng,
   // nên ảnh nhỏ ngoài màn hình luôn là tranh mới nhất.

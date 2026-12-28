@@ -7,6 +7,7 @@
 //   b2.ai.goi_y             { luc, dong: [...] }: góp ý của AI mà thầy gửi về máy này (mo_buoi.js ghi)
 import { HOAT_DONG_B2, TET, NHAN_VAT, THE, XET, TRO_LY } from './noi_dung_b2.js';
 import { lay, datNgay, coAnh } from './db.js';
+import { dich, ngonNgu, dieuMuon } from './dich.js';
 import { denTram } from './mo_buoi.js';
 import { guiSom } from './nop_ket_qua.js';
 
@@ -53,17 +54,20 @@ export function docHat() {
 }
 export const tenNhanVat = () => chuoi(lay('b2.kich_ban.nv'));
 // Em gõ cả "muốn…" hay "Mầm muốn…" thì bỏ phần lặp, vì câu hạt giống đã có sẵn mấy chữ đó.
+const LAP_MUON = { vi: /^muốn\s+/i, en: /^(?:wants?(?:\s+to)?|to)\s+/i };
 function boLapMuon(cau, ten) {
-  const dau = `${ten} muốn `.toLowerCase();
-  return (ten && cau.toLowerCase().startsWith(dau) ? cau.slice(dau.length) : cau).replace(/^muốn\s+/i, '');
+  const lap = LAP_MUON[ngonNgu()];
+  const sau_ten = ten && cau.toLowerCase().startsWith(`${ten} `.toLowerCase()) ? cau.slice(ten.length + 1) : '';
+  return (lap.test(sau_ten) ? sau_ten : cau).replace(lap, '');
 }
 // Tên hoạt động Tết đứng giữa câu: chỉ hạ chữ đầu, giữ chữ hoa ở Tết, ông Công ông Táo.
-export const thuongDau = (s) => (/^(Giao thừa|Cơm|Dọn|Đi|Gói|Tiễn|Xông|Chúc|Thăm)/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const DAU_THUONG = /^(Giao thừa|Cơm|Dọn|Đi|Gói|Tiễn|Xông|Chúc|Thăm|Cleaning|Going|Wrapping|Saying|Year-end|First|Pagoda|Visiting)/;
+export const thuongDau = (s) => (DAU_THUONG.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const hoaDau = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
-const coCham = (s) => (s && !/[.!?…]$/.test(s) ? `${s}.` : s);
+export const coCham = (s) => (s && !/[.!?…]$/.test(s) ? `${s}.` : s);
 export function cauHat() {
   const { ten, muon } = docHat();
-  return ten && muon ? coCham(`${hoaDau(ten)} muốn ${muon}`) : '';
+  return ten && muon ? coCham(dich(`${hoaDau(ten)} muốn ${dieuMuon(muon)}`)) : '';
 }
 
 // ----- 4, 5. Bản nháp, bản chốt -----

@@ -1,0 +1,19 @@
+{
+  "id": "./?en",
+  "name": "Director's Notebook",
+  "short_name": "Notebook",
+  "description": "A notebook for young film directors in the P-AI animation class",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./?en",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF7E8",
+  "theme_color": "#FFF7E8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

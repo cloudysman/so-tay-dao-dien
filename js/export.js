@@ -1,8 +1,9 @@
 // Vẽ một tấm PNG gọn cho bài làm của một hoạt động: tiêu đề, biệt danh, ngày, chữ và tranh.
 // Đo trước chiều cao (lượt 1) rồi mới vẽ thật (lượt 2).
-import { TANG, PHAN, AVATAR, KHOA_PHIM } from './content.js';
+import { TANG, PHAN, AVATAR, KHOA_PHIM, tenTang } from './content.js';
 import { lay, layAnh, coAnh } from './db.js';
 import { ngayHomNay, veBieuTuong } from './ui.js';
+import { dich, dieuMuon } from './dich.js';
 import { khoaKhoi } from './tien_do.js';
 import { cauKhung } from './buoi2.js';
 import { soCanh, caoTrao, nvCoTen, nvChinh, canhCua, noiSo, cauGioiThieu } from './buoi3.js';
@@ -18,6 +19,9 @@ const VIEN = '#EBDCC3';
 const TIEU_DE = '"Nunito Black", system-ui, sans-serif';
 const DAM = '"Nunito ExtraBold", system-ui, sans-serif';
 const THUONG = '-apple-system, "Segoe UI", Roboto, sans-serif';
+
+// Tên tệp: chữ thường không dấu, nối bằng gạch ngang.
+export const tenGach = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 async function napHinh(src) {
   try {
@@ -111,7 +115,8 @@ function anhChua(ctx, img, x, y, w, hh) {
 }
 
 // Nhãn màu (tầng, phần, vai), có thể kèm biểu tượng. Trả về bề ngang.
-function chip(ctx, ve, x, y, { chu, nen, mau, icon }) {
+function chip(ctx, ve, x, y, { chu: nhan, nen, mau, icon }) {
+  const chu = dich(nhan);
   ctx.font = `26px ${DAM}`;
   const w = ctx.measureText(chu).width + (icon ? 72 : 40);
   if (ve) {
@@ -127,7 +132,7 @@ function chip(ctx, ve, x, y, { chu, nen, mau, icon }) {
   return w;
 }
 
-const nhanTang = (t) => ({ chu: TANG[t].ten, nen: TANG[t].nen, mau: TANG[t].chu, icon: TANG[t].icon });
+const nhanTang = (t) => ({ chu: tenTang(t), nen: TANG[t].nen, mau: TANG[t].chu, icon: TANG[t].icon });
 const nhanPhan = (p) => ({ chu: PHAN[p].ten, nen: PHAN[p].nen, mau: PHAN[p].chu, icon: PHAN[p].icon });
 
 export function veAvatar(ctx, id, cx, cy, r) {
@@ -187,7 +192,7 @@ export async function veAnhBaiLam(buoi, hd) {
       yy += 62;
     }
     yy += doanChu(ctx, ve, hoi, LE + DEM, yy, rong_trai, { font: `32px ${DAM}`, cao_dong: 44 }) + 10;
-    yy += doanChu(ctx, ve, tra_loi || (anh ? 'Em trả lời bằng tranh.' : 'Chưa làm'), LE + DEM, yy, rong_trai, { mau: tra_loi ? THAN : MO });
+    yy += doanChu(ctx, ve, tra_loi || dich(anh ? 'Em trả lời bằng tranh.' : 'Chưa làm'), LE + DEM, yy, rong_trai, { mau: tra_loi ? THAN : MO });
     if (them) yy += 8 + doanChu(ctx, ve, them, LE + DEM, yy + 8, rong_trai, { font: `30px ${DAM}`, mau: CAM_DAM });
     const cao = Math.max(yy - y, anh ? ah + DEM : 0) + DEM;
     if (ve && anh) anhVua(ctx, anh, LE + rong_the - DEM - aw, y + DEM, aw, ah);
@@ -230,7 +235,7 @@ export async function veAnhBaiLam(buoi, hd) {
           chip(ctx, true, x + 14, yy + 14, nhanPhan(`p${i + 1}`));
         }
         const cau = cauKhung(`p${i + 1}`).du;
-        const c = doanChu(ctx, ve, cau || 'Chưa viết', x, yy + o_h + 12, o_w, { font: `26px ${THUONG}`, cao_dong: 36, mau: cau ? THAN : MO });
+        const c = doanChu(ctx, ve, cau || dich('Chưa viết'), x, yy + o_h + 12, o_w, { font: `26px ${THUONG}`, cao_dong: 36, mau: cau ? THAN : MO });
         cao_hang = Math.max(cao_hang, o_h + 12 + c);
       }
       yy += cao_hang + 24;
@@ -241,8 +246,8 @@ export async function veAnhBaiLam(buoi, hd) {
   // Ảnh tờ phiếu: 1 ảnh rộng hết thẻ, 2 ảnh thì đặt cạnh nhau; không cắt mép.
   const anhRong = (ctx, ve, y, nhan, ds) => {
     let yy = y + DEM;
-    yy += doanChu(ctx, ve, nhan, LE + DEM, yy, rong_chu, { font: `32px ${DAM}`, cao_dong: 44 }) + 12;
-    if (!ds.length) return yy - y + doanChu(ctx, ve, 'Chưa có ảnh', LE + DEM, yy, rong_chu, { mau: MO }) + DEM;
+    yy += doanChu(ctx, ve, dich(nhan), LE + DEM, yy, rong_chu, { font: `32px ${DAM}`, cao_dong: 44 }) + 12;
+    if (!ds.length) return yy - y + doanChu(ctx, ve, dich('Chưa có ảnh'), LE + DEM, yy, rong_chu, { mau: MO }) + DEM;
     const w = ds.length === 1 ? rong_chu : (rong_chu - 24) / 2;
     const hh = (w * 3) / 4;
     if (ve) ds.forEach((img, i) => anhChua(ctx, img, LE + DEM + i * (w + 24), yy, w, hh));
@@ -256,8 +261,8 @@ export async function veAnhBaiLam(buoi, hd) {
     const ct = caoTrao();
     const chinh = nvChinh();
     let yy = y + DEM;
-    yy += doanChu(ctx, ve, 'Nhân vật nào có ở cảnh nào?', LE + DEM, yy, rong_chu, { font: `32px ${DAM}`, cao_dong: 44 }) + 12;
-    if (!n || !ds.length) return yy - y + doanChu(ctx, ve, 'Chưa làm', LE + DEM, yy, rong_chu, { mau: MO }) + DEM;
+    yy += doanChu(ctx, ve, dich('Nhân vật nào có ở cảnh nào?'), LE + DEM, yy, rong_chu, { font: `32px ${DAM}`, cao_dong: 44 }) + 12;
+    if (!n || !ds.length) return yy - y + doanChu(ctx, ve, dich('Chưa làm'), LE + DEM, yy, rong_chu, { mau: MO }) + DEM;
     const w_ten = 250;
     const w_dem = 120;
     const w_vai = 120;
@@ -274,7 +279,7 @@ export async function veAnhBaiLam(buoi, hd) {
       ctx.textBaseline = 'middle';
       ctx.fillStyle = THAN;
       ctx.textAlign = 'left';
-      ctx.fillText('Nhân vật', x0 + 8, yy + H_DAU / 2);
+      ctx.fillText(dich('Nhân vật'), x0 + 8, yy + H_DAU / 2);
       ctx.textAlign = 'center';
       for (let c = 0; c < n; c++) {
         const x = x0 + w_ten + c * w_o;
@@ -284,11 +289,11 @@ export async function veAnhBaiLam(buoi, hd) {
           ctx.fill();
         }
         ctx.fillStyle = THAN;
-        const nhan_cot = `Cảnh ${c + 1}`;
+        const nhan_cot = dich(`Cảnh ${c + 1}`);
         ctx.fillText(ctx.measureText(nhan_cot).width < w_o - 8 ? nhan_cot : String(c + 1), x + w_o / 2, yy + H_DAU / 2);
       }
-      ctx.fillText('Số cảnh', x_dem + w_dem / 2, yy + H_DAU / 2);
-      ctx.fillText('Vai', x_vai + w_vai / 2, yy + H_DAU / 2);
+      ctx.fillText(dich('Số cảnh'), x_dem + w_dem / 2, yy + H_DAU / 2);
+      ctx.fillText(dich('Vai'), x_vai + w_vai / 2, yy + H_DAU / 2);
       ds.forEach((nv, i) => {
         const yd = yy + H_DAU + i * H_DONG;
         if (nhieu_nhat > 0 && dem[i] === nhieu_nhat) {
@@ -319,14 +324,14 @@ export async function veAnhBaiLam(buoi, hd) {
         if (chinh) {
           const la_chinh = chinh.id === nv.id;
           ctx.fillStyle = la_chinh ? CAM_DAM : MO;
-          ctx.fillText(la_chinh ? 'Chính' : 'Phụ', x_vai + w_vai / 2, yd + H_DONG / 2);
+          ctx.fillText(dich(la_chinh ? 'Chính' : 'Phụ'), x_vai + w_vai / 2, yd + H_DONG / 2);
         }
       });
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
     }
     yy += H_DAU + ds.length * H_DONG + 16;
-    yy += doanChu(ctx, ve, chinh ? `Nhân vật chính: ${chinh.ten.trim()}` : 'Em chưa chọn nhân vật chính.', LE + DEM, yy, rong_chu,
+    yy += doanChu(ctx, ve, dich(chinh ? `Nhân vật chính: ${chinh.ten.trim()}` : 'Em chưa chọn nhân vật chính.'), LE + DEM, yy, rong_chu,
       { font: `30px ${DAM}`, mau: chinh ? CAM_DAM : MO });
     return yy - y + DEM;
   };
@@ -346,16 +351,16 @@ export async function veAnhBaiLam(buoi, hd) {
     }
     const rong_dau = W - LE * 2 - 120 - 220;
     let yy = y;
-    yy += doanChu(ctx, ve, `Buổi ${buoi.so}: ${buoi.ten}`, LE + 120, yy, rong_dau, { font: `26px ${DAM}`, mau: MO, cao_dong: 36 });
-    yy += doanChu(ctx, ve, hd.ten, LE + 120, yy + 4, rong_dau, { font: `52px ${TIEU_DE}`, cao_dong: 64 }) + 8;
-    yy += doanChu(ctx, ve, `Đạo diễn ${ho_so.biet_danh || ''} · ${ngayHomNay()}`, LE + 120, yy, rong_dau, { font: `30px ${DAM}`, mau: CAM_DAM, cao_dong: 40 });
+    yy += doanChu(ctx, ve, dich(`Buổi ${buoi.so}: ${buoi.ten}`), LE + 120, yy, rong_dau, { font: `26px ${DAM}`, mau: MO, cao_dong: 36 });
+    yy += doanChu(ctx, ve, dich(hd.ten), LE + 120, yy + 4, rong_dau, { font: `52px ${TIEU_DE}`, cao_dong: 64 }) + 8;
+    yy += doanChu(ctx, ve, dich(`Đạo diễn ${ho_so.biet_danh || ''} · ${ngayHomNay()}`), LE + 120, yy, rong_dau, { font: `30px ${DAM}`, mau: CAM_DAM, cao_dong: 40 });
     y = Math.max(yy, y + 210) + 28;
 
     let da_ve_khung = false;
     for (const k of hd.khoi) {
       const khoa = k_(k);
       if (k.loai === 'muc') {
-        y += doanChu(ctx, ve, k.ten, LE, y + 8, rong_the, { font: `38px ${TIEU_DE}`, cao_dong: 48 }) + 24;
+        y += doanChu(ctx, ve, dich(k.ten), LE, y + 8, rong_the, { font: `38px ${TIEU_DE}`, cao_dong: 48 }) + 24;
         continue;
       }
       // Mỗi thẻ: đo chiều cao trước, vẽ nền thẻ rồi vẽ nội dung
@@ -370,56 +375,56 @@ export async function veAnhBaiLam(buoi, hd) {
       if (k.loai === 'o') {
         const nhan = k.tang ? nhanTang(k.tang) : null;
         the((c, v, y0) => theCauHoi(c, v, y0, {
-          nhan, hoi: k.hoi, tra_loi: traLoi(lay(khoa)), anh: hinh.get(`${khoa}.ve`),
+          nhan, hoi: dich(k.hoi), tra_loi: traLoi(lay(khoa)), anh: hinh.get(`${khoa}.ve`),
         }));
       } else if (k.loai === 'nv_moi') {
         const ten = traLoi(lay(`${khoa}.ten`));
-        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.nhan, tra_loi: ten ? `Tên: ${ten}` : null, anh: hinh.get(khoa), co_anh: [300, 400] }));
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: dich(k.nhan), tra_loi: ten ? dich(`Tên: ${ten}`) : null, anh: hinh.get(khoa), co_anh: [300, 400] }));
       } else if (k.loai === 'goi_y') {
-        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.hoi, tra_loi: traLoi(lay(khoa)) }));
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: dich(k.hoi), tra_loi: traLoi(lay(khoa)) }));
       } else if (k.loai === 'link') {
-        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.nhan, tra_loi: k.ghi }));
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: dich(k.nhan), tra_loi: dich(k.ghi) }));
       } else if (k.loai === 've') {
         const img = hinh.get(khoa);
         the((cx, v, y0) => {
-          let h0 = DEM + doanChu(cx, v, k.nhan, LE + DEM, y0 + DEM, rong_chu, { font: `32px ${DAM}`, cao_dong: 44 }) + 12;
+          let h0 = DEM + doanChu(cx, v, dich(k.nhan), LE + DEM, y0 + DEM, rong_chu, { font: `32px ${DAM}`, cao_dong: 44 }) + 12;
           if (img) {
             if (v) anhVua(cx, img, LE + DEM, y0 + h0, rong_chu, (rong_chu * 3) / 4);
             h0 += (rong_chu * 3) / 4;
-          } else h0 += doanChu(cx, v, 'Chưa vẽ', LE + DEM, y0 + h0, rong_chu, { mau: MO });
+          } else h0 += doanChu(cx, v, dich('Chưa vẽ'), LE + DEM, y0 + h0, rong_chu, { mau: MO });
           return h0 + DEM;
         });
       } else if (k.loai === 'phim_4' && !da_ve_khung) {
         da_ve_khung = true;
         the((cx, v, y0) => luoiKhung(cx, v, y0, KHOA_PHIM.khung));
       } else if (k.loai === 'clip') {
-        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: 'Clip kể chuyện 60 đến 90 giây', tra_loi: lay(khoa) === true ? 'Em đã quay xong.' : null }));
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: dich('Clip kể chuyện 60 đến 90 giây'), tra_loi: lay(khoa) === true ? dich('Em đã quay xong.') : null }));
       } else if (k.loai === 'anh_phieu') {
         const ds = [1, 2].map((i) => hinh.get(`${khoa}.${i}`)).filter(Boolean);
         the((cx, v, y0) => anhRong(cx, v, y0, k.nhan, ds));
       } else if (k.loai === 'so_canh') {
         const n = soCanh();
-        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: k.hoi, tra_loi: n ? `${n} cảnh` : null }));
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: dich(k.hoi), tra_loi: n ? dich(`${n} cảnh`) : null }));
       } else if (k.loai === 'cao_trao') {
         const ct = caoTrao();
-        the((cx, v, y0) => theCauHoi(cx, v, y0, { nhan: { ...nhanPhan('p2'), chu: 'Cao trào', icon: 'mountain' }, hoi: k.hoi, tra_loi: ct.length ? `Cảnh ${noiSo(ct)}` : null }));
+        the((cx, v, y0) => theCauHoi(cx, v, y0, { nhan: { ...nhanPhan('p2'), chu: 'Ôi không!', icon: 'mountain' }, hoi: dich(k.hoi), tra_loi: ct.length ? dich(`Cảnh ${noiSo(ct)}`) : null }));
       } else if (k.loai === 'bang_nv') {
         the((cx, v, y0) => bangNv(cx, v, y0));
       } else if (k.loai === 'anh_nv') {
         const chinh = nvChinh();
         the((cx, v, y0) => theCauHoi(cx, v, y0, {
-          hoi: k.nhan, tra_loi: chinh ? `Nhân vật chính: ${chinh.ten.trim()}` : null, anh: hinh.get(khoa), co_anh: [300, 400],
+          hoi: dich(k.nhan), tra_loi: chinh ? dich(`Nhân vật chính: ${chinh.ten.trim()}`) : null, anh: hinh.get(khoa), co_anh: [300, 400],
         }));
       } else if (k.loai === 'cau_mau') {
         const dong_ho = hd.khoi.find((x) => x.loai === 'dong_ho');
         const da_noi = dong_ho && lay(k_(dong_ho)) === true;
         the((cx, v, y0) => theCauHoi(cx, v, y0, {
-          hoi: 'Câu giới thiệu của em', tra_loi: cauGioiThieu(lay(khoa)), them: da_noi ? `Em đã tập nói đủ ${dong_ho.giay} giây.` : null,
+          hoi: dich('Câu giới thiệu của em'), tra_loi: cauGioiThieu(dieuMuon(traLoi(lay(khoa)))).map(dich).join(' '), them: da_noi ? dich(`Em đã tập nói đủ ${dong_ho.giay} giây.`) : null,
         }));
       } else if (k.loai === 've_nv') {
         const ds = nvCoTen();
         const chinh = nvChinh();
-        if (!ds.length) the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: 'Tranh các nhân vật', tra_loi: null }));
+        if (!ds.length) the((cx, v, y0) => theCauHoi(cx, v, y0, { hoi: dich('Tranh các nhân vật'), tra_loi: null }));
         for (const nv of ds) {
           const canh = canhCua(nv);
           const vi_sao = traLoi(lay(`${khoa}.${nv.id}.vi_sao`));
@@ -428,12 +433,12 @@ export async function veAnhBaiLam(buoi, hd) {
             : { chu: 'Nhân vật phụ', nen: '#E4E7EB', mau: THAN }) : null;
           the((cx, v, y0) => theCauHoi(cx, v, y0, {
             nhan, hoi: nv.ten.trim(), anh: hinh.get(`${khoa}.${nv.id}`), co_anh: [300, 400],
-            tra_loi: `Xuất hiện ở cảnh: ${canh.length ? noiSo(canh) : 'chưa đánh dấu'}.\nVì sao phim cần bạn ấy: ${vi_sao || 'chưa viết'}`,
+            tra_loi: dich(`Xuất hiện ở cảnh: ${canh.length ? noiSo(canh) : dich('chưa đánh dấu')}.\nVì sao phim cần bạn ấy: ${vi_sao || dich('chưa viết')}`),
           }));
         }
       }
     }
-    y += doanChu(ctx, ve, 'Sổ tay đạo diễn · Lớp phim hoạt hình P-AI', LE, y + 12, rong_the, { font: `24px ${DAM}`, mau: MO, cao_dong: 32 }) + 12;
+    y += doanChu(ctx, ve, dich('Sổ tay đạo diễn · Lớp phim hoạt hình P-AI'), LE, y + 12, rong_the, { font: `24px ${DAM}`, mau: MO, cao_dong: 32 }) + 12;
     return y + LE;
   };
 
@@ -452,5 +457,5 @@ export async function veAnhBaiLam(buoi, hd) {
 export async function xuatAnhBaiLam(buoi, hd) {
   const canvas = await veAnhBaiLam(buoi, hd);
   const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
-  return new File([blob], `bai-lam-buoi-${buoi.so}-${hd.id.replace(/_/g, '-')}.png`, { type: 'image/png' });
+  return new File([blob], `${tenGach(dich(`Bài làm buổi ${buoi.so}`))}-${tenGach(dich(hd.ten))}.png`, { type: 'image/png' });
 }

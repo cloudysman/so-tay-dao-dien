@@ -2,6 +2,7 @@
 // Đặt sai: thẻ trượt về, Mai nhắc câu hỏi của tầng đúng. Màn kết: số thẻ em xếp đúng ngay lần đầu.
 import { CHUNG, TANG_NAO } from '../../noi_dung_b1.js';
 import { h } from '../../ui.js';
+import { dich } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { xao, lac, lapLanh } from '../../hieu_ung.js';
 import { taoKeoTha, bayVao } from '../../keo_tha.js';
@@ -82,7 +83,7 @@ export function manTangNao() {
     function hienThe() {
       sai_the_nay = false;
       da_thu = [];
-      dem.textContent = `Thẻ ${i + 1}/${tong}`;
+      dem.textContent = dich(`Thẻ ${i + 1}/${tong}`);
       const the = h('button', { type: 'button', class: 'kt-the' }, h('span', { class: 'kt-the-chu', text: bo[i].chu }));
       kt.them(the);
       o_the.dataset.con = String(Math.min(2, tong - i - 1)); // số thẻ chờ phía sau (vẽ thành chồng thẻ)

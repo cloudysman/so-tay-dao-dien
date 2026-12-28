@@ -1,7 +1,8 @@
 // Màn một hoạt động: dựng các khối theo content.js, lưu tự động khi gõ và khi vẽ xong.
-import { TANG, PHAN, timHoatDong } from '../content.js';
+import { TANG, PHAN, tenTang, timHoatDong } from '../content.js';
 import { lay, dat, layAnh, datAnh, coAnh } from '../db.js';
 import { h, icon, nut, hinhNhanVat, tuCao, thongBao, hopLuuTep, laMayTinh } from '../ui.js';
+import { dich, cuaEm } from '../dich.js';
 import { moBangVe } from '../draw.js';
 import { khoaKhoi, tienDo } from '../tien_do.js';
 import { xuatAnhBaiLam } from '../export.js';
@@ -17,7 +18,7 @@ export function manHoatDong(so, id) {
   if (!tim || tim.hd.tro_choi) return null;
   const { buoi, hd } = tim;
   const url_tam = new Set(); // URL ảnh nhỏ cần thu hồi khi rời màn
-  const nghe = new Set(); // khối cần vẽ lại khi bài làm đổi (vd. số cảnh đổi thì đổi số nút Cao trào)
+  const nghe = new Set(); // khối cần vẽ lại khi bài làm đổi (vd. số cảnh đổi thì đổi số nút chọn cảnh)
   const don = new Set(); // việc dọn khi rời màn (vd. dừng đồng hồ)
   let sao_truoc = tienDo(buoi.so, hd).sao;
 
@@ -64,7 +65,7 @@ export function manHoatDong(so, id) {
   };
 
   const chipTang = (t) => h('span', { class: 'chip', style: { '--nen': TANG[t].nen, '--chu': TANG[t].chu } },
-    icon(TANG[t].icon, { co: 22 }), h('span', { text: TANG[t].ten }));
+    icon(TANG[t].icon, { co: 22 }), h('span', { text: tenTang(t) }));
   const chipPhan = (p) => h('span', { class: 'chip', style: { '--nen': PHAN[p].nen, '--chu': PHAN[p].chu } },
     icon(PHAN[p].icon, { co: 22 }), h('span', { text: PHAN[p].ten }));
 
@@ -123,11 +124,11 @@ export function manHoatDong(so, id) {
       placeholder: k.o_goi_y, autocomplete: 'off', enterkeyhint: 'done',
     });
     const ten_cu = k.them_tu ? String(lay(k.them_tu) || '').trim() : ''; // nhân vật em đã đặt tên ở bài về nhà buổi 1
-    const ds = ten_cu ? [ten_cu, ...k.goi_y] : k.goi_y;
+    const ds = [...(ten_cu ? [ten_cu] : []), ...k.goi_y.map(dich)];
     const chip = ds.map((g) => h('button', {
       type: 'button', class: 'chip-goi-y', 'aria-pressed': String(lay(khoa) === g),
       on: { click: () => { o.value = g; dat(khoa, g); capNhat(); doi(); } },
-    }, g));
+    }, cuaEm(g)));
     const capNhat = () => chip.forEach((c, i) => c.setAttribute('aria-pressed', String(o.value.trim() === ds[i])));
     o.addEventListener('input', () => { dat(khoa, o.value); capNhat(); doi(); });
     const goi_y = [

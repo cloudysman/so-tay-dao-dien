@@ -3,10 +3,11 @@
 import { HOAT_DONG_B2, CHUNG } from '../../noi_dung_b2.js';
 import { lay, datNgay } from '../../db.js';
 import { h, icon, thongBao, chanChamTrong } from '../../ui.js';
+import { dich } from '../../dich.js';
 import { chuanBiTieng, nutTieng, keu } from '../../am_thanh.js';
 import { keuCanh } from '../../tieng_canh.js';
 import { lac, phaoGiay, itChuyenDong } from '../../hieu_ung.js';
-import { suKienBuoi, theoDoiDen } from '../../mo_buoi.js';
+import { suKienBuoi, theoDoiBuoi, theoDoiDen } from '../../mo_buoi.js';
 import { tramMo, tramXong, tramKe, thayDangMo, hanhTrang } from '../../buoi2.js';
 import { hinhB2, thanhHanhTrang } from './khung_b2.js';
 
@@ -15,8 +16,8 @@ const NGANG = [[12.25, 82], [24.84, 76.33], [40.31, 71.83], [55.25, 66], [42.69,
 const DOC = [[19.44, 82.01], [44.31, 77.92], [74.81, 71.49], [54.4, 63.26], [26.9, 56.56], [22.22, 45.69], [50.19, 37.43], [74.03, 28.61], [52.27, 18.47]];
 // Chỗ Pai và Mai đứng (điểm giữa hai chân) khi em sắp làm từng hoạt động, chọn để không che số và tên các điểm dừng.
 // Chỗ thứ mười là đỉnh núi, lúc em đã xong cả chín.
-const DUNG_NGANG = [[12, 74.5], [24.5, 69], [30.5, 72.5], [66.5, 69], [33.5, 60], [42.5, 45], [61, 35.5], [92, 36], [62.5, 27], [89.5, 22.5]];
-const DUNG_DOC = [[19.5, 77], [31, 75], [79, 66.5], [71, 60.5], [47, 58], [39, 51], [33, 35.5], [78, 23.5], [31, 20.5], [76, 16.5]];
+const DUNG_NGANG = [[12, 74.5], [24.5, 69], [30.5, 72.5], [66.5, 69], [33.5, 63.5], [42.5, 45], [61, 35.5], [92, 36], [62.5, 27], [89.5, 22.5]];
+const DUNG_DOC = [[19.5, 77], [31, 75], [79, 66.5], [71, 60.5], [47, 58], [42.5, 51], [33, 35.5], [78, 23.5], [31, 20.5], [76, 16.5]];
 const SO_TRAM = HOAT_DONG_B2.length;
 const KHOA_DUNG = 'b2.ban_do.dung'; // chỗ Pai và Mai đang đứng, để lần sau đi tiếp từ đó
 const KHOA_SANG = 'b2.ban_do.sang'; // số điểm dừng đã sáng đèn lần trước
@@ -71,28 +72,29 @@ export function manBanDo() {
   };
 
   let dung_theo_doi = null;
+  let dang_theo = null; // cách hỏi máy chủ đang dùng
   const ve = () => {
     const ke = tramKe(); // 0: đã xong cả chín
     const mo = HOAT_DONG_B2.map((_, i) => tramMo(i + 1));
-    // Còn điểm chờ thầy mở thì máy hỏi thường xuyên hơn; mở hết rồi thì thôi.
-    const cho_thay = mo.includes(false) && ke > 0;
-    if (cho_thay && !dung_theo_doi) dung_theo_doi = theoDoiDen(2);
-    else if (!cho_thay && dung_theo_doi) {
-      dung_theo_doi();
-      dung_theo_doi = null;
+    // Còn điểm chờ thầy mở thì máy hỏi thường xuyên. Thầy mở hết rồi vẫn hỏi, thưa hơn: thầy có thể đưa lớp về đầu buổi.
+    const theo = !ke ? null : mo.includes(false) ? theoDoiDen : thayDangMo() ? theoDoiBuoi : null;
+    if (theo !== dang_theo) {
+      dung_theo_doi?.();
+      dung_theo_doi = theo?.();
+      dang_theo = theo;
     }
     const tram = HOAT_DONG_B2.map((x, i) => {
       const xong = tramXong(x.id);
       const thuoc = { class: `bd-tram${xong ? ' xong' : mo[i] ? ' mo' : ' khoa'}${i + 1 === ke ? ' ke' : ''} bd-tram-${i + 1}`, style: viTri(i) };
       const con = [h('span', { class: 'bd-nut' }, xong ? icon('star', { co: 30, to_mau: true }) : mo[i] ? h('b', { text: String(i + 1) }) : icon('lock', { co: 24 })), h('span', { class: 'bd-ten', text: x.ten })];
-      return mo[i] ? h('a', { ...thuoc, href: `#/b2/${x.id}`, 'aria-label': `${i + 1}. ${x.ten}${xong ? ', đã xong' : ''}` }, con)
-        : h('button', { ...thuoc, type: 'button', 'aria-label': `${i + 1}. ${x.ten}, chưa mở`, on: { click: (e) => { lac(e.currentTarget.firstChild); thongBao(thayDangMo() ? CHUNG.cho_thay : CHUNG.chua_toi, { ms: 3200 }); } } }, con);
+      return mo[i] ? h('a', { ...thuoc, href: `#/b2/${x.id}`, 'aria-label': `${i + 1}. ${dich(x.ten)}${xong ? dich(', đã xong') : ''}` }, con)
+        : h('button', { ...thuoc, type: 'button', 'aria-label': `${i + 1}. ${dich(x.ten)}${dich(', chưa mở')}`, on: { click: (e) => { lac(e.currentTarget.firstChild); thongBao(thayDangMo() ? CHUNG.cho_thay : CHUNG.chua_toi, { ms: 3200 }); } } }, con);
     });
 
     const hd = HOAT_DONG_B2[ke - 1];
     const mo_ke = ke > 0 && mo[ke - 1];
-    const viec = h('section', { class: 'bd-viec' },
-      h('p', { class: 'bd-viec-nho', text: ke ? `${CHUNG.tiep_theo} · ${ke}/${SO_TRAM}` : CHUNG.nui_xong }),
+    const viec = h('section', { class: ke ? 'bd-viec' : 'bd-viec bd-dinh' },
+      h('p', { class: 'bd-viec-nho', text: ke ? `${dich(CHUNG.tiep_theo)} · ${ke}/${SO_TRAM}` : CHUNG.nui_xong }),
       h('h2', { text: ke ? hd.ten : 'Đỉnh núi!' }), h('p', { text: ke ? (mo_ke ? hd.phu : CHUNG.cho_thay) : CHUNG.nui_xong_loi(hanhTrang().filter(Boolean).length) }),
       ke ? (mo_ke ? h('a', { class: 'nut nut-chinh nut-to moi-bam', href: `#/b2/${hd.id}` }, icon('mountain'), h('span', { text: ke === 1 ? CHUNG.vao_nui : CHUNG.leo_tiep })) : null)
         : h('a', { class: 'nut nut-chinh nut-to moi-bam', href: '#/b/2/ve_nha' }, icon('pencil'), h('span', { text: 'Bài về nhà' })));

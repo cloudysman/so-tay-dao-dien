@@ -4,6 +4,7 @@
 // Bố mẹ chỉ bấm một nút, không phải gõ gì: máy chưa vào lớp thì vào lớp rồi gửi (nop_ket_qua.js nopBai).
 import { lay, dat, coAnh, ghiHet } from '../db.js';
 import { h, icon, nut, xacNhan, thongBao, gioPhut, ngayThang } from '../ui.js';
+import { dich, ngonNgu } from '../dich.js';
 import { khoaKhoi, khoiXong } from '../tien_do.js';
 import { nvCoTen } from '../buoi3.js';
 import { caiDatNop, trangThaiNop, suKienNop, nopBai, trangThaiBai, lopLink, lucThayXoa, MAY_CHU, CHU_CAC_THU } from '../nop_ket_qua.js';
@@ -56,7 +57,8 @@ export function khoiBaiVeNha(ctx) {
         if (chua_ve) ra.push(`tranh của ${chua_ve} nhân vật`);
       }
     }
-    return ra.length > 1 ? `${ra.slice(0, -1).join(', ')} và ${ra[ra.length - 1]}` : ra.join('');
+    const ds = ra.map(dich);
+    return ds.length > 1 ? `${ds.slice(0, -1).join(', ')} ${dich('và')} ${ds[ds.length - 1]}` : ds.join('');
   };
 
   const nopBaiKhoi = () => {
@@ -101,9 +103,9 @@ export function khoiBaiVeNha(ctx) {
       trang_thai.replaceChildren(...(t ? [icon(t.hinh, { co: 28 }), h('span', { text: t.chu })] : []));
       dong_y.hidden = !!c;
       cho_lop.hidden = !c;
-      cho_lop.textContent = c ? `Máy này nộp bài cho lớp ${c.ten_lop || c.ma}.` : '';
+      cho_lop.textContent = c ? dich(`Máy này nộp bài cho lớp ${c.ten_lop || c.ma}.`) : '';
       nut_nop.disabled = t?.kieu === 'gui';
-      nut_nop.querySelector('span').textContent = t?.gui_lai ? 'Gửi lại' : 'Nộp bài cho thầy';
+      nut_nop.querySelector('span').textContent = dich(t?.gui_lai ? 'Gửi lại' : 'Nộp bài cho thầy');
       if (t?.kieu === 'xong') donDiaChi();
     };
 
@@ -111,7 +113,7 @@ export function khoiBaiVeNha(ctx) {
       if (dang_bam) return;
       loi_bam = '';
       if (!trangThaiBai(buoi.so, hd.id).co_bai) {
-        loi_bam = 'Em làm bài trước rồi bấm nộp nhé.';
+        loi_bam = 'Máy này chưa có bài. Em làm bài trước, hoặc mở máy em đã làm bài để nộp nhé.';
         ve();
         return;
       }
@@ -161,7 +163,7 @@ function nhacTrinhDuyet(so) {
   const chep = async () => {
     try {
       const lop = lopLink() || caiDatNop()?.ma;
-      await navigator.clipboard.writeText(`${MAY_CHU || location.origin}/nop-bai#${so}${lop ? `/${lop}` : ''}`);
+      await navigator.clipboard.writeText(`${MAY_CHU || location.origin}/${ngonNgu() === 'en' ? 'homework' : 'nop-bai'}#${so}${lop ? `/${lop}` : ''}`);
       thongBao('Đã chép link. Bố mẹ dán vào Safari hoặc Chrome nhé.', { ms: 4000 });
     } catch {
       thongBao('Chưa chép được. Bố mẹ giữ vào link thầy gửi để chép nhé.', { ms: 5000 });

@@ -3,6 +3,7 @@
 import { HAT, TET, NHAN_VAT } from '../../noi_dung_b2.js';
 import { dat } from '../../db.js';
 import { h, icon, nut } from '../../ui.js';
+import { dich, cuaEm } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { keuCanh } from '../../tieng_canh.js';
 import { cuonToi, lapLanh, itChuyenDong } from '../../hieu_ung.js';
@@ -22,7 +23,7 @@ export function manHatGiong() {
     const x = docHat();
     const co = [x.ten, x.muon, x.kho];
     chau.replaceChildren(...HAT.chau.map((ten, i) => h('div', { class: `n2-chau-o${co[i] ? ' co' : ''}${vua === i ? ' vua' : ''}` },
-      hinhB2(co[i] ? `chau_${i + 2}` : 'chau_1'), h('p', {}, h('b', { text: ten }), h('span', { text: [x.ten, x.muon, x.kho ? HAT.kho_giu : ''][i] })))));
+      hinhB2(co[i] ? `chau_${i + 2}` : 'chau_1'), h('p', {}, h('b', { text: ten }), h('span', {}, i < 2 ? cuaEm([x.ten, x.muon][i]) : x.kho ? HAT.kho_giu : '')))));
   };
 
   const thanhBuoc = (co, sau, chu = HAT.tiep) => {
@@ -50,14 +51,14 @@ export function manHatGiong() {
         tiep.b.classList.toggle('moi-bam', co);
       };
       const lan_dau = !tt.da_mo && !itChuyenDong();
-      const the = [...TET.map((x) => ({ id: x.id, ten: x.ten, hinh: `tet_${x.id}` })), { id: 'y', ten: HAT.tet_y, hinh: 'dd_y' }].map((x, i) => {
+      const the = [...TET.map((x) => ({ ...x, hinh: `tet_${x.id}` })), { id: 'y', ten: HAT.tet_y, hinh: 'dd_y' }].map((x, i) => {
         const el = h('button', { type: 'button', class: `n2-bao${lan_dau ? ' mo-dan' : ''}`, 'aria-pressed': String(tt.tet === x.id), style: { '--tre': `${0.25 + i * 0.16}s` }, on: { click: () => {
           luu({ tet: x.id }, true);
           the.forEach((y) => y.setAttribute('aria-pressed', String(y === el)));
           o_rieng.hidden = x.id !== 'y';
           if (x.id === 'y') o.focus();
           else {
-            nhac.hien('pai_nhay', HAT.tet_chon(x.ten), 'dung');
+            nhac.hien('pai_nhay', [HAT.tet_chon(x.ten), x.la_gi], 'dung');
             cuonToi(tiep.b);
           }
           lapLanh(el, 8);
@@ -87,7 +88,7 @@ export function manHatGiong() {
         tiep.b.classList.toggle('moi-bam', co);
       };
       const nhom = nhomChon({ nhan: HAT.nv_hoi, ds, chon: tt.nv, lop: 'n2-nhan-vat', khi_doi: (id, el) => {
-        const ten = id === 'khac' ? '' : ds.find((x) => x.id === id).ten;
+        const ten = id === 'khac' ? '' : dich(ds.find((x) => x.id === id).ten); // tên có sẵn thành chữ của em, theo ngôn ngữ đang dùng
         luu({ nv: id });
         o.value = id === 'cu' && !cu.ten ? '' : ten;
         dat('b2.kich_ban.nv', o.value);
@@ -112,23 +113,23 @@ export function manHatGiong() {
         tiep.b.classList.toggle('moi-bam', co);
       };
       const o = oViet({ nhan: HAT.muon_hoi(x.ten), goi_y: HAT.muon_o, dai: 120, gia_tri: docTT('hat-giong').muon || '', khi_go: (chu) => { luu({ muon: chu }); veChau(); xet(); } });
-      const goi_y = h('div', { class: 'n2-goi-y', hidden: true }, h('p', { text: HAT.bi_loi }), (x.tet?.muon || HAT.muon_chung).map((m) => h('button', { type: 'button', class: 'chip-goi-y', text: m, on: { click: () => {
+      const goi_y = h('div', { class: 'n2-goi-y', hidden: true }, h('p', { text: HAT.bi_loi }), (x.tet?.muon || HAT.muon_chung).map(dich).map((m) => h('button', { type: 'button', class: 'chip-goi-y', on: { click: () => {
         o.value = m;
         o.dispatchEvent(new Event('input'));
         o.focus();
         veChau(1);
-      } } })));
+      } } }, cuaEm(m))));
       const bi = nut(HAT.bi, { bieu_tuong: 'bulb', kieu: 'phu', on: () => { goi_y.hidden = false; bi.hidden = true; } });
       xet();
       return [chau, h('section', { class: 'the n2-muon' }, h('div', { class: 'n2-muon-dau' }, hinhNv(x, kho), h('h2', { text: HAT.muon_hoi(x.ten) })),
-        h('div', { class: 'n2-muon-o' }, h('b', { text: `${x.ten} ${HAT.muon}` }), o), h('div', { class: 'n2-muon-bi' }, bi, goi_y)),
-      h('div', { class: 'n2-duoi' }, loiNhac('pai_do', x.ten_tet ? HAT.muon_nhac(thuongDau(x.ten_tet)) : HAT.muon_o).el, tiep.el)];
+        h('div', { class: 'n2-muon-o' }, h('b', {}, cuaEm(x.ten), ' ', HAT.muon), o), h('div', { class: 'n2-muon-bi' }, bi, goi_y)),
+      h('div', { class: 'n2-duoi' }, loiNhac('pai_do', x.ten_tet ? HAT.muon_nhac(thuongDau(dich(x.ten_tet))) : HAT.muon_o).el, tiep.el)];
     },
 
     kho() {
       const x = docHat();
       return [chau, h('section', { class: 'the n2-kho' }, hinhB2('pai_nghi', 'n2-kho-hinh'), h('div', {}, h('h2', { text: HAT.kho_hoi(x.ten) }), h('p', { text: HAT.kho_loi }))),
-        h('div', { class: 'n2-duoi' }, h('p', { class: 'n2-cau-hat', text: cauHat() }), thanhBuoc(true, () => {
+        h('div', { class: 'n2-duoi' }, h('p', { class: 'n2-cau-hat' }, cuaEm(cauHat())), thanhBuoc(true, () => {
           luu({ kho: true, buoc: 'xong' }, true);
           ve();
         }, HAT.kho_xong).el)];
@@ -137,7 +138,7 @@ export function manHatGiong() {
     xong() {
       const x = docHat();
       k.xong({ tieu_de: HAT.xong, hinh: 'pai_nhay', noi_dung: h('section', { class: 'the n2-the-hat' }, hinhB2(x.tet ? `tet_${x.tet.id}` : 'chau_4', 'n2-the-hat-tet'),
-        h('div', { class: 'n2-the-hat-chu' }, h('p', { class: 'n2-the-hat-nho', text: x.ten_tet }), h('p', { class: 'n2-the-hat-cau', text: cauHat() })), hinhNv(x, kho)), xem_lai: () => sang('tet') });
+        h('div', { class: 'n2-the-hat-chu' }, h('p', { class: 'n2-the-hat-nho', text: x.ten_tet }), h('p', { class: 'n2-the-hat-cau' }, cuaEm(cauHat()))), hinhNv(x, kho)), xem_lai: () => sang('tet') });
     },
   };
 

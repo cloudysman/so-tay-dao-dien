@@ -9,6 +9,7 @@ import { keuCanh } from '../../tieng_canh.js';
 import { phaoGiay, lapLanh, itChuyenDong } from '../../hieu_ung.js';
 import { khoaXong } from '../../tien_do.js';
 import { hanhTrang } from '../../buoi2.js';
+import { dich } from '../../dich.js';
 import { guiSom } from '../../nop_ket_qua.js';
 import { oAnh } from '../o_anh.js';
 
@@ -38,10 +39,11 @@ export function loiNhac(hinh, chu, lop = '') {
   const el = h('div', { class: `n2-nhac ${lop}`.trim(), role: 'status', 'aria-live': 'polite' }, anh, h('div', { class: 'n2-nhac-bong' }, loi));
   return {
     el,
-    hien(ten_hinh, cau, kieu = '') {
-      if (loi.textContent === cau && el.dataset.kieu === kieu) return;
+    hien(ten_hinh, cau, kieu = '') { // cau: một câu, hoặc mảng nhiều câu nối nhau
+      const chu_moi = [cau].flat().map(dich).join(' ');
+      if (loi.textContent === chu_moi && el.dataset.kieu === kieu) return;
       anh.src = `img/b2n/${ten_hinh}.webp`;
-      loi.textContent = cau;
+      loi.textContent = chu_moi;
       el.dataset.kieu = kieu;
       el.classList.remove('moi');
       void el.offsetWidth; // chạy lại hiệu ứng hiện ra
@@ -124,7 +126,7 @@ export function chupGiay(kho, { khoa, ten, chup, chup_lai, khi_doi }) {
   const doi = () => {
     const co = coAnh(khoa);
     o.vung.hidden = !co;
-    o.cac_nut[0].querySelector('span').textContent = co ? chup_lai : chup;
+    o.cac_nut[0].querySelector('span').textContent = dich(co ? chup_lai : chup);
     khi_doi?.(co);
   };
   const o = oAnh({ ...kho, doi }, { khoa, ten, cat: false, webcam: true, nhan_chup: chup, trong: [], lop: 'n2-anh-nhap' });
@@ -132,8 +134,8 @@ export function chupGiay(kho, { khoa, ten, chup, chup_lai, khi_doi }) {
   return o;
 }
 
-// dich, ten_dich, hinh_dich: nơi nút lùi và nút chính của màn kết đưa em tới, bình thường là ngọn núi.
-export function khungB2(id, { dich = '#/b/2', ten_dich = CHUNG.ve_nui, hinh_dich = 'mountain', ten_lui = `Về ${CHUNG.ten_nui}` } = {}) {
+// noi_ve, ten_ve, hinh_ve: nơi nút lùi và nút chính của màn kết đưa em tới, bình thường là ngọn núi.
+export function khungB2(id, { noi_ve = '#/b/2', ten_ve = CHUNG.ve_nui, hinh_ve = 'mountain', ten_lui = `Về ${CHUNG.ten_nui}` } = {}) {
   const i = HOAT_DONG_B2.findIndex((x) => x.id === id);
   const hd = HOAT_DONG_B2[i];
   const don = new Set(); // việc dọn khi rời màn
@@ -144,9 +146,9 @@ export function khungB2(id, { dich = '#/b/2', ten_dich = CHUNG.ve_nui, hinh_dich
   const el = h('main', { class: `man man-b2 b2m-${id}` },
     nenTranh(hd.nen),
     h('header', { class: 'dau n2-dau' },
-      h('a', { class: 'nut nut-phu nut-tron', href: dich, 'aria-label': ten_lui }, icon('arrow_left')),
+      h('a', { class: 'nut nut-phu nut-tron', href: noi_ve, 'aria-label': ten_lui }, icon('arrow_left')),
       h('div', { class: 'dau-chu' },
-        h('p', { class: 'dau-phu' }, `Hoạt động ${i + 1}/${HOAT_DONG_B2.length}`, h('span', { class: 'dau-slide', text: ` · Slide trang ${tu === den ? tu : `${tu} đến ${den}`}` })),
+        h('p', { class: 'dau-phu' }, `Hoạt động ${i + 1}/${HOAT_DONG_B2.length}`, h('span', { class: 'dau-slide', text: tu === den ? ` · Slide trang ${tu}` : ` · Slide trang ${tu} đến ${den}` })),
         h('h1', { class: 'tieu-de', tabindex: '-1', text: hd.ten })),
       thanh.el,
       nutTieng()),
@@ -179,7 +181,7 @@ export function khungB2(id, { dich = '#/b/2', ten_dich = CHUNG.ve_nui, hinh_dich
       noi_dung,
       h('div', { class: 'n2-xong-duoi' }, h('p', { class: 'n2-cau-noi', text: cau_noi }),
         h('div', { class: 'hang-nut' },
-          h('a', { class: 'nut nut-chinh nut-to moi-bam', href: dich }, icon(hinh_dich), h('span', { text: ten_dich })),
+          h('a', { class: 'nut nut-chinh nut-to moi-bam', href: noi_ve }, icon(hinh_ve), h('span', { text: ten_ve })),
           xem_lai ? nut('Xem lại', { bieu_tuong: 'repeat', kieu: 'phu', lop: 'nut-to', on: xem_lai }) : null))));
     if (!moi) {
       thanh.ve();
@@ -203,19 +205,19 @@ export function khungB2(id, { dich = '#/b/2', ten_dich = CHUNG.ve_nui, hinh_dich
 
 // Bản sao của món mới bay từ màn kết xuống đúng ô của nó trên thanh hành trang.
 function bayVaoBaLo(hinh, thanh, m, cho) {
-  const dich = thanh.mon(m)?.getBoundingClientRect();
+  const den = thanh.mon(m)?.getBoundingClientRect();
   const tu = hinh?.getBoundingClientRect();
-  if (!dich || !tu?.width || itChuyenDong() || !document.body.animate) {
+  if (!den || !tu?.width || itChuyenDong() || !document.body.animate) {
     thanh.ve();
     return;
   }
   const sao = h('img', { class: 'n2-bay', src: hinh.src, alt: '', style: { left: `${tu.left}px`, top: `${tu.top}px`, width: `${tu.width}px` } });
   document.body.append(sao);
-  const [dx, dy] = [dich.left + dich.width / 2 - tu.left - tu.width / 2, dich.top + dich.height / 2 - tu.top - tu.height / 2];
+  const [dx, dy] = [den.left + den.width / 2 - tu.left - tu.width / 2, den.top + den.height / 2 - tu.top - tu.height / 2];
   sao.animate([
     { transform: 'none' },
     { transform: `translate(${dx * 0.45}px, ${dy * 0.3 - 90}px) scale(1.15) rotate(-14deg)`, offset: 0.45 },
-    { transform: `translate(${dx}px, ${dy}px) scale(${dich.width / tu.width}) rotate(0deg)` },
+    { transform: `translate(${dx}px, ${dy}px) scale(${den.width / tu.width}) rotate(0deg)` },
   ], { duration: 820, delay: cho, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'both' }).finished.catch(() => {}).then(() => {
     sao.remove();
     if (!thanh.el.isConnected) return;

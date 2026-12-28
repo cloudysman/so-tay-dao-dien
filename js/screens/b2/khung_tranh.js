@@ -3,6 +3,7 @@
 import { KHUNG, CHANG, CHUNG, VE_NHA } from '../../noi_dung_b2.js';
 import { datAnh, coAnh } from '../../db.js';
 import { h, icon, nut, xacNhan } from '../../ui.js';
+import { cuaEm } from '../../dich.js';
 import { catAnh } from '../../photo.js';
 import { coWebcam } from '../../chup_webcam.js';
 import { lapLanh, cuonToi } from '../../hieu_ung.js';
@@ -28,7 +29,7 @@ export function bonKhung(kho, { chon = 0, khi_chon = null } = {}) {
 
 export function manKhungTranh() {
   const tu_ve_nha = location.hash.endsWith('/ve-nha');
-  const k = khungB2('khung', tu_ve_nha ? { dich: '#/b/2/ve_nha', ten_dich: VE_NHA.lam_tiep, hinh_dich: 'arrow_left', ten_lui: 'Về bài về nhà' } : {});
+  const k = khungB2('khung', tu_ve_nha ? { noi_ve: '#/b/2/ve_nha', ten_ve: VE_NHA.lam_tiep, hinh_ve: 'arrow_left', ten_lui: 'Về bài về nhà' } : {});
   const kho = khoAnh(k);
   const cac_o = [];
   luuTT('khung', { mo: true });
@@ -53,7 +54,7 @@ export function manKhungTranh() {
     if (dang_lam) return;
     dang_lam = true;
     try {
-      const nguon = await layNguon({ chup, webcam: true, canh: NET_CA_TO });
+      const nguon = await layNguon({ chup, webcam: true, canh: NET_CA_TO, ve_ngay: true });
       const bon = nguon && await catAnh(nguon, null, { ti_le: TO_GIAY, chia_4: true });
       if (!bon) return;
       if (KHOA_KHUNG.some(coAnh) && !await xacNhan({ tieu_de: 'Thay tranh đang có?', loi: 'Ảnh vừa chụp sẽ thay tranh ở cả 4 khung.', dong_y: 'Thay', thoi: 'Giữ tranh cũ' })) return;
@@ -73,11 +74,11 @@ export function manKhungTranh() {
       const x = oAnh(ctx, { khoa: KHOA_KHUNG[i], ten: `tranh khung ${c.ten}`, ve_ngay: true, ten_ve: `Khung ${i + 1}: ${c.ten}`, webcam: true, nhan_chup: KHUNG.chup_khung,
         nhan_chon: coWebcam() ? KHUNG.chon_anh : '', trong: [h('b', { class: 'n2-so-to', text: String(i + 1) }), h('span', { text: c.hoi })] });
       cac_o.push(x);
-      return h('section', { class: 'the n2-khung', style: { '--mau': c.nen, '--nhat': c.nhat } }, chipChang(p, i), h('p', { class: `n2-khung-cau${cauCua(p) ? '' : ' trong'}`, text: cauCua(p) || KHUNG.chua_co_cau }), x.vung, h('div', { class: 'khoi-duoi' }, x.cac_nut));
+      return h('section', { class: 'the n2-khung', style: { '--mau': c.nen, '--nhat': c.nhat } }, chipChang(p, i), h('p', { class: `n2-khung-cau${cauCua(p) ? '' : ' trong'}` }, cauCua(p) ? cuaEm(cauCua(p)) : KHUNG.chua_co_cau), x.vung, h('div', { class: 'khoi-duoi' }, x.cac_nut));
     });
     doi();
     return [h('section', { class: 'the n2-ca-to' }, h('div', { class: 'n2-to-giay', 'aria-hidden': 'true' }, CHANG_4.map((p, i) => h('i', { style: { '--mau': CHANG[p].nen }, text: String(i + 1) }))),
-      h('div', {}, h('h2', { text: KHUNG.loi }), h('p', { class: 'nhac' }, icon('camera', { co: 22 }), h('span', { text: `${KHUNG.ghi} ${KHUNG.chup_ghi}` })),
+      h('div', {}, h('h2', { text: KHUNG.loi }), h('p', { class: 'nhac' }, icon('camera', { co: 22 }), h('span', {}, KHUNG.ghi, ' ', KHUNG.chup_ghi)),
         h('div', { class: 'hang-nut' }, nut(KHUNG.chup_ca, { bieu_tuong: 'camera', kieu: 'chinh', lop: 'nut-to', on: () => chupCaTo(true) }), nut(KHUNG.chon_anh, { bieu_tuong: 'photo', kieu: 'phu', on: () => chupCaTo(false) }), nut_mau)), mau),
     h('div', { class: 'n2-luoi-khung' }, o), h('div', { class: 'n2-duoi' }, nhac.el, nut_xong)];
   };

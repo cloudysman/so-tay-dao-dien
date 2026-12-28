@@ -1,9 +1,10 @@
 // Hoạt động 3, Ai làm việc này?: kéo từng thẻ việc làm phim vào ô Người, Cùng làm hoặc AI.
 // Thẻ ghi tầng của việc đó (màu, biểu tượng). Đặt đúng: Pai nói lý do ngắn. Đặt sai: thẻ trượt về, Mai gợi ý.
 // Màn kết tổng kết theo tầng: mỗi tầng có những ô nào.
-import { TANG } from '../../content.js';
+import { TANG, tenTang } from '../../content.js';
 import { CHUNG, AI_LAM } from '../../noi_dung_b1.js';
 import { h, icon } from '../../ui.js';
+import { dich } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { xao, lac, lapLanh } from '../../hieu_ung.js';
 import { taoKeoTha, bayVao } from '../../keo_tha.js';
@@ -12,7 +13,7 @@ import { nhaPhim } from './nha_phim.js';
 import { luotMoi } from '../../ket_qua.js';
 
 const chipTang = (id) => h('span', { class: 'chip', style: { '--nen': TANG[id].nen, '--chu': TANG[id].chu } },
-  icon(TANG[id].icon, { co: 20 }), h('span', { text: TANG[id].ten }));
+  icon(TANG[id].icon, { co: 20 }), h('span', { text: tenTang(id) }));
 
 const nhanO = (x) => h('span', { class: 'al-nhan' }, h('span', { class: 'emoji', 'aria-hidden': 'true', text: x.hinh }), h('span', { text: x.ten }));
 
@@ -80,7 +81,7 @@ export function manAiLam() {
         luot.them({ chu: t.chu, dung: t.ai, sai: da_thu });
         if (i + 1 >= tong) luot.xong();
         keu('dung');
-        nhac.hien('pai_cuoi_lon', `${CHUNG.dung} ${t.vi_sao}`, 'dung');
+        nhac.hien('pai_cuoi_lon', `${dich(CHUNG.dung)} ${dich(t.vi_sao)}`, 'dung');
         bayVao(the, o[id]).then(() => {
           if (!k.el.isConnected) { // em đã rời trò khi thẻ còn đang bay: thẻ cuối thì vẫn được sao
             if (i + 1 >= tong) k.xong({ im_lang: true });
@@ -104,7 +105,7 @@ export function manAiLam() {
       sai_the_nay = false;
       da_thu = [];
       const t = bo[i];
-      dem.textContent = `Thẻ ${i + 1}/${tong}`;
+      dem.textContent = dich(`Thẻ ${i + 1}/${tong}`);
       const the = h('button', { type: 'button', class: 'kt-the al-the', style: { '--nen': TANG[t.tang].nen } },
         chipTang(t.tang), h('span', { class: 'kt-the-chu', text: t.chu }));
       kt.them(the);

@@ -1,13 +1,15 @@
 // Hoạt động 8 (slide trang 20): trước hết em soi một cảnh AI vẽ sai bằng kính lúp, rồi xét phim của mình: giữ gì, đổi gì,
-// đừng làm gì, mỗi việc một lý do ngắn.
+// đừng làm gì, mỗi việc một lý do ngắn. Thầy đã thêm phim thử cho em thì có nút xem lại phim đó.
 import { XET, CHUNG } from '../../noi_dung_b2.js';
 import { h, nut } from '../../ui.js';
+import { dich } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { keuCanh } from '../../tieng_canh.js';
 import { lapLanh, cuonToi, lac } from '../../hieu_ung.js';
 import { docTT, luuTT } from '../../buoi2.js';
 import { khungB2, loiNhac, nhomChon, oViet, hinhB2, khoAnh } from './khung_b2.js';
 import { bonKhung } from './khung_tranh.js';
+import { nutPhimThu } from './phim_thu.js';
 
 const VUNG_SAI = { x: 0.517, y: 0.805, rx: 0.17, ry: 0.13 }; // bốn chân của bao lì xì trong hình phim_doi
 const TO = 2.1; // kính lúp phóng to bao nhiêu lần
@@ -70,8 +72,9 @@ export function manGiuDoiDung() {
     return [h('div', { class: 'n2-soi' }, canh, h('p', { class: 'n2-nguon', text: CHUNG.tranh_ai })), h('div', { class: 'n2-duoi' }, nhac.el, h('div', { class: 'hang-nut' }, bo, xong))];
   };
 
+  const nhac_xet = loiNhac('pai_noi', XET.chua_co);
+  const nut_thu = nutPhimThu(k, { khi_doi: (co) => nhac_xet.hien('pai_noi', co ? XET.co_phim : XET.chua_co) });
   const xet = () => {
-    const nhac = loiNhac('pai_noi', XET.chua_co);
     const xong = nut(XET.xong, { bieu_tuong: 'check', kieu: 'chinh', lop: 'nut-to', on: () => { luu({ buoc: 'xong' }, true); ve(); } });
     const kiem = () => {
       const tt = docTT('giu-doi-dung');
@@ -83,7 +86,7 @@ export function manGiuDoiDung() {
     const the = XET.ba.map((x) => {
       const cu = docTT('giu-doi-dung')[x.id] || {};
       const ghi = (moi, gui) => luu({ [x.id]: { ...docTT('giu-doi-dung')[x.id], ...moi } }, gui);
-      const o = oViet({ nhan: `${x.ten}: ${XET.o}`, goi_y: XET.o, ngan: true, dai: 90, gia_tri: cu.vi || '', khi_go: (chu) => ghi({ vi: chu }) });
+      const o = oViet({ nhan: `${dich(x.ten)}: ${dich(XET.o)}`, goi_y: XET.o, ngan: true, dai: 90, gia_tri: cu.vi || '', khi_go: (chu) => ghi({ vi: chu }) });
       const vi = h('div', { class: 'n2-vi', hidden: !cu.cai || cu.cai === 'khong' }, o);
       const el = h('section', { class: `the n2-xet-the${cu.cai ? ' da-dong' : ''}`, style: { '--mau': x.nen, '--nhat': x.nhat } },
         h('div', { class: 'n2-xet-the-dau' }, hinhB2(x.tay), h('div', {}, h('h2', { text: x.ten }), h('p', { text: x.hoi }))),
@@ -99,7 +102,7 @@ export function manGiuDoiDung() {
       return el;
     });
     kiem();
-    return [bonKhung(kho, { chon: docTT('phim-thu').khung }), h('div', { class: 'n2-ba-the' }, the), h('div', { class: 'n2-duoi' }, nhac.el, xong)];
+    return [bonKhung(kho, { chon: docTT('phim-thu').khung }), h('div', { class: 'n2-ba-the' }, the), h('div', { class: 'n2-duoi' }, nhac_xet.el, h('div', { class: 'hang-nut' }, nut_thu, xong))];
   };
 
   const ve = () => {

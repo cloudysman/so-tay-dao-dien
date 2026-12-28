@@ -2,6 +2,7 @@
 // và đọc to câu hỏi bằng giọng tiếng Việt có sẵn trên máy (speechSynthesis).
 import { lay, dat } from './db.js';
 import { h, icon } from './ui.js';
+import { dich, ngonNgu } from './dich.js';
 
 const KHOA_TAT = 'cai_dat.tat_tieng';
 let ctx = null;
@@ -145,8 +146,9 @@ export function nutTieng() {
     const tat = daTat();
     b.replaceChildren(icon(tat ? 'volume_off' : 'volume'));
     b.setAttribute('aria-pressed', String(tat));
-    b.setAttribute('aria-label', tat ? 'Bật tiếng' : 'Tắt tiếng');
-    b.title = tat ? 'Bật tiếng' : 'Tắt tiếng';
+    const nhan = dich(tat ? 'Bật tiếng' : 'Tắt tiếng');
+    b.setAttribute('aria-label', nhan);
+    b.title = nhan;
   };
   b.addEventListener('click', () => {
     dat(KHOA_TAT, daTat() ? undefined : true);
@@ -157,11 +159,14 @@ export function nutTieng() {
   return b;
 }
 
-// Giọng tiếng Việt của máy (null nếu không có). Chrome nạp danh sách giọng chậm nên chờ tối đa 1,5 giây.
-export function timGiongViet() {
+// Giọng của máy theo ngôn ngữ đang dùng (null nếu không có), thử lần lượt từng vùng. Chrome nạp danh sách giọng chậm nên chờ
+// tối đa 1,5 giây.
+const VUNG_GIONG = { vi: ['vi'], en: ['en-nz', 'en-au', 'en-gb', 'en-us', 'en'] };
+export function timGiong() {
   const ss = window.speechSynthesis;
   if (!ss || !window.SpeechSynthesisUtterance) return Promise.resolve(null);
-  const chon = () => ss.getVoices().find((v) => /^vi([-_]|$)/i.test(v.lang)) || null;
+  const cua = (vung) => ss.getVoices().find((v) => `${v.lang.toLowerCase().replace('_', '-')}-`.startsWith(`${vung}-`));
+  const chon = () => VUNG_GIONG[ngonNgu()].map(cua).find(Boolean) || null;
   const co_san = chon();
   if (co_san) return Promise.resolve(co_san);
   return new Promise((ok) => {
@@ -182,7 +187,7 @@ export function docTo(chu, giong) {
   if (!ss) return;
   ss.cancel();
   const u = new SpeechSynthesisUtterance(chu);
-  u.lang = giong?.lang || 'vi-VN';
+  u.lang = giong?.lang || { vi: 'vi-VN', en: 'en-NZ' }[ngonNgu()];
   if (giong) u.voice = giong;
   u.rate = 0.9;
   ss.speak(u);

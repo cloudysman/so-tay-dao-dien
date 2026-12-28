@@ -7,6 +7,7 @@
 import { TUI_MU } from '../../noi_dung_b1.js';
 import { lay, dat } from '../../db.js';
 import { h, icon, nut, hinhNhanVat, thongBao, xacNhan, moLopPhu, chanChamTrong, cho, tuCao } from '../../ui.js';
+import { dich } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { xao, lapLanh, phaoGiay, itChuyenDong } from '../../hieu_ung.js';
 import { khungB1, nutTiep } from './khung.js';
@@ -43,7 +44,10 @@ const hinhMon = (mon, lop) => (mon.anh ? hinhNhanVat(mon.anh, lop)
 
 // Tên món đứng riêng (trên túi, thẻ mở túi, 3 thẻ của câu) viết hoa chữ đầu như nhãn ở các trò khác;
 // trong câu của lớp và câu lệnh cho Flow, tên giữ chữ thường.
-const nhanMon = (mon) => mon.ten.charAt(0).toUpperCase() + mon.ten.slice(1);
+const nhanMon = (mon) => {
+  const ten = dich(mon.ten);
+  return ten.charAt(0).toUpperCase() + ten.slice(1);
+};
 
 const soiMoi = () => TUI_MU.soi_loi.map(() => null);
 
@@ -92,6 +96,8 @@ export function manTuiMu() {
     if (b === 3) return tt.buoc > 3 || soiXong();
     return b === 4 && soiXong();
   };
+  const thanh = h('ol', { class: 'tm-thanh', 'aria-label': 'Các bước' }, nut_buoc.map((b) => h('li', {}, b)));
+
   const capNhatBuoc = () => {
     nut_buoc.forEach((el, b) => {
       el.disabled = !denDuoc(b);
@@ -100,6 +106,9 @@ export function manTuiMu() {
       el.classList.toggle('xong', daXong(b));
     });
     chan.hidden = laMoi() || tt.buoc === TUI_MU.buoc.length - 1;
+    const dang = nut_buoc[tt.buoc].getBoundingClientRect(); // điện thoại: cuộn thanh ngang cho thấy bước đang làm
+    const khung = thanh.getBoundingClientRect();
+    thanh.scrollLeft += dang.left - khung.left - (khung.width - dang.width) / 2;
   };
 
   function denBuoc(b) {
@@ -213,7 +222,7 @@ export function manTuiMu() {
   // Bước 4: câu của lớp và câu lệnh cho Flow.
   function buocCau() {
     const [nv, lam, noi] = LOAI.map((l) => TUI_MU[l][tt.chon[l]]);
-    const lenh = TUI_MU.cau_lenh(nv.mo_ta || nv.ten, lam.ten, noi.ten);
+    const lenh = dich(TUI_MU.cau_lenh(dich(nv.mo_ta || nv.ten), dich(lam.ten), dich(noi.ten)));
     const o_lenh = h('textarea', { class: 'tm-lenh', readonly: true, rows: 4, 'aria-label': 'Câu lệnh cho Flow', value: lenh });
     tuCao(o_lenh);
     const chep = async () => {
@@ -234,7 +243,7 @@ export function manTuiMu() {
         thongBao(ok ? 'Đã chép câu lệnh.' : 'Chưa chép được. Bấm giữ vào câu lệnh rồi chọn Sao chép.', { ms: 4500 });
       }
     };
-    const phan = TUI_MU.cau_lop(nv.ten, lam.ten, noi.ten);
+    const phan = TUI_MU.cau_lop(dich(nv.ten), dich(lam.ten), dich(noi.ten));
     return h('div', { class: 'tm-cau' },
       h('div', { class: 'tm-cau-trai' },
         h('div', { class: 'tm-ba' }, [nv, lam, noi].map((m, j) => h('div', { class: `tm-mon tm-mon-${j}` },
@@ -310,7 +319,8 @@ export function manTuiMu() {
     ve();
   }
 
-  k.than.replaceChildren(h('ol', { class: 'tm-thanh', 'aria-label': 'Các bước' }, nut_buoc.map((b) => h('li', {}, b))), vung, chan);
+  k.than.replaceChildren(thanh, vung, chan);
+  requestAnimationFrame(capNhatBuoc); // lúc này màn đã nằm trong trang nên đo được chỗ của từng bước
   ve();
   return { el: k.el, don_dep: k.don_dep };
 }

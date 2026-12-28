@@ -2,6 +2,7 @@
 // rồi cắt khung (mặc định 4:3; tranh nhân vật 3:4). Kéo ảnh, chụm hai ngón hoặc bấm nút để phóng to, thu nhỏ.
 // Tờ giấy gấp làm bốn thì cắt một lần ra 4 khung (chia_4).
 import { h, nut, moLopPhu, thongBao } from './ui.js';
+import { dich } from './dich.js';
 
 const CANH_TOI_DA = 1600;
 const CHO_NEN_MS = 300;
@@ -301,13 +302,13 @@ export function catAnh(nguon_vao, cat_cu = null, { ti_le = 4 / 3, chia_4 = false
       on: async () => {
         const chu = nut_xong.querySelector('span');
         nut_xong.disabled = true;
-        chu.textContent = 'Đang cắt…';
+        chu.textContent = dich('Đang cắt…');
         try {
           ket_thuc(await cat());
         } catch {
           // máy hết RAM giữa chừng: ảnh và khung còn nguyên, em bấm lại được
           nut_xong.disabled = false;
-          chu.textContent = 'Xong';
+          chu.textContent = dich('Xong');
           thongBao('Chưa cắt được ảnh, bấm Xong lại nhé.', { ms: 4000 });
         }
       },

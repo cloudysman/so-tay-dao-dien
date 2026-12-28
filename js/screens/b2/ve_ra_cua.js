@@ -2,6 +2,7 @@
 import { CHUNG, VE, CHANG } from '../../noi_dung_b2.js';
 import { lay, coAnh } from '../../db.js';
 import { h, nut } from '../../ui.js';
+import { dich, cuaEm } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { keuCanh } from '../../tieng_canh.js';
 import { lac, lapLanh, cuonToi, itChuyenDong } from '../../hieu_ung.js';
@@ -12,7 +13,7 @@ import { hinhNv } from './hat_giong.js';
 const TRON = [2, 0, 3, 1]; // thứ tự bày bốn chặng ở câu 1
 
 export function manVeRaCua() {
-  const k = khungB2('ve-ra-cua', { ten_dich: CHUNG.len_dinh });
+  const k = khungB2('ve-ra-cua', { ten_ve: CHUNG.len_dinh });
   const kho = khoAnh(k);
   const luu = (moi, gui) => luuTT('ve-ra-cua', moi, { gui });
 
@@ -36,7 +37,7 @@ export function manVeRaCua() {
           el.disabled = true;
           el.classList.add('dung');
           nui.children[n].classList.add('sang');
-          nui.children[n].append(CHANG[p].ten);
+          nui.children[n].append(dich(CHANG[p].ten));
           keu('dung');
           toi += 1;
           if (toi === 4) {
@@ -53,7 +54,7 @@ export function manVeRaCua() {
     2() {
       const tt = docTT('ve-ra-cua');
       const tiep = nut('Tiếp', { bieu_tuong: 'chevron_right', kieu: 'chinh', lop: 'nut-to', on: () => sang(3) });
-      const ds = CHANG_4.map((p, i) => ({ id: p, ten: `${i + 1}. ${CHANG[p].ten}`, mau: CHANG[p].nen }));
+      const ds = CHANG_4.map((p, i) => ({ id: p, ten: `${i + 1}. ${dich(CHANG[p].ten)}`, mau: CHANG[p].nen }));
       const xet = (c) => { tiep.disabled = !c.length; tiep.classList.toggle('moi-bam', !!c.length); };
       xet(tt.c2 || []);
       return [cauSo(2, VE.c2), nhomChon({ nhan: VE.c2, ds, chon: tt.c2, nhieu: true, lop: 'n2-doi to', khi_doi: (c, el) => { luu({ c2: c }); lapLanh(el, 5); xet(c); } }).el,
@@ -101,7 +102,7 @@ export function manVeRaCua() {
     }
     const ten = String(lay('ho_so')?.biet_danh || '');
     k.xong({ tieu_de: VE.co_ve, hinh: 'pai_luon', noi_dung: [
-      h('div', { class: `n2-ve${moi ? ' moi' : ''}` }, hinhB2('ve_tau', 'n2-ve-nen'), h('div', { class: 'n2-ve-chu' }, h('p', { class: 'n2-ve-ten', text: VE.ten_ve }), h('p', { class: 'n2-ve-ga', text: VE.ga }), ten ? h('p', { class: 'n2-ve-khach' }, `${VE.khach} `, h('b', { text: ten })) : null), h('div', { class: 'n2-ve-cuong' }, hinhNv(docHat(), kho, 'n2-ve-nv'))),
+      h('div', { class: `n2-ve${moi ? ' moi' : ''}` }, hinhB2('ve_tau', 'n2-ve-nen'), h('div', { class: 'n2-ve-chu' }, h('p', { class: 'n2-ve-ten', text: VE.ten_ve }), h('p', { class: 'n2-ve-ga', text: VE.ga }), ten ? h('p', { class: 'n2-ve-khach' }, VE.khach, ' ', h('b', {}, cuaEm(ten))) : null), h('div', { class: 'n2-ve-cuong' }, hinhNv(docHat(), kho, 'n2-ve-nv'))),
       doanTau(moi), h('p', { class: 'n2-loi-giua', text: VE.mang })], xem_lai: () => sang(1) });
     if (moi) keuCanh('tau');
   };

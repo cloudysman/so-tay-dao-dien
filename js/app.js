@@ -12,6 +12,7 @@
 // Bài làm lưu trên máy (db.js). Người lớn bật Nộp kết quả cho thầy thì gửi thêm bảng tóm tắt (nop_ket_qua.js).
 import { napTatCa, lay, ghiHet, suKien, xinLuuBen } from './db.js';
 import { h, icon, dongLopPhuKhiRoiMan, chanChamTrong } from './ui.js';
+import { dich, ngonNgu, ngonNguDaChon, napTiengAnh } from './dich.js';
 import { timHoatDong } from './content.js';
 import { manChao } from './screens/chao.js';
 import { manTrangChu } from './screens/trang_chu.js';
@@ -165,7 +166,19 @@ for (const loai of ['gesturestart', 'gesturechange']) document.addEventListener(
 // Vuốt để cuộn trang thì trình duyệt báo pointercancel, không báo pointerup. Bấm nút bằng bàn phím thì chỉ có click.
 for (const loai of ['pointerup', 'click', 'input']) document.addEventListener(loai, () => { da_dung = true; }, { capture: true, once: true });
 
+// Bản tiếng Anh (link /join, /homework hoặc nút đổi ngôn ngữ): nạp bảng câu rồi mới vẽ màn đầu tiên. Thêm app vào màn hình
+// chính thì tên app và địa chỉ mở đầu cũng theo tiếng Anh.
+async function moTiengAnh() {
+  await napTiengAnh();
+  if (ngonNgu() !== 'en') return;
+  document.documentElement.lang = 'en';
+  document.title = dich('Sổ tay đạo diễn');
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').content = dich('Sổ tay');
+  document.querySelector('link[rel="manifest"]').href = 'manifest_en.webmanifest';
+}
+
 async function khoiDong() {
+  if (ngonNguDaChon() === 'en') await moTiengAnh();
   try {
     await napTatCa();
   } catch (e) {

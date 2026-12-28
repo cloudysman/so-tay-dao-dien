@@ -4,7 +4,8 @@
 // Màn kết: câu nối sang phần thầy giảng trên màn chiếu (chưa nhắc Ngôi nhà phim, slide sau mới mở).
 import { CHUNG, DO_VUI } from '../../noi_dung_b1.js';
 import { h, icon, nut, chanChamTrong } from '../../ui.js';
-import { keu, timGiongViet, docTo, dungDoc } from '../../am_thanh.js';
+import { dich } from '../../dich.js';
+import { keu, timGiong, docTo, dungDoc } from '../../am_thanh.js';
 import { xao, lapLanh } from '../../hieu_ung.js';
 import { khungB1, oLoiNhac, manKet, nutTiep, nutChoiLai } from './khung.js';
 import { luotMoi } from '../../ket_qua.js';
@@ -23,7 +24,7 @@ export function manDoVui() {
 
   const nut_doc = nut('Nghe đọc', { bieu_tuong: 'speakerphone', kieu: 'phu', on: () => docTo(doc(), giong) });
   nut_doc.hidden = true;
-  timGiongViet().then((v) => {
+  timGiong().then((v) => {
     giong = v;
     nut_doc.hidden = !v;
   });
@@ -34,7 +35,7 @@ export function manDoVui() {
     const ds = xao(c.dap_an);
     const chon = new Set();
     let da_cham = false;
-    doc = () => `${c.hoi} ${ds.map((d) => d.chu).join('. ')}.`;
+    doc = () => `${dich(c.hoi)} ${ds.map((d) => dich(d.chu)).join('. ')}.`;
 
     const o = ds.map((d) => h('button', { type: 'button', class: 'dv-o', 'aria-pressed': 'false' },
       h('span', { class: 'dv-hinh', 'aria-hidden': 'true', text: d.hinh }),
@@ -76,10 +77,10 @@ export function manDoVui() {
             h('span', { class: 'an', text: d.dung ? 'Đáp án đúng' : 'Chưa đúng' }));
         }
       });
-      const ket_luan = dung_het ? CHUNG.dung : CHUNG.sai;
+      const nhan_xet = `${dich(dung_het ? CHUNG.dung : CHUNG.sai)} ${dich(c.giai_thich)}`;
       nhac.el.hidden = false;
-      nhac.hien(dung_het ? 'pai_cuoi_lon' : 'mai_soi_kinh_lup', `${ket_luan} ${c.giai_thich}`, dung_het ? 'dung' : 'sai');
-      doc = () => `${ket_luan} ${c.giai_thich}`;
+      nhac.hien(dung_het ? 'pai_cuoi_lon' : 'mai_soi_kinh_lup', nhan_xet, dung_het ? 'dung' : 'sai');
+      doc = () => nhan_xet;
       keu(dung_het ? 'dung' : 'sai');
       if (dung_het) lapLanh(o[ds.findIndex((d) => d.dung)]);
       nut_kiem?.remove();

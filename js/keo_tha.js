@@ -10,7 +10,7 @@
 import { chuyenDong, itChuyenDong, lac } from './hieu_ung.js';
 
 const NGUONG = 8; // kéo xa hơn chừng này (px) mới tính là kéo, gần hơn là chạm
-const CHO_CLICK = 600; // ms: cú click đến trong khoảng này sau khi đã xử lý lúc nhấc tay thì bỏ qua
+const CHO_CLICK = 3000; // ms: cú click đến trong khoảng này sau khi đã xử lý lúc nhấc tay thì bỏ qua (máy bận thì click tới muộn)
 const CHO_SAU_KHI_DAT = 1500; // ms: chạm thêm vào chỗ đặt ngay sau khi đặt đúng (chạm đúp, ấn thẻ vào) thì bỏ qua
 // Màn nhỏ (điện thoại xoay ngang, chữ phóng to) có chỗ đặt nằm ngoài màn hình: giữ thẻ đang kéo ở sát mép trên
 // (ngay dưới đầu trang) hay mép dưới màn hình thì trang tự cuộn, thẻ vẫn nằm dưới ngón tay.
@@ -27,11 +27,11 @@ export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTro
   let keo = null; // { the, id, x0, y0, dx, dy, dang_keo, dich }
   let luc_dat_dung = -Infinity; // lúc vừa đặt đúng một thẻ: lời khen, lý do của Pai không bị lời nhắc chạm thay mất
   // Chạm được xử lý ngay lúc nhấc tay (pointerup), vì có lúc trình duyệt không gửi click sau một cú chạm nhanh.
-  // Cú click đi kèm cú chạm đó (hoặc đi sau một lần kéo) thì bỏ qua. Click từ bàn phím không có pointerup
-  // đi trước nên vẫn được xử lý.
+  // Cú click đi kèm cú chạm đó (hoặc đi sau một lần kéo) thì bỏ qua. Click từ bàn phím (detail = 0) vẫn được
+  // xử lý.
   const da_xu_ly = new WeakMap(); // phần tử → lúc vừa xử lý
   const daXuLy = (el) => da_xu_ly.set(el, performance.now());
-  const boQuaClick = (el) => performance.now() - (da_xu_ly.get(el) ?? -Infinity) < CHO_CLICK;
+  const boQuaClick = (e) => e.detail > 0 && performance.now() - (da_xu_ly.get(e.currentTarget) ?? -Infinity) < CHO_CLICK;
 
   // Chỗ đặt dưới ngón tay; nếu ngón tay ở ngoài thì lấy chỗ đè lên thẻ nhiều nhất (từ 30% diện tích thẻ).
   const dichTai = (x, y, r_the) => {
@@ -221,7 +221,7 @@ export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTro
       daXuLy(d.el);
       chamDich(d);
     });
-    d.el.addEventListener('click', () => { if (!boQuaClick(d.el)) chamDich(d); });
+    d.el.addEventListener('click', (e) => { if (!boQuaClick(e)) chamDich(d); });
   });
   goc.addEventListener('keydown', (e) => { if (e.key === 'Escape') boChon(); });
 
@@ -231,7 +231,7 @@ export function taoKeoTha({ goc, cho_dat, khiDat, khiChon = () => {}, khiChamTro
       the.classList.add('the-keo');
       the.setAttribute('aria-pressed', 'false');
       the.addEventListener('pointerdown', xuong);
-      the.addEventListener('click', () => { if (!boQuaClick(the)) chonThe(the); });
+      the.addEventListener('click', (e) => { if (!boQuaClick(e)) chonThe(the); });
     },
   };
 }

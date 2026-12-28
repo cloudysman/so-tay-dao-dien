@@ -3,9 +3,10 @@
 import { BUOI, duongDan } from '../content.js';
 import { lay } from '../db.js';
 import { h, icon, hinhNhanVat, giuDeMo } from '../ui.js';
+import { cuaEm } from '../dich.js';
 import { tienDo, tongSao } from '../tien_do.js';
 import { buoiMo, nenVaoLop, theoDoiBuoi } from '../mo_buoi.js';
-import { oAvatar, daiNhacLuuBai, daiDiaChiMoi } from './chao.js';
+import { oAvatar, daiNhacLuuBai, daiDiaChiMoi, nutNgonNgu } from './chao.js';
 import { theNgonNui } from './b2/the_nui.js';
 
 function hangHoatDong(so, hd) {
@@ -53,13 +54,13 @@ export function manTrangChu() {
       h('a', { class: 'chu-avatar', href: '#/chao', 'aria-label': 'Đổi hình đại diện và biệt danh' }, oAvatar(ho_so.avatar, 72),
         h('span', { class: 'doi' }, icon('pencil', { co: 18 }))),
       h('div', { class: 'chu-ten' },
-        h('h1', { class: 'tieu-de', tabindex: '-1' }, 'Sổ tay của đạo diễn ', h('span', { class: 'biet-danh', text: ho_so.biet_danh })),
+        h('h1', { class: 'tieu-de', tabindex: '-1' }, 'Sổ tay của đạo diễn ', h('span', { class: 'biet-danh' }, cuaEm(ho_so.biet_danh))),
         h('p', { class: 'tong-sao' }, icon('star', { co: 24, to_mau: true }), h('span', { text: `Em có ${sao} ngôi sao` }))),
       hinhNhanVat('pai_vui_chao', 'chu-pai')),
     daiDiaChiMoi() || daiNhacLuuBai(true),
     dang_mo.length ? h('ol', { class: 'luoi-buoi' }, dang_mo.map((b) => theBuoi(b, true)))
       : h('p', { class: 'nhac chu-chua-mo', role: 'status' }, icon('lock', { co: 22 }), h('span', { text: 'Thầy chưa mở buổi nào. Em chờ thầy một chút nhé.' })),
     chua_mo.length ? h('ol', { class: 'luoi-buoi' }, chua_mo.map((b) => theBuoi(b, false, b === sap_hoc))) : null,
-    h('footer', { class: 'chu-cuoi' }, nut_bo_me));
+    h('footer', { class: 'chu-cuoi' }, nut_bo_me, nutNgonNgu()));
   return { el, don_dep: theoDoiBuoi(), theo_buoi: true };
 }

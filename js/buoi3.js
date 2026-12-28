@@ -1,7 +1,8 @@
-// Dữ liệu buổi 3 mà nhiều hoạt động cùng đọc: số cảnh, cảnh Cao trào, bảng Nhân vật × Cảnh.
+// Dữ liệu buổi 3 mà nhiều hoạt động cùng đọc: số cảnh, cảnh của chặng "Ôi không!" (khoá cao_trao), bảng Nhân vật × Cảnh.
 // Bảng lưu dạng { ds: [{ id, ten, canh: [số cảnh] }], chinh: id nhân vật chính }.
 import { KHOA_B3 } from './content.js';
 import { lay } from './db.js';
+import { dich } from './dich.js';
 
 export const TOI_DA_NV = 6;
 
@@ -32,18 +33,22 @@ export function nvChinh() {
   return b.ds.find((nv) => nv.id === b.chinh && coTen(nv)) || null;
 }
 
-// [3, 4, 5] -> "3, 4 và 5"
-export function noiSo(ds) {
+// [3, 4, 5] -> "3, 4 và 5". noi: từ nối, bình thường theo ngôn ngữ đang dùng; bản gửi cho thầy thì luôn là "và".
+export function noiSo(ds, noi = dich('và')) {
   if (ds.length <= 1) return ds.join('');
-  return `${ds.slice(0, -1).join(', ')} và ${ds[ds.length - 1]}`;
+  return `${ds.slice(0, -1).join(', ')} ${noi} ${ds[ds.length - 1]}`;
 }
 
-// Câu giới thiệu 20 giây (buổi 3): ghép số cảnh, cảnh Cao trào, nhân vật chính và điều bạn ấy muốn (muon: chữ em gõ).
-export function cauGioiThieu(muon) {
+// Ba câu giới thiệu 20 giây (buổi 3): số cảnh, cảnh của chặng "Ôi không!", nhân vật chính và điều bạn ấy muốn (muon: chữ em gõ).
+// noi: xem noiSo; boc: bọc từng chỗ điền, để màn Giới thiệu tô được các chỗ đó sau khi câu đã đổi sang tiếng Anh.
+export function cauGioiThieu(muon, { noi, boc = (x) => x } = {}) {
   const n = soCanh();
   const ct = caoTrao();
-  const chinh = nvChinh();
   const m = typeof muon === 'string' ? muon.trim().replace(/[.!?…\s]+$/, '') : '';
-  return `Phim của tớ có ${n || '___'} cảnh. Cao trào là cảnh số ${ct.length ? noiSo(ct) : '___'}. `
-    + `Nhân vật chính là ${chinh ? chinh.ten.trim() : '___'}, bạn ấy muốn ${m || '___'}.`;
+  const cho = (x) => boc(x || '___');
+  return [
+    `Phim của tớ có ${cho(n && String(n))} cảnh.`,
+    ct.length > 1 ? `Chặng "Ôi không!" ở các cảnh ${cho(noiSo(ct, noi))}.` : `Chặng "Ôi không!" ở cảnh ${cho(noiSo(ct))}.`,
+    `Nhân vật chính là ${cho(nvChinh()?.ten.trim())}, bạn ấy muốn ${cho(m)}.`,
+  ];
 }

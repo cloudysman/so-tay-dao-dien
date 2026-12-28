@@ -202,16 +202,22 @@ a { color: inherit; }
   .chao-mai { grid-area: mai; }
   .chao-pai, .chao-mai { max-height: clamp(120px, 19vh, 180px); }
 }
+/* Nút đổi ngôn ngữ: một hàng nhỏ ở góc phải; màn rộng thì nằm ngang hàng với Pai và Mai */
+.chao-ngon-ngu { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.chao-ngon-ngu .nut { min-height: 44px; padding: 0 14px; font-size: 17px; }
+@media (min-width: 1100px) {
+  .chao-ngon-ngu + .chao-canh { margin-top: -52px; }
+}
 .chao-the { max-width: 760px; margin: 16px auto 0; }
 .chao-the .tieu-de { font-size: clamp(26px, 3.4vw, 34px); }
 .luoi-avatar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 16px 0 20px;
 }
 @media (min-width: 760px) {
-  .luoi-avatar { grid-template-columns: repeat(6, 1fr); }
+  .luoi-avatar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 .chon-avatar {
   display: flex;
@@ -229,9 +235,20 @@ a { color: inherit; }
   touch-action: manipulation;
 }
 .chon-avatar[aria-checked="true"] { border-color: var(--cam); background: #FFE4C7; }
+@media (max-width: 600px) {
+  .chon-avatar { min-height: 108px; padding-block: 8px; }
+}
 @media (max-width: 340px) { /* điện thoại hẹp hoặc đang bật chữ to */
   .luoi-avatar { gap: 8px; }
-  .chon-avatar { padding: 12px 2px; }
+  .chon-avatar { padding-inline: 2px; }
+}
+/* Tên hình bằng tiếng Anh dài hơn (Microphone, Headphones) */
+@media (max-width: 430px) {
+  :lang(en) .luoi-avatar { gap: 8px; }
+  :lang(en) .chon-avatar { padding-inline: 2px; font-size: clamp(13px, 3.85vw, 16px); }
+}
+@media (max-width: 340px) {
+  :lang(en) .luoi-avatar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .nhan-o { display: block; margin-bottom: 8px; font: 800 21px/1.2 var(--chu-nut); }
 .o-nhap {
@@ -344,7 +361,8 @@ a { color: inherit; }
 .sao.co-sao, .co-sao { color: #F2A900; }
 .mui-ten { flex: none; margin-left: auto; color: #9AA5B1; }
 
-.chu-cuoi { display: flex; justify-content: center; margin-top: 32px; }
+.chu-cuoi { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; }
+.nut-ngon-ngu { flex: none; white-space: nowrap; }
 .nut-bo-me { position: relative; overflow: hidden; }
 .nut-bo-me > * { position: relative; z-index: 1; }
 .nut-bo-me small { color: var(--mo); font: 15px var(--chu-thuong); }
@@ -422,6 +440,9 @@ a { color: inherit; }
   overflow: hidden;
 }
 .o-chu::placeholder, .o-nhap::placeholder { color: #8A96A3; }
+@media (max-width: 345px) {
+  .o-nhap::placeholder { font-size: 0.84em; } /* màn rất hẹp: gợi ý nằm gọn trong ô */
+}
 .khoi-duoi { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .nut-anh-nho {
   width: 120px;
@@ -456,10 +477,12 @@ a { color: inherit; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   height: 100%;
+  padding: 0 8px;
   color: var(--mo);
-  font: 800 22px var(--chu-nut);
+  font: 800 clamp(18px, 5.6vw, 22px)/1.2 var(--chu-nut);
+  text-align: center;
 }
 
 .khoi-link { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
@@ -691,6 +714,10 @@ a { color: inherit; }
 }
 
 /* ---------- Mục bố mẹ, thầy ---------- */
+@media (max-width: 600px) { /* nút về và nút đổi ngôn ngữ một hàng, tên trang ở hàng dưới */
+  .man-bo-me .dau { flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; }
+  .man-bo-me .dau-chu { flex: 1 0 100%; order: 1; }
+}
 .man-bo-me .the { margin-top: 16px; }
 .bm-the h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 900 23px/1.2 var(--chu-tieu-de); }
 .bm-the p { margin: 8px 0 0; }
@@ -755,6 +782,13 @@ a { color: inherit; }
 .hop-loi { margin: 0; color: var(--mo); }
 .hop-nut { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; margin-top: 12px; }
 .hop-xem-truoc { max-width: 100%; max-height: 56vh; border: 2px solid var(--vien); border-radius: 16px; background: var(--kem); }
+
+@media (max-height: 620px) { /* điện thoại nhỏ hoặc nằm ngang: nút của hộp vẫn thấy ngay */
+  .hop { gap: 6px; padding: 16px; }
+  .hop-hinh { width: 72px; }
+  .hop-tieu-de { font-size: 22px; }
+  .hop-xem-truoc { max-height: 34vh; }
+}
 
 /* Bảng vẽ, khung cắt ảnh */
 .bang-ve { background: var(--kem); }

@@ -1,11 +1,12 @@
-// Các khối của buổi 3 (Chia cảnh và nhân vật): ảnh bảng phân cảnh, số cảnh, cảnh Cao trào,
+// Các khối của buổi 3 (Chia cảnh và nhân vật): ảnh bảng phân cảnh, số cảnh, cảnh của chặng "Ôi không!",
 // bảng Nhân vật × Cảnh, phác thảo nhân vật chính, câu giới thiệu 20 giây, đồng hồ, bài về nhà.
 import { PHAN } from '../content.js';
 import { docHat } from '../buoi2.js';
 import { lay, dat, datNgay } from '../db.js';
 import { h, icon, nut, thongBao, xacNhan, chanChamTrong } from '../ui.js';
+import { dich, dieuMuon, cuaEm } from '../dich.js';
 import { khoaKhoi } from '../tien_do.js';
-import { TOI_DA_NV, soCanh, caoTrao, bangNv, coTen, nvCoTen, canhCua, nvChinh, noiSo } from '../buoi3.js';
+import { TOI_DA_NV, soCanh, caoTrao, bangNv, coTen, nvCoTen, canhCua, nvChinh, noiSo, cauGioiThieu } from '../buoi3.js';
 import { oAnh } from './o_anh.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -55,7 +56,7 @@ export function khoiBuoi3(ctx) {
       nhac('bulb', k.goi_y));
   };
 
-  // a. Cảnh Cao trào: chọn được nhiều cảnh.
+  // a. Cảnh của chặng "Ôi không!": chọn được nhiều cảnh.
   const caoTraoKhoi = (k) => {
     const khoa = khoaCua(k);
     const luoi = h('div', { class: 'hang-canh', role: 'group', 'aria-label': k.hoi });
@@ -78,7 +79,7 @@ export function khoiBuoi3(ctx) {
       }
       [...luoi.children].forEach((b, i) => b.setAttribute('aria-pressed', String(chon.includes(i + 1))));
       const du = chon.length >= 2;
-      loi_nhac.replaceChildren(icon(du ? 'check' : 'bulb', { co: 22 }), h('span', { text: du ? 'Cao trào có ít nhất 2 cảnh rồi.' : k.goi_y }));
+      loi_nhac.replaceChildren(icon(du ? 'check' : 'bulb', { co: 22 }), h('span', { text: du ? 'Chặng "Ôi không!" có ít nhất 2 cảnh rồi.' : k.goi_y }));
       thieu.hidden = n > 0;
       loi_nhac.hidden = n === 0;
     });
@@ -112,18 +113,18 @@ export function khoiBuoi3(ctx) {
       const co_chinh = ds.some((nv) => nv.id === chinh && coTen(nv));
       ds.forEach((nv, i) => {
         const r = hang.get(nv.id);
-        const ten = nv.ten.trim() || `nhân vật ${i + 1}`;
+        const ten = nv.ten.trim() || dich(`nhân vật ${i + 1}`);
         const la_nhat = nhieu_nhat > 0 && dem[i] === nhieu_nhat;
         r.tr.classList.toggle('nhieu-nhat', la_nhat);
         r.dem.replaceChildren(h('span', { text: String(dem[i]) }), la_nhat ? icon('star', { co: 20, to_mau: true }) : '');
         r.tich.forEach((b, c) => {
           b.setAttribute('aria-pressed', String(nv.canh.includes(c + 1)));
-          b.setAttribute('aria-label', `${ten} có ở cảnh ${c + 1}`);
+          b.setAttribute('aria-label', dich(`${ten} có ở cảnh ${c + 1}`));
         });
         const la_chinh = co_chinh && nv.id === chinh;
-        r.vai.textContent = la_chinh ? 'Chính' : co_chinh ? 'Phụ' : 'Chọn';
+        r.vai.textContent = dich(la_chinh ? 'Chính' : co_chinh ? 'Phụ' : 'Chọn');
         r.vai.setAttribute('aria-pressed', String(la_chinh));
-        r.vai.setAttribute('aria-label', la_chinh ? `${ten} là nhân vật chính` : `Chọn ${ten} là nhân vật chính`);
+        r.vai.setAttribute('aria-label', dich(la_chinh ? `${ten} là nhân vật chính` : `Chọn ${ten} là nhân vật chính`));
         r.vai.disabled = !coTen(nv);
       });
       nut_them.disabled = ds.length >= TOI_DA_NV;
@@ -187,7 +188,7 @@ export function khoiBuoi3(ctx) {
     if (n) veLai();
 
     const dau_hieu = [
-      [CAO_TRAO.icon, 'Gặp chuyện ở phần Cao trào'],
+      [CAO_TRAO.icon, 'Gặp chuyện ở chặng "Ôi không!"'],
       ['star', 'Có mặt ở nhiều cảnh'],
       [PHAN.p3.icon, 'Là nhân vật giải quyết vấn đề'],
     ];
@@ -198,7 +199,7 @@ export function khoiBuoi3(ctx) {
       n ? [
         h('div', { class: 'bang-cuon' }, bang),
         h('div', { class: 'chu-giai' },
-          ct.length ? h('span', {}, h('i', { class: 'o-mau ngoc' }), h('span', { text: 'Cột xanh ngọc: cảnh Cao trào' })) : null,
+          ct.length ? h('span', {}, h('i', { class: 'o-mau ngoc' }), h('span', { text: 'Cột xanh ngọc: cảnh của chặng "Ôi không!"' })) : null,
           h('span', {}, h('i', { class: 'o-mau vang' }), h('span', { text: 'Dòng tô vàng: có ở nhiều cảnh nhất' }))),
         h('div', { class: 'khoi-duoi' }, nut_them, nhac_du),
       ] : h('div', { class: 'thieu' }, nhac('alert_triangle', 'Em chọn số cảnh ở bài Bảng phân cảnh trước nhé.'), nutSang('Mở Bảng phân cảnh', 'phan_canh')),
@@ -229,31 +230,25 @@ export function khoiBuoi3(ctx) {
       dat(khoa, p1);
       dat(`${khoa}.da_dien_san`, true);
     }
-    const n = soCanh();
-    const ct = caoTrao();
-    const chinh = nvChinh();
-    const dien = (gt) => h('span', { class: gt ? 'cho-dien ngan' : 'cho-dien ngan trong', text: gt || '___' });
-    const o_muon = h('span', { class: 'cho-dien' });
+    const cau = h('p', { class: 'cau-mau' });
     const nhac_b2 = nhac('bulb', 'Câu này lấy từ hạt giống câu chuyện ở buổi 2. Em sửa cho gọn nhé.');
-    const capNhatMuon = () => {
-      const v = lay(khoa, '').trim().replace(/[.!?…\s]+$/, '');
-      o_muon.textContent = v || '___';
-      o_muon.classList.toggle('trong', !v);
+    // Chỗ điền nằm giữa hai dấu riêng, đổi ngôn ngữ xong mới tách ra tô: chữ thường, chỗ điền xen kẽ nhau.
+    const capNhatCau = () => {
+      const phan = cauGioiThieu(dieuMuon(lay(khoa, '')), { boc: (x) => `\uE000${x}\uE000` }).map(dich).join(' ').split('\uE000');
+      cau.replaceChildren(...phan.map((x, i) => (i % 2 ? h('span', { class: `cho-dien${i < phan.length - 2 ? ' ngan' : ''}${x === '___' ? ' trong' : ''}` }, cuaEm(x)) : cuaEm(x))));
       nhac_b2.hidden = !(p1 && lay(khoa) === p1);
     };
     const o = ctx.oChu(khoa, 'Bạn ấy muốn gì?', 'Bạn ấy muốn…');
     o.id = 'o-muon';
-    o.addEventListener('input', capNhatMuon);
-    capNhatMuon();
+    o.addEventListener('input', capNhatCau);
+    capNhatCau();
     const thieu = [];
-    if (!n) thieu.push(nutSang('Chọn số cảnh', 'phan_canh'));
-    else if (!ct.length) thieu.push(nutSang('Chọn cảnh Cao trào', 'phan_canh'));
-    if (!chinh) thieu.push(nutSang('Chọn nhân vật chính', 'nhan_vat'));
+    if (!soCanh()) thieu.push(nutSang('Chọn số cảnh', 'phan_canh'));
+    else if (!caoTrao().length) thieu.push(nutSang('Chọn cảnh cho chặng "Ôi không!"', 'phan_canh'));
+    if (!nvChinh()) thieu.push(nutSang('Chọn nhân vật chính', 'nhan_vat'));
     return h('section', { class: 'the khoi-cau-mau rong' },
       h('h3', { text: 'Câu mẫu của em' }),
-      h('p', { class: 'cau-mau' },
-        'Phim của tớ có ', dien(n ? String(n) : ''), ' cảnh. Cao trào là cảnh số ', dien(ct.length ? noiSo(ct) : ''),
-        '. Nhân vật chính là ', dien(chinh ? chinh.ten.trim() : ''), ', bạn ấy muốn ', o_muon, '.'),
+      cau,
       thieu.length ? h('div', { class: 'thieu' }, nhac('alert_triangle', 'Còn chỗ trống. Em làm nốt bài này nhé:'), h('div', { class: 'hang-nut' }, thieu)) : null,
       h('label', { class: 'nhan-o', for: 'o-muon', text: 'Bạn ấy muốn gì?' }),
       o,
@@ -274,7 +269,7 @@ export function khoiBuoi3(ctx) {
     vong.append(svg('circle', { cx: 60, cy: 60, r: 52, class: 'dh-nen' }), vach);
     const so = h('span', { class: 'dh-so', role: 'timer', 'aria-label': 'Số giây còn lại' });
     const loi = h('p', { class: 'dh-loi', 'aria-live': 'polite' });
-    const nut_chay = nut('Bắt đầu', { bieu_tuong: 'player_play', kieu: 'chinh', lop: 'nut-to', on: () => (chay ? dung() : batDau()) });
+    const nut_chay = nut('Bắt đầu nói', { bieu_tuong: 'player_play', kieu: 'chinh', lop: 'nut-to', on: () => (chay ? dung() : batDau()) });
     const nut_lai = nut('Làm lại', { bieu_tuong: 'repeat', kieu: 'phu', lop: 'nut-to', on: () => lamLai() });
     const nhanNut = (chu, ic) => nut_chay.replaceChildren(...nut(chu, { bieu_tuong: ic }).childNodes);
     const ve = () => {
@@ -305,13 +300,13 @@ export function khoiBuoi3(ctx) {
       dung();
       con = TONG;
       loi.textContent = '';
-      nhanNut('Bắt đầu', 'player_play');
+      nhanNut('Bắt đầu nói', 'player_play');
       ve();
     };
     const xong = () => {
       chay = false;
       nhanNut('Nói lại', 'repeat');
-      loi.textContent = `Hết ${k.giay} giây. Giỏi lắm!`;
+      loi.textContent = dich(`Hết ${k.giay} giây. Giỏi lắm!`);
       if (lay(khoa) !== true) {
         datNgay(khoa, true);
         thongBao('Em đã nói xong phần giới thiệu.', { hinh: 'pai_cuoi_lon' });
@@ -323,7 +318,7 @@ export function khoiBuoi3(ctx) {
     return h('section', { class: 'the khoi-dong-ho rong' },
       h('h3', { text: `Đồng hồ ${k.giay} giây` }),
       h('div', { class: 'dh' }, h('div', { class: 'dh-mat' }, vong, so),
-        h('div', { class: 'dh-ben' }, h('p', { class: 'nhac', text: 'Bấm Bắt đầu rồi nói câu mẫu của em.' }), loi, h('div', { class: 'hang-nut' }, nut_chay, nut_lai))));
+        h('div', { class: 'dh-ben' }, h('p', { class: 'nhac', text: 'Bấm Bắt đầu nói, rồi nói câu mẫu của em.' }), loi, h('div', { class: 'hang-nut' }, nut_chay, nut_lai))));
   };
 
   // e. Bài về nhà: mỗi nhân vật 1 tranh, kèm câu bố mẹ hỏi.

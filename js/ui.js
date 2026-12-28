@@ -1,16 +1,18 @@
 // Các hàm dựng giao diện dùng chung: phần tử, biểu tượng, hộp xác nhận, lớp phủ, thông báo nhỏ.
 import './cham_nut.js';
 import { ICONS } from './icons.js';
+import { dich } from './dich.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// h('button', { class: 'nut', on: { click } }, 'Chữ', con...)
+// h('button', { class: 'nut', on: { click } }, 'Chữ', con...). Chữ và các nhãn này được đổi sang ngôn ngữ đang dùng.
+const NHAN_DOI_NGU = new Set(['aria-label', 'title', 'alt', 'placeholder']);
 export function h(the, thuoc_tinh = {}, ...con) {
   const el = document.createElement(the);
   for (const [k, v] of Object.entries(thuoc_tinh)) {
     if (v === undefined || v === null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'text') el.textContent = v;
+    else if (k === 'text') el.textContent = dich(v);
     else if (k === 'style' && typeof v === 'object') {
       for (const [ten, gt] of Object.entries(v)) {
         if (ten.startsWith('--')) el.style.setProperty(ten, gt);
@@ -21,11 +23,11 @@ export function h(the, thuoc_tinh = {}, ...con) {
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k === 'value') el.value = v;
     else if (k in el && typeof v !== 'string') el[k] = v;
-    else el.setAttribute(k, v === true ? '' : v);
+    else el.setAttribute(k, v === true ? '' : NHAN_DOI_NGU.has(k) ? dich(v) : v);
   }
   for (const c of con.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    el.append(c instanceof Node ? c : document.createTextNode(dich(String(c))));
   }
   return el;
 }
@@ -124,7 +126,7 @@ const CHO_CHAM_LAI = 300;
 const NHIP = 50;
 const dang_chan = new Set(); // các phần màn hình đang chặn
 let bo_cham = false; // bỏ cú bấm của ngón tay đang đặt trên màn hình
-const dangChan = (dich) => [...dang_chan].some((c) => c.vung.contains(dich));
+const dangChan = (phan_tu) => [...dang_chan].some((c) => c.vung.contains(phan_tu));
 export function chanChamTrong(vung = document, ms = CHO_CHAM_LAI) {
   const c = { vung };
   dang_chan.add(c);
@@ -335,7 +337,7 @@ export function hopLuuTep({ tieu_de, tep, xem_truoc, anh_xem }) {
       return;
     }
     try {
-      await navigator.share({ files: [tep], title: tieu_de });
+      await navigator.share({ files: [tep], title: dich(tieu_de) });
     } catch (e) {
       if (e.name !== 'AbortError') taiXuong();
     }

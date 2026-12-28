@@ -40,7 +40,7 @@ export const CHUNG = {
   vao_nui: 'Leo núi thôi',
   leo_tiep: 'Leo tiếp', xem_nui: 'Xem ngọn núi',
   nui_xong: 'Em đã lên tới đỉnh núi!',
-  nui_xong_loi: (mon) => `Ba lô của em ${mon === 8 ? 'đủ' : 'có'} ${mon} món. Em nhớ làm bài về nhà nhé.`,
+  nui_xong_loi: (mon) => (mon === 8 ? 'Ba lô của em đủ 8 món. Em nhớ làm bài về nhà nhé.' : `Ba lô của em có ${mon} món. Em nhớ làm bài về nhà nhé.`),
   cho_thay: 'Thầy sẽ mở hoạt động này khi cả lớp tới nơi. Em chờ một chút nhé.',
   chua_toi: 'Em làm xong hoạt động trước rồi mới tới đây nhé.',
   thay_mo: 'Thầy vừa mở hoạt động mới!',
@@ -105,18 +105,28 @@ export const XEP = {
 };
 
 // ----- 3. Hạt giống câu chuyện (slide 10 đến 12) -----
-// muon: ý gợi khi em bí (viết tiếp sau chữ "muốn").
+// la_gi: hoạt động đó là gì, hiện khi em chọn (lớp online có bạn chưa từng ăn Tết); muon: ý gợi khi em bí (viết tiếp sau chữ "muốn").
 export const TET = [
-  { id: 1, ten: 'Dọn dẹp, trang trí nhà', muon: ['tự tay trang trí nhà đón Tết', 'tìm lại món đồ chơi cũ', 'treo cành đào ở chỗ đẹp nhất'] },
-  { id: 2, ten: 'Đi chợ hoa, sắm Tết', muon: ['mua cành đào đẹp nhất chợ', 'chọn cây quất cho ông bà', 'đi chợ hoa cùng cả nhà'] },
-  { id: 3, ten: 'Gói bánh chưng, bánh tét', muon: ['gói một chiếc bánh thật vuông', 'thức canh nồi bánh cùng ông', 'tặng bà chiếc bánh tự gói'] },
-  { id: 4, ten: 'Tiễn ông Công ông Táo', muon: ['thả cá chép xuống hồ', 'nhờ cá chép chở lời chúc', 'cưỡi cá chép bay lên trời'] },
-  { id: 5, ten: 'Cơm tất niên', muon: ['nấu một món cho bữa tất niên', 'chờ bố về ăn cơm tất niên', 'mời bạn mới cùng ăn cơm'] },
-  { id: 6, ten: 'Giao thừa, pháo hoa', muon: ['xem pháo hoa ở chỗ cao nhất', 'thức tới giao thừa', 'tặng mẹ một bông pháo hoa'] },
-  { id: 7, ten: 'Xông đất', muon: ['là người xông đất đầu tiên', 'mang điều vui đến nhà bạn', 'chúc cả xóm một năm vui'] },
-  { id: 8, ten: 'Chúc Tết, lì xì', muon: ['nói một lời chúc thật hay', 'tự làm bao lì xì tặng em bé', 'biết trong bao lì xì có gì'] },
-  { id: 9, ten: 'Đi chùa, xin chữ', muon: ['xin một chữ thật đẹp', 'tự viết chữ tặng mẹ', 'đi chùa cùng bà'] },
-  { id: 10, ten: 'Thăm người thân', muon: ['về quê thăm ông bà', 'làm quà tặng cô chú', 'gặp lại người bạn ở quê'] },
+  { id: 1, ten: 'Dọn dẹp, trang trí nhà', la_gi: 'Trước Tết, cả nhà lau dọn rồi bày hoa cho đẹp.',
+    muon: ['tự tay trang trí nhà đón Tết', 'tìm lại món đồ chơi cũ', 'treo cành đào ở chỗ đẹp nhất'] },
+  { id: 2, ten: 'Đi chợ hoa, sắm Tết', la_gi: 'Ở chợ hoa có cành đào, cành mai và cây quất.',
+    muon: ['mua cành đào đẹp nhất chợ', 'chọn cây quất cho ông bà', 'đi chợ hoa cùng cả nhà'] },
+  { id: 3, ten: 'Gói bánh chưng, bánh tét', la_gi: 'Bánh làm từ gạo nếp, đậu xanh và thịt, gói bằng lá rồi luộc nhiều giờ.',
+    muon: ['gói một chiếc bánh thật vuông', 'thức canh nồi bánh cùng ông', 'tặng bà chiếc bánh tự gói'] },
+  { id: 4, ten: 'Tiễn ông Công ông Táo', la_gi: 'Ông Công ông Táo trông bếp cho cả nhà. Trước Tết, các ông cưỡi cá chép về trời.',
+    muon: ['thả cá chép xuống hồ', 'nhờ cá chép chở lời chúc', 'cưỡi cá chép bay lên trời'] },
+  { id: 5, ten: 'Cơm tất niên', la_gi: 'Bữa cơm cuối năm, cả nhà ngồi ăn cùng nhau.',
+    muon: ['nấu một món cho bữa tất niên', 'chờ bố về ăn cơm tất niên', 'mời bạn mới cùng ăn cơm'] },
+  { id: 6, ten: 'Giao thừa, pháo hoa', la_gi: 'Giao thừa là nửa đêm, lúc năm cũ hết và năm mới tới.',
+    muon: ['xem pháo hoa ở chỗ cao nhất', 'thức tới giao thừa', 'tặng mẹ một bông pháo hoa'] },
+  { id: 7, ten: 'Xông đất', la_gi: 'Người đầu tiên bước vào nhà trong năm mới được tin là mang may mắn tới.',
+    muon: ['là người xông đất đầu tiên', 'mang điều vui đến nhà bạn', 'chúc cả xóm một năm vui'] },
+  { id: 8, ten: 'Chúc Tết, lì xì', la_gi: 'Mọi người chúc nhau điều tốt đẹp. Trẻ em nhận tiền mừng tuổi trong bao đỏ.',
+    muon: ['nói một lời chúc thật hay', 'tự làm bao lì xì tặng em bé', 'biết trong bao lì xì có gì'] },
+  { id: 9, ten: 'Đi chùa, xin chữ', la_gi: 'Đầu năm, nhiều nhà đi chùa rồi xin một chữ đẹp mang về treo.',
+    muon: ['xin một chữ thật đẹp', 'tự viết chữ tặng mẹ', 'đi chùa cùng bà'] },
+  { id: 10, ten: 'Thăm người thân', la_gi: 'Mấy ngày Tết, cả nhà tới thăm ông bà, cô chú.',
+    muon: ['về quê thăm ông bà', 'làm quà tặng cô chú', 'gặp lại người bạn ở quê'] },
 ];
 export const NHAN_VAT = [
   { id: 'de', ten: 'Dê con' }, { id: 'meo', ten: 'Mèo con' }, { id: 'tho', ten: 'Thỏ con' }, { id: 'gau', ten: 'Gấu con' },
@@ -210,7 +220,14 @@ export const PHIM_THU = {
   xong: 'Em xem phim xong rồi',
   chua_tranh: 'Em chưa có khung tranh nào. Em chụp hoặc vẽ trước nhé.', toi_khung: 'Mở 4 khung tranh',
   xong_ten: 'Bộ phim đầu tiên của em!',
-  thu_dau: 'Đây là phim ghép từ 4 khung tranh của em. Phim AI làm thì thầy chiếu trên màn hình lớn.',
+  thu_dau: 'Đây là phim 4 khung của em. Phim thử do AI làm, thầy chiếu trên màn hình lớn.',
+  xem_thu: 'Xem phim thử của em', xem_moi: 'Xem phim thử mới của em', co_thu: 'Phim thử của em có rồi. Em bấm nút để xem nhé.',
+  loi_thu: 'Máy chưa chiếu được phim. Em xem cùng cả lớp trên màn hình của thầy nhé.',
+  // dòng trạng thái trong hộp lưu phim, khi phim 4 khung cũng gửi cho thầy
+  gui: {
+    dang: (n) => `Đang gửi phim cho thầy: ${n}%`, xong: 'Thầy đã nhận phim của em.', hong: 'Chưa gửi được phim cho thầy.',
+    nhieu: 'Em đã gửi nhiều phim rồi. Em chờ một lúc rồi gửi tiếp nhé.', lai: 'Gửi lại',
+  },
 };
 
 // ----- 8. Giữ, Đổi, Đừng (slide 20) -----
@@ -223,6 +240,7 @@ export const XET = {
   bo_qua: 'Bỏ qua phần soi',
   phim_em: 'Giờ tới phim của em',
   chua_co: 'Phim AI chưa xong thì em xét phim 4 khung nhé.',
+  co_phim: 'Em xem lại phim thử, rồi chọn giữ gì, đổi gì, đừng làm gì nhé.',
   ba: [
     { id: 'giu', ten: 'Giữ', hoi: 'Chi tiết nào đúng ý em?', tay: 'tay_giu', nen: '#2EC4B6', nhat: '#D6F5F2' },
     { id: 'doi', ten: 'Đổi', hoi: 'Em muốn sửa chi tiết nào?', tay: 'tay_doi', nen: '#FFD166', nhat: '#FFF3D1' },
@@ -255,7 +273,7 @@ export const VE_NHA = {
   bon_chang: 'Bốn chặng của câu chuyện',
   ai_giup: 'AI giúp em việc gì?', ai_giup_goi: 'Em giữ câu nào, sửa câu nào? Vì sao?',
   muon_sua: 'Em muốn sửa chỗ nào?', muon_sua_goi: 'Chỗ em muốn sửa ở bài 1.',
-  o_lop: (phan, vi) => `Ở lớp, em muốn đổi ${phan ? `phần ${phan === 'Tết' ? phan : phan.toLowerCase()}` : 'chỗ này'}${vi ? `: ${vi}` : ''}.`.replace(/([.!?])\.$/, '$1'),
+  o_lop: (phan, vi) => (!phan ? `Ở lớp, em muốn đổi chỗ này: ${vi}` : vi ? `Ở lớp, em muốn đổi phần ${phan}: ${vi}` : `Ở lớp, em muốn đổi phần ${phan}.`),
   bat_dong_ho: 'Bật đồng hồ', dung_dong_ho: 'Dừng đồng hồ',
   quay_xong: 'Em quay xong rồi', da_quay: 'Đã quay xong',
   dong_y_hoi: 'Bố mẹ có gửi clip cho thầy xem không?',

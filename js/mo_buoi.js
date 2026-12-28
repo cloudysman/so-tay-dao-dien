@@ -6,9 +6,9 @@
 //     (máy từng bật rồi tắt); không có nữa thì chỉ buổi 1.
 // Hoạt động thầy mở: trong giờ học thầy bấm Mở hoạt động tiếp theo ở Sổ lớp, máy của các em nhận số thứ tự hoạt động đã mở
 // tới (denTram, sự kiện 'den-doi'). Thầy gửi góp ý của AI về máy này thì có sự kiện 'goi-y' (màn Trợ lý AI đọc ở KHOA_GOI_Y).
-// Hỏi máy chủ khi máy đã bật, có màn đang theo dõi (trang chủ, màn "chưa mở", màn chờ thầy mở hoạt động), app đang hiện trên
+// Hỏi máy chủ khi máy đã bật, có màn đang theo dõi (trang chủ, màn "chưa mở", bản đồ buổi 2, màn chờ phim thử), app đang hiện trên
 // màn hình và có người chạm máy trong 15 phút gần đây: hỏi ngay rồi 20 giây một lần, hai lần hỏi cách nhau ít nhất 5 giây.
-// Có màn chờ hoạt động thì 5 giây một lần, và máy để yên tới 30 phút vẫn hỏi, vì em đang nghe thầy giảng. Quá lúc đó thì
+// Có màn chờ thầy mở hoạt động, thêm phim thử thì 5 giây một lần, và máy để yên tới 30 phút vẫn hỏi, vì em đang nghe thầy giảng. Quá lúc đó thì
 // thôi hỏi; chạm lại hoặc bật lại màn hình thì hỏi ngay.
 import { lay, datNgay, datIm, suKien } from './db.js';
 import { caiDatNop, hoiBuoiMo, suKienNop, DIA_CHI_CU, KHOA_BUOI_THAY, KHOA_DEN_THAY, KHOA_GOI_Y } from './nop_ket_qua.js';
@@ -90,7 +90,7 @@ export function datBuoi(so, mo) {
 }
 
 let so_man = 0; // số màn đang theo dõi
-let so_man_cho = 0; // trong đó: số màn đang chờ thầy mở hoạt động
+let so_man_cho = 0; // trong đó: số màn đang chờ thầy
 let hen = null;
 let dang_hoi = false;
 let luc_hoi = 0;
@@ -149,7 +149,7 @@ function theoDoi(cho_hoat_dong) {
 }
 
 // Gọi lúc dựng màn, trả về hàm dừng để gọi khi rời màn. theoDoiBuoi: màn cần biết buổi vừa mở, vừa khoá (trang chủ, màn "chưa
-// mở"). theoDoiDen: màn chờ thầy mở hoạt động tiếp theo.
+// mở", bản đồ đã mở hết). theoDoiDen: màn chờ thầy mở hoạt động tiếp theo hoặc thêm phim thử.
 export const theoDoiBuoi = () => theoDoi(0);
 export const theoDoiDen = () => theoDoi(1);
 
