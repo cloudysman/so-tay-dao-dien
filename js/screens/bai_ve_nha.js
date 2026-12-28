@@ -1,13 +1,12 @@
 // Các khối riêng của Bài về nhà:
 //   nv_moi   tên và ảnh tranh của nhân vật mới
 //   nop_bai  nút Nộp bài cho thầy và trạng thái: đang gửi, thầy đã nhận lúc mấy giờ, chưa gửi được
-// Nút nộp bài dùng mã lớp có sẵn trong link thầy gửi bố mẹ (app.js, nop_ket_qua.js maLopLink). Link không có mã thì hiện
-// ô gõ mã lớp. Máy nộp được một lần thì các lần sau không cần mã nữa.
+// Bố mẹ chỉ bấm một nút, không phải gõ gì: máy chưa vào lớp thì vào lớp rồi gửi (nop_ket_qua.js nopBai).
 import { lay, dat, coAnh, ghiHet } from '../db.js';
 import { h, icon, nut, xacNhan, thongBao, gioPhut, ngayThang } from '../ui.js';
 import { khoaKhoi, khoiXong } from '../tien_do.js';
 import { nvCoTen } from '../buoi3.js';
-import { caiDatNop, trangThaiNop, suKienNop, nopBai, trangThaiBai, maLopLink, CHU_CAC_THU } from '../nop_ket_qua.js';
+import { caiDatNop, trangThaiNop, suKienNop, nopBai, trangThaiBai, lopLink, lucThayXoa, MAY_CHU, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { oAnh } from './o_anh.js';
 
 // Trình duyệt nằm trong Zalo, Facebook: có máy không mở được máy ảnh, hoặc tải lại trang lúc chụp xong.
@@ -65,23 +64,14 @@ export function khoiBaiVeNha(ctx) {
   const nopBaiKhoi = () => {
     let dang_bam = false; // đang chờ máy chủ trả lời lần bấm nộp
     let loi_bam = ''; // lời báo của lần bấm gần nhất
-    let go_ma = false; // phải gõ mã lớp: link không kèm mã, hoặc mã trong link không còn đúng
     let da_ve = '';
 
     const trang_thai = h('p', { class: 'nop-trang-thai', role: 'status' });
-    const o_ma = h('input', {
-      id: 'ma-lop-bai', class: 'o-nhap bm-o-ma', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '9',
-      spellcheck: 'false', enterkeyhint: 'done', placeholder: '6 số',
-    });
-    const vung_ma = h('div', { hidden: true }, h('label', { class: 'bm-nhan', for: 'ma-lop-bai', text: 'Mã lớp (6 số, thầy gửi bố mẹ)' }), o_ma);
     const nut_nop = nut('Nộp bài cho thầy', { bieu_tuong: 'check', kieu: 'chinh', lop: 'nut-to', on: () => nop() });
     const dong_y = h('div', { class: 'nop-dong-y' },
       h('p', { text: 'Bố mẹ bấm nộp là đồng ý gửi bài làm trong sổ của em cho thầy xem. Em dùng biệt danh, không ghi tên thật; ảnh chỉ chụp bài làm, không chụp mặt em.' }),
       h('details', {}, h('summary', { text: 'Máy gửi những gì?' }), h('p', { text: `Máy gửi lên máy chủ của lớp: ${CHU_CAC_THU}. Thầy xoá dữ liệu này khi khoá học kết thúc.` })));
     const cho_lop = h('p', { class: 'nop-lop' });
-
-    // Máy cần mã lớp để nộp: chưa bật nộp lần nào, thầy đã xoá máy này, hoặc mã lớp đã đổi.
-    const canMa = () => !caiDatNop() || trangThaiNop().ma_loi === 'the_sai';
 
     const xemTrangThai = () => {
       const bai = trangThaiBai(buoi.so, hd.id);
@@ -89,34 +79,34 @@ export function khoiBaiVeNha(ctx) {
       const dang_gui = { kieu: 'gui', hinh: 'repeat', chu: 'Đang gửi bài… Em chờ một chút, đừng đóng trang nhé.' };
       if (dang_bam) return dang_gui;
       if (loi_bam) return { kieu: 'loi', hinh: 'alert_triangle', chu: loi_bam };
-      if (!bai.bam) return null;
+      if (!bai.bam) {
+        return lucThayXoa() ? { kieu: 'sua', hinh: 'repeat', chu: 'Thầy đã xoá bài cũ của máy này. Bố mẹ bấm Nộp bài cho thầy để gửi lại nhé.' } : null;
+      }
       if (bai.da_nhan && bai.khop) {
         return { kieu: 'xong', hinh: 'check',
           chu: `Thầy đã nhận bài của ${lay('ho_so')?.biet_danh || 'em'} lúc ${gioPhut(bai.nhan)} ngày ${ngayThang(bai.nhan)}. Em sửa bài thì bấm Nộp bài cho thầy lần nữa nhé.` };
       }
       if (bai.anh_loi) return { kieu: 'loi', hinh: 'alert_triangle', chu: 'Có ảnh chưa gửi được. Em chụp lại ảnh đó rồi bấm Nộp bài cho thầy nhé.' };
       if (bai.da_nhan) return { kieu: 'sua', hinh: 'pencil', chu: 'Em vừa sửa bài. Em bấm Nộp bài cho thầy để gửi bản mới nhé.' };
-      if (!canMa() && !tt.loi && !tt.loi_anh && navigator.onLine !== false) return dang_gui;
+      if (caiDatNop() && !tt.loi && !tt.loi_anh && navigator.onLine !== false) return dang_gui;
       return { kieu: 'loi', hinh: 'alert_triangle', gui_lai: true, chu: 'Bài đã lưu trên máy, chưa gửi được cho thầy. Có mạng, em mở lại trang này rồi bấm Gửi lại nhé.' };
     };
 
     const ve = () => {
       const t = xemTrangThai();
       const c = caiDatNop();
-      const can_ma = canMa();
-      const chu_ky = JSON.stringify([t, c?.ten_lop, can_ma, go_ma]);
+      const chu_ky = JSON.stringify([t, c?.ten_lop]);
       if (chu_ky === da_ve) return;
       da_ve = chu_ky;
       trang_thai.className = `nop-trang-thai ${t?.kieu || ''}`.trim();
       trang_thai.hidden = !t;
       trang_thai.replaceChildren(...(t ? [icon(t.hinh, { co: 28 }), h('span', { text: t.chu })] : []));
-      vung_ma.hidden = !(can_ma && (go_ma || !maLopLink()));
       dong_y.hidden = !!c;
       cho_lop.hidden = !c;
       cho_lop.textContent = c ? `Máy này nộp bài cho lớp ${c.ten_lop || c.ma}.` : '';
       nut_nop.disabled = t?.kieu === 'gui';
       nut_nop.querySelector('span').textContent = t?.gui_lai ? 'Gửi lại' : 'Nộp bài cho thầy';
-      if (t?.kieu === 'xong') boMaKhoiDiaChi();
+      if (t?.kieu === 'xong') donDiaChi();
     };
 
     async function nop() {
@@ -127,16 +117,6 @@ export function khoiBaiVeNha(ctx) {
         ve();
         return;
       }
-      let ma = '';
-      if (canMa()) {
-        ma = vung_ma.hidden ? maLopLink() : o_ma.value.replace(/[^0-9]/g, '');
-        if (ma.length !== 6) {
-          loi_bam = 'Bố mẹ gõ mã lớp gồm 6 chữ số rồi bấm nộp nhé.';
-          ve();
-          o_ma.focus();
-          return;
-        }
-      }
       const thieu = phanThieu();
       if (thieu && !await xacNhan({
         tieu_de: 'Nộp phần đã có?', loi: `Em còn thiếu ${thieu}. Em làm thêm hay nộp trước phần đã có?`, dong_y: 'Nộp trước', thoi: 'Làm thêm',
@@ -145,24 +125,14 @@ export function khoiBaiVeNha(ctx) {
       ve();
       try {
         await ghiHet();
-        await nopBai(buoi.so, hd.id, ma);
-        go_ma = trangThaiNop().ma_loi === 'da_xoa';
-        if (go_ma) loi_bam = 'Thầy đã xoá bài cũ của máy này. Bố mẹ mở lại link thầy gửi hoặc gõ mã lớp, rồi bấm nộp lại nhé.';
+        await nopBai(buoi.so, hd.id);
       } catch (e) {
-        if (e.ma !== 'mang') { // mất mạng thì bài đã ghi là chờ gửi, xemTrangThai tự báo
-          loi_bam = e.message;
-          go_ma = true;
-        }
+        if (e.ma !== 'mang') loi_bam = e.message; // mất mạng thì bài đã ghi là chờ gửi, xemTrangThai tự báo
       } finally {
         dang_bam = false;
         ve();
       }
     }
-    o_ma.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      nop();
-    });
 
     const khiDoi = () => ve();
     suKienNop.addEventListener('doi', khiDoi);
@@ -174,25 +144,26 @@ export function khoiBaiVeNha(ctx) {
       removeEventListener('offline', khiDoi);
     });
     nghe.add(() => {
-      if (loi_bam && !go_ma) loi_bam = ''; // em làm thêm bài: bỏ lời nhắc cũ
+      loi_bam = ''; // em làm thêm bài: bỏ lời nhắc cũ
       ve();
     });
     ve();
     return h('section', { class: 'the khoi-nop rong', 'aria-labelledby': 'tieu-de-nop-bai' },
       h('h2', { id: 'tieu-de-nop-bai', text: 'Nộp bài' }),
-      nhacTrinhDuyet(buoi.so), vung_ma, trang_thai, h('div', { class: 'hang-nut' }, nut_nop), cho_lop, dong_y);
+      nhacTrinhDuyet(buoi.so), trang_thai, h('div', { class: 'hang-nut' }, nut_nop), cho_lop, dong_y);
   };
 
   return { nv_moi: nvMoiKhoi, nop_bai: nopBaiKhoi };
 }
 
 // Trang mở trong Zalo, Facebook: nhắc bố mẹ mở bằng trình duyệt của máy nếu không lấy được ảnh. Link chép ra là link thầy
-// gửi (trang /nop-bai của máy chủ), để sang trình duyệt khác vẫn còn mã lớp và luôn là bản app mới.
+// gửi (trang /nop-bai của máy chủ), để sang trình duyệt khác vẫn đúng bài, đúng lớp và luôn là bản app mới.
 function nhacTrinhDuyet(so) {
   if (!TRONG_ZALO && !TRONG_FACEBOOK) return null;
   const chep = async () => {
     try {
-      await navigator.clipboard.writeText(maLopLink() ? `${location.origin}/nop-bai#${so}/${maLopLink()}` : location.href);
+      const lop = lopLink() || caiDatNop()?.ma;
+      await navigator.clipboard.writeText(`${MAY_CHU || location.origin}/nop-bai#${so}${lop ? `/${lop}` : ''}`);
       thongBao('Đã chép link. Bố mẹ dán vào Safari hoặc Chrome nhé.', { ms: 4000 });
     } catch {
       thongBao('Chưa chép được. Bố mẹ giữ vào link thầy gửi để chép nhé.', { ms: 5000 });
@@ -203,9 +174,9 @@ function nhacTrinhDuyet(so) {
     nut('Chép link', { bieu_tuong: 'copy', kieu: 'phu', on: chep }));
 }
 
-// Thầy đã nhận bài thì bỏ mã lớp khỏi địa chỉ trang (#/b/1/ve_nha/<mã>). Trước đó giữ nguyên, để bố mẹ chuyển trang từ
-// Zalo sang trình duyệt khác vẫn còn mã.
-function boMaKhoiDiaChi() {
-  const moi = location.hash.replace(/\/\d{6}$/, '');
+// Thầy đã nhận bài thì địa chỉ trang trở về #/b/1/ve_nha. Trước đó giữ nguyên như link thầy gửi, để bố mẹ chuyển trang từ
+// Zalo sang trình duyệt khác vẫn vào đúng chỗ nộp bài.
+function donDiaChi() {
+  const moi = location.hash.replace(/\/(?:nop(?:-[A-Z0-9]{2,12})?|\d{6})$/, '');
   if (moi !== location.hash) history.replaceState(null, '', moi);
 }

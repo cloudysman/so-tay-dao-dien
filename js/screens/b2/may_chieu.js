@@ -16,11 +16,11 @@ import { taoKeoTha } from '../../keo_tha.js';
 import { napHinh } from '../../san_khau.js';
 import { moRap } from '../../rap.js';
 import { phongChieu, HINH_PHONG, RONG_PHONG, CAO_PHONG } from '../../phong_chieu.js';
-import { daGo, phanMo, nutGoSo } from '../../mat_ma.js';
+import { daGo, phanMo } from '../../mat_ma.js';
 import { docMayChieu, theChuyen, soDung, KHOA_MAY_CHIEU } from '../../buoi2.js';
 import { guiSom } from '../../nop_ket_qua.js';
 import { khungTro, oLoiNhac, nutTiep } from '../b1/khung.js';
-import { manGoSo, manCho, napRoiVe, nguonTranh } from './cho_so.js';
+import { manChoThay, manCho, napRoiVe, nguonTranh } from './cho_so.js';
 
 const MAU = ['p1', 'p2', 'p3', 'p4'].map((p) => PHAN[p]);
 const HINH = [...HINH_PHONG, ...MAY_CHIEU.the.map((x) => x.anh)];
@@ -40,7 +40,7 @@ export function manMayChieu() {
     const tt = docMayChieu();
     // Gõ số trang 10 là xem đáp án cùng cả lớp, dù em chưa làm xong bước trước; mở theo cách khác thì em chơi đủ các bước.
     if (daGo('chuyen_3') || (tt.chot && phanMo('chuyen_3'))) return 'dap_an';
-    if (!tt.lan_1) return phanMo('chuyen_1') ? 'xep' : 'go_so';
+    if (!tt.lan_1) return phanMo('chuyen_1') ? 'xep' : 'cho_thay';
     if (!phanMo('chuyen_2')) return 'cho_phim';
     if (!tt.xong_sua) return 'sua';
     return tt.chot ? 'cho_dap_an' : 'lo';
@@ -136,7 +136,7 @@ export function manMayChieu() {
   };
 
   const BUOC = {
-    go_so: () => manGoSo({ khi_dung: ve }),
+    cho_thay: () => manChoThay(),
 
     xep: () => {
       const o = [null, null, null, null];
@@ -167,7 +167,7 @@ export function manMayChieu() {
       return { el: manCho({
         loi: MAY_CHIEU.cho_phim,
         truoc: h('div', { class: 'mc-da-khoa' }, h('p', {}, icon('lock', { co: 22 }), h('span', { text: MAY_CHIEU.da_khoa })), hangNho(lan_1)),
-        cac_nut: [nutGoSo({ khi_dung: ve }), nut('Chiếu lại phim của em', { bieu_tuong: 'player_play', kieu: 'phu', lop: 'nut-to', on: () => chieu(lan_1) })],
+        cac_nut: [nut('Chiếu lại phim của em', { bieu_tuong: 'player_play', kieu: 'phu', lop: 'nut-to', on: () => chieu(lan_1) })],
       }) };
     },
 
@@ -224,7 +224,7 @@ export function manMayChieu() {
       return { el: manCho({
         loi: MAY_CHIEU.da_chot,
         truoc: h('div', { class: 'mc-da-khoa' }, h('p', {}, icon('lock', { co: 22 }), h('span', { text: MAY_CHIEU.da_cat })), hangNho(tt.lan_2 || tt.lan_1), nui(tt.lo_nhat).el),
-        cac_nut: [nutGoSo({ khi_dung: ve })],
+        cac_nut: [],
       }) };
     },
 
@@ -249,7 +249,7 @@ export function manMayChieu() {
       return { el: [
         h('div', { class: 'mc-dap-an' }, duong_nui,
           h('div', { class: 'mc-ben' }, nhac.el, hang('Lần đầu', tt.lan_1), hang('Lần hai', tt.lan_2), loi_lo ? h('p', { class: 'mc-loi-lo', text: loi_lo }) : null)),
-        h('div', { class: 'hang-nut mc-cuoi' }, xem, phanMo('dieu_1') ? nutTiep('Trò tiếp theo: Cứu diều', '#/b2/cuu-dieu') : nutGoSo({ khi_dung: ve })),
+        h('div', { class: 'hang-nut mc-cuoi' }, xem, phanMo('dieu_1') ? nutTiep('Trò tiếp theo: Cứu diều', '#/b2/cuu-dieu') : null),
       ] };
     },
   };

@@ -4,20 +4,25 @@
 //     cộng các buổi người lớn mở tạm trên máy lúc máy chưa hỏi được thầy (mất mạng); hỏi được thầy thì bỏ phần mở tạm.
 //   Máy chưa bật: theo người lớn mở, khoá ở mục bố mẹ, thầy; chưa chỉnh lần nào thì theo lần gần nhất máy hỏi được thầy
 //     (máy từng bật rồi tắt); không có nữa thì chỉ buổi 1.
-// Hỏi máy chủ khi máy đã bật, có màn đang theo dõi (trang chủ, màn "chưa mở"), app đang hiện trên màn hình và có người
-// chạm máy trong 15 phút gần đây: hỏi ngay rồi 20 giây một lần, hai lần hỏi cách nhau ít nhất 5 giây. Máy để yên quá
-// 15 phút thì thôi hỏi; chạm lại hoặc bật lại màn hình thì hỏi ngay.
+// Hoạt động thầy mở: trong giờ học thầy bấm Mở hoạt động tiếp theo ở Sổ lớp, máy của các em nhận số thứ tự hoạt động đã mở
+// tới (denTram, sự kiện 'den-doi').
+// Hỏi máy chủ khi máy đã bật, có màn đang theo dõi (trang chủ, màn "chưa mở", màn chờ thầy mở hoạt động), app đang hiện trên
+// màn hình và có người chạm máy trong 15 phút gần đây: hỏi ngay rồi 20 giây một lần, hai lần hỏi cách nhau ít nhất 5 giây.
+// Có màn chờ hoạt động thì 5 giây một lần, và máy để yên tới 30 phút vẫn hỏi, vì em đang nghe thầy giảng. Quá lúc đó thì
+// thôi hỏi; chạm lại hoặc bật lại màn hình thì hỏi ngay.
 import { lay, datNgay, datIm, suKien } from './db.js';
-import { caiDatNop, hoiBuoiMo, suKienNop, KHOA_BUOI_THAY } from './nop_ket_qua.js';
+import { caiDatNop, hoiBuoiMo, suKienNop, KHOA_BUOI_THAY, KHOA_DEN_THAY } from './nop_ket_qua.js';
 
 export const MO_MAC_DINH = [1];
 const KHOA_MAY = 'mo_buoi.may'; // máy chưa bật nộp: các buổi người lớn mở
 const KHOA_TAM = 'mo_buoi.tam'; // máy đang bật nộp: các buổi người lớn mở tạm khi chưa hỏi được thầy
-const NHIP = 20 * 1000;
+// [hai lần hỏi cách nhau, máy để yên quá chừng này thì thôi hỏi] (ms)
+const NHIP_BUOI = [20 * 1000, 15 * 60 * 1000];
+const NHIP_HOAT_DONG = [5 * 1000, 30 * 60 * 1000];
 const CACH_IT_NHAT = 5 * 1000;
-const NGHI_SAU = 15 * 60 * 1000;
 
-// Báo "doi" mỗi khi các buổi đang mở trên máy này đổi (app.js vẽ lại trang chủ, màn "chưa mở").
+// Báo 'doi' mỗi khi các buổi đang mở trên máy này đổi (app.js vẽ lại trang chủ, màn "chưa mở"), 'den-doi' (detail: { so, den })
+// khi thầy mở tới hoạt động khác của buổi so.
 export const suKienBuoi = new EventTarget();
 
 const ds = (v) => (Array.isArray(v) ? v.filter((x) => Number.isInteger(x)) : null);
@@ -34,8 +39,23 @@ export function buoiMo() {
 
 export const daMo = (so) => buoiMo().has(Number(so));
 
+// Thầy đã mở tới hoạt động thứ mấy của buổi so: số nguyên từ 0 (0 là đầu buổi). null: thầy chưa mở từng hoạt động ở buổi này,
+// hoặc máy chưa vào lớp.
+const denThay = () => (caiDatNop() && lay(KHOA_DEN_THAY)) || {};
+export const denTram = (so) => denThay()[so] ?? null;
+
+let da_bao_den = {};
+function kiemDen() {
+  const [cu, moi] = [da_bao_den, denThay()];
+  da_bao_den = moi;
+  for (const so of new Set([...Object.keys(cu), ...Object.keys(moi)])) {
+    if (cu[so] !== moi[so]) suKienBuoi.dispatchEvent(new CustomEvent('den-doi', { detail: { so: Number(so), den: moi[so] ?? null } }));
+  }
+}
+
 let da_bao = '';
 function kiemDoi() {
+  kiemDen();
   const moi = JSON.stringify(xep(buoiMo()));
   if (moi === da_bao) return;
   da_bao = moi;
@@ -59,11 +79,12 @@ export function datBuoi(so, mo) {
 }
 
 let so_man = 0; // số màn đang theo dõi
+let so_man_cho = 0; // trong đó: số màn đang chờ thầy mở hoạt động
 let hen = null;
 let dang_hoi = false;
 let luc_hoi = 0;
 let luc_cham = Date.now();
-let dang_nghi = false; // thôi hỏi vì máy để yên quá NGHI_SAU
+let dang_nghi = false; // thôi hỏi vì máy để yên quá lâu
 
 // Hỏi máy chủ một lần; hỏi được thì bỏ phần mở tạm. Trả về true nếu hỏi được.
 async function hoiMayChu() {
@@ -80,11 +101,13 @@ async function hoiMayChu() {
   return !!mo;
 }
 
+const nhip = () => (so_man_cho ? NHIP_HOAT_DONG : NHIP_BUOI);
+
 async function hoi() {
   clearTimeout(hen);
   hen = null;
   if (!so_man || !caiDatNop() || document.visibilityState !== 'visible' || dang_hoi) return;
-  if (Date.now() - luc_cham > NGHI_SAU) {
+  if (Date.now() - luc_cham > nhip()[1]) {
     dang_nghi = true;
     return;
   }
@@ -94,24 +117,30 @@ async function hoi() {
     return;
   }
   await hoiMayChu();
-  if (so_man && !hen) hen = setTimeout(hoi, NHIP);
+  if (so_man && !hen) hen = setTimeout(hoi, nhip()[0]);
 }
 
-// Màn cần biết buổi vừa mở, vừa khoá (trang chủ, màn "chưa mở") gọi lúc dựng màn; trả về hàm dừng, gọi khi rời màn.
-export function theoDoiBuoi() {
+function theoDoi(cho_hoat_dong) {
   so_man += 1;
+  so_man_cho += cho_hoat_dong;
   hoi();
   let da_dung = false;
   return () => {
     if (da_dung) return;
     da_dung = true;
     so_man -= 1;
+    so_man_cho -= cho_hoat_dong;
     if (!so_man) {
       clearTimeout(hen);
       hen = null;
     }
   };
 }
+
+// Gọi lúc dựng màn, trả về hàm dừng để gọi khi rời màn. theoDoiBuoi: màn cần biết buổi vừa mở, vừa khoá (trang chủ, màn "chưa
+// mở"). theoDoiDen: màn chờ thầy mở hoạt động tiếp theo.
+export const theoDoiBuoi = () => theoDoi(0);
+export const theoDoiDen = () => theoDoi(1);
 
 // Nút "Hỏi lại thầy ngay" ở mục bố mẹ, thầy. Trả về true nếu hỏi được thầy.
 export async function hoiNgay() {
@@ -125,6 +154,7 @@ export async function hoiNgay() {
 // Gọi một lần lúc mở app (sau khi nạp xong bài làm).
 export function khoiDongBuoi() {
   da_bao = JSON.stringify(xep(buoiMo()));
+  da_bao_den = denThay();
   const cham = () => {
     luc_cham = Date.now();
     if (dang_nghi) {

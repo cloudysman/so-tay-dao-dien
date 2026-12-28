@@ -1,4 +1,5 @@
-// Nộp kết quả cho thầy: chỉ chạy khi người lớn bật ở mục bố mẹ, thầy (gõ mã lớp 6 số thầy đọc cho).
+// Nộp kết quả cho thầy: chỉ chạy khi máy đã vào lớp, tức là bố mẹ bấm Nộp bài cho thầy, em bấm Vào lớp, hoặc người lớn bật
+// ở mục bố mẹ, thầy. Không ai phải gõ mã: link thầy gửi cho biết lớp nào, máy chủ có một lớp thì link nào cũng vào lớp đó.
 // Gửi lên máy chủ của lớp (MAY_CHU) để thầy chiếu Bảng vinh danh và xem Sổ lớp:
 //   bảng tóm tắt: biệt danh, hình đại diện, phiên bản app, và với mỗi hoạt động em đã làm: buổi, mã, tên, sao,
 //   số phần đã làm, số câu (thẻ) đúng ngay lần đầu, số lượt chơi, lựa chọn em đã chốt ở trò buổi 2 (Màn hình lớp);
@@ -16,18 +17,18 @@
 // phút). Có mạng trở lại, app hiện lại trên màn hình (iPad tắt màn hình có thể làm lỡ hẹn giờ và sự kiện có mạng) hoặc em
 // vừa chốt lựa chọn thì gửi ngay; chưa được thì thử lại sau 3 giây, 6 giây, 12 giây, rồi về nhịp trên, vì Wi-Fi vừa nối
 // lại thường mất vài giây mới thông. Thầy xoá kết quả của máy này (hoặc của cả lớp) thì máy thôi nộp,
-// mục bố mẹ, thầy báo cho người lớn; muốn nộp lại thì gõ lại mã lớp.
+// mục bố mẹ, thầy báo cho người lớn; muốn nộp lại thì bấm nộp bài hoặc vào lớp lần nữa.
 //
 // Ảnh thu nhỏ: sau mỗi lần nộp được, máy gửi lần lượt từng ảnh mới hoặc vừa sửa (so mốc của ảnh, db.js phienAnh) và
 // xoá trên máy chủ ảnh em đã xoá; chỉ khi app đang hiện trên màn hình. Ảnh gửi được thì gói chi tiết ghi lúc gửi (luc)
 // để Sổ lớp biết mà đọc ảnh; luc 0: ảnh chưa gửi; luc 1: thầy đã xoá bản ảnh này (máy không gửi lại bản đó).
 //
-// Bài về nhà: bố mẹ bấm Nộp bài cho thầy (screens/bai_ve_nha.js) thì máy bật nộp luôn bằng mã lớp trong link thầy gửi
-// (hoặc mã gõ tay), ghi lúc bấm vào bài rồi gửi ngay, ảnh của bài đi trước. Máy chủ nhận đủ cả chữ và ảnh thì ghi giờ
+// Bài về nhà: bố mẹ bấm Nộp bài cho thầy (screens/bai_ve_nha.js) thì máy vào lớp luôn, ghi lúc bấm vào bài
+// rồi gửi ngay, ảnh của bài đi trước. Máy chủ nhận đủ cả chữ và ảnh thì ghi giờ
 // nhận để em và bố mẹ thấy; em sửa bài sau đó thì bản mới vẫn tự gửi như mọi bài khác.
 //
-// Buổi thầy mở: lúc bật, máy chủ trả kèm các buổi thầy đang mở; sau đó mo_buoi.js hỏi lại (hoiBuoiMo, chỉ gửi thẻ của
-// máy) khi em ở trang chủ hoặc màn "buổi chưa mở". Câu trả lời lưu ở KHOA_BUOI_THAY.
+// Buổi, hoạt động thầy mở: lúc vào lớp, máy chủ trả kèm các buổi, các hoạt động thầy đang mở; sau đó mo_buoi.js hỏi lại
+// (hoiBuoiMo, chỉ gửi thẻ của máy) khi em ở trang chủ, màn "buổi chưa mở" hoặc đang chờ thầy mở hoạt động tiếp theo.
 import { BUOI, PHIEN_BAN } from './content.js';
 import { lay, datNgay, datIm, suKien, layAnh, phienAnh } from './db.js';
 import { tienDo } from './tien_do.js';
@@ -45,9 +46,11 @@ const DANG_THU = ['localhost', '127.0.0.1'].includes(location.hostname) && locat
 export const MAY_CHU = DANG_THU ? 'http://localhost:8788' : DIA_CHI_CU ? DIA_CHI_APP : '';
 const KHOA = 'nop.cai_dat'; // { ma, ten_lop, thiet_bi, the, luc_bat }; thầy đã xoá: { ma, ten_lop, thiet_bi, da_xoa }
 const KHOA_ANH = 'nop.anh'; // ảnh thu nhỏ đã gửi: { [khoá ảnh]: { t, luc } } (t: mốc của bản đã gửi)
-export const KHOA_BUOI_THAY = 'mo_buoi.thay'; // các buổi thầy mở, theo lần gần nhất máy chủ trả lời: [1, 2]
+// Theo lần gần nhất máy chủ trả lời: các buổi thầy mở ([1, 2]), đã mở tới hoạt động thứ mấy của từng buổi ({ "2": 3 }).
+export const KHOA_BUOI_THAY = 'mo_buoi.thay';
+export const KHOA_DEN_THAY = 'mo_buoi.den';
 const KHOA_BAI = 'nop.bai'; // bài về nhà đã bấm nộp: { '<buổi>.<mã>': { bam, bam_nhan, nhan, ky } }, xem phần Bài về nhà
-const KHOA_LINK = 'nop.ma_lop_link'; // mã lớp trong link thầy gửi bố mẹ, giữ tới khi máy bật nộp xong
+const KHOA_LINK = 'nop.ma_lop_link'; // lớp ghi trong link thầy gửi (mã nội bộ; link cũ là mã 6 số), giữ tới khi vào lớp xong
 const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam', 'cau-nay']);
 const CHO_SAU_KHI_LUU = 3000;
 const CHO_TOI_DA = 20000;
@@ -79,10 +82,10 @@ const bo_qua_anh = new Map(); // khoá ảnh -> mốc của bản ảnh không g
 const anhHong = (khoa) => bo_qua_anh.has(khoa) && bo_qua_anh.get(khoa) === phienAnh(khoa); // em chụp lại thì gửi bản mới
 
 const LOI = {
-  sai_ma_lop: 'Mã lớp chưa đúng. Hỏi lại thầy mã lớp 6 số nhé.',
-  thu_qua_nhieu: 'Gõ sai nhiều lần quá. Chờ 15 phút rồi thử lại.',
+  can_link_lop: 'Máy chưa biết vào lớp nào. Bố mẹ mở lại đúng link thầy gửi nhé.',
+  thu_qua_nhieu: 'Mạng này vừa có nhiều máy vào lớp quá. Chờ một lúc rồi bấm lại nhé.',
   lop_day: 'Lớp đã đủ 40 máy nộp kết quả. Báo thầy xoá bớt máy cũ ở Sổ lớp.',
-  the_sai: 'Mã lớp đã đổi. Người lớn tắt rồi bật lại mục này với mã lớp mới.',
+  the_sai: 'Máy cần vào lại lớp. Người lớn bấm Gửi lại ngay ở mục Dành cho bố mẹ, thầy nhé.',
   da_xoa: 'Thầy đã xoá kết quả của máy này khỏi lớp nên máy thôi nộp.',
   gui_qua_nhanh: 'Máy gửi dồn dập quá, app sẽ tự gửi lại sau ít phút.',
   chua_cau_hinh: 'Máy chủ của lớp chưa sẵn sàng. Báo thầy nhé.',
@@ -286,7 +289,7 @@ export async function guiNeuDoi({ ep = false, roi_app = false } = {}) {
     if (ma === 'da_xoa') {
       await thoiNop(c);
     } else if (ma !== 'the_sai' && ma !== 'sai_dang') {
-      // Mất mạng, máy chủ bận: thử lại sau. Thẻ sai (mã lớp đã đổi), gửi sai dạng thì thử lại cũng không được.
+      // Mất mạng, máy chủ bận: thử lại sau. Thẻ hết hiệu lực, gửi sai dạng thì thử lại cũng không được.
       if (!cho_tu) cho_tu = Date.now();
       henGui(cho_thu_lai);
       cho_thu_lai = Math.min(cho_thu_lai * 2, THU_LAI);
@@ -347,27 +350,32 @@ export function trangThaiBai(so, id) {
   };
 }
 
-// Bố mẹ bấm Nộp bài cho thầy. ma_lop: chỉ cần khi máy chưa bật nộp hoặc mã lớp đã đổi. Không bật được (sai mã lớp) thì
-// ném lỗi có .ma và coi như chưa bấm; mất mạng thì bài vẫn ghi là chờ gửi.
-export async function nopBai(so, id, ma_lop = '') {
-  const truoc = lay(KHOA_BAI);
-  await datIm(KHOA_BAI, { ...(truoc || {}), [khoaBai(so, id)]: { ...truoc?.[khoaBai(so, id)], bam: Date.now() } });
-  if (!ma_lop) {
+// Bố mẹ bấm Nộp bài cho thầy. Máy chưa vào lớp, thầy vừa xoá máy này, hoặc thẻ của máy hết hiệu lực thì vào lớp rồi gửi.
+// Không vào được thì ném lỗi có .ma và coi như chưa bấm; mất mạng thì bài vẫn ghi là chờ gửi.
+export async function nopBai(so, id) {
+  const k = khoaBai(so, id);
+  const ghiBam = () => datIm(KHOA_BAI, { ...lay(KHOA_BAI), [k]: { ...lay(KHOA_BAI)?.[k], bam: Date.now() } });
+  const conTrongLop = () => !!caiDatNop() && trang_thai.ma_loi !== 'the_sai';
+  let truoc = lay(KHOA_BAI);
+  await ghiBam();
+  if (conTrongLop()) {
     await guiNeuDoi();
-    return;
+    if (conTrongLop()) return;
+    if (!caiDatNop()) truoc = undefined; // thầy đã xoá máy này: các bài nộp trước cũng không còn trên máy chủ
+    await ghiBam();
   }
   try {
-    await batNop(ma_lop);
+    await batNop();
   } catch (e) {
     if (e.ma !== 'mang') await datIm(KHOA_BAI, truoc);
     throw e;
   }
 }
 
-// Mã lớp trong link thầy gửi bố mẹ (app.js đọc từ địa chỉ trang).
-export const maLopLink = () => String(lay(KHOA_LINK) || '');
-export function luuMaLopLink(ma) {
-  if (ma !== maLopLink()) datIm(KHOA_LINK, ma);
+// Lớp ghi trong link thầy gửi (app.js đọc từ địa chỉ trang); rỗng khi link không ghi lớp.
+export const lopLink = () => String(lay(KHOA_LINK) || '');
+export function luuLopLink(lop) {
+  if (lop !== lopLink()) datIm(KHOA_LINK, lop || undefined);
 }
 
 // ----- Ảnh thu nhỏ -----
@@ -478,8 +486,8 @@ function maMayMoi() {
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-// Thầy đã xoá kết quả của máy này (hoặc của cả lớp): bỏ thẻ để máy thôi nộp, giữ mã máy để gõ lại mã lớp thì vẫn là
-// bé này. Ảnh trên máy chủ cũng đã xoá.
+// Thầy đã xoá kết quả của máy này (hoặc của cả lớp): bỏ thẻ để máy thôi nộp, giữ mã máy để vào lại lớp thì vẫn là bé này.
+// Ảnh trên máy chủ cũng đã xoá.
 async function thoiNop(c) {
   Object.assign(trang_thai, { loi: loiNop('da_xoa'), ma_loi: 'da_xoa' });
   da_gui = '';
@@ -494,39 +502,44 @@ async function thoiNop(c) {
   bao();
 }
 
-const dsBuoi = (v) => (Array.isArray(v) && v.every((x) => Number.isInteger(x)) ? v : null);
+// Lưu các buổi (mo), các hoạt động (den) thầy đang mở theo câu trả lời của máy chủ. Trả về mo, hoặc null khi không có.
+async function luuTheoThay(kq) {
+  const mo = Array.isArray(kq?.mo) && kq.mo.every(Number.isInteger) ? kq.mo : null;
+  const den = kq?.den && Object.values(kq.den).every(Number.isInteger) ? kq.den : null;
+  for (const [khoa, v] of [[KHOA_BUOI_THAY, mo], [KHOA_DEN_THAY, den]]) {
+    if (v && JSON.stringify(v) !== JSON.stringify(lay(khoa))) await datIm(khoa, v);
+  }
+  return mo;
+}
 
-// Hỏi máy chủ các buổi thầy đang mở (mo_buoi.js gọi). Trả về mảng số buổi (đã lưu ở KHOA_BUOI_THAY), hoặc null nếu
-// chưa hỏi được: máy chưa bật nộp, mất mạng, máy chủ bận; thầy đã xoá máy này thì máy thôi nộp như khi nộp kết quả.
+// Hỏi máy chủ các buổi, các hoạt động thầy đang mở (mo_buoi.js gọi). Trả về mảng số buổi, hoặc null nếu chưa hỏi được: máy
+// chưa vào lớp, mất mạng, máy chủ bận; thầy đã xoá máy này thì máy thôi nộp như khi nộp kết quả.
 export async function hoiBuoiMo() {
   const c = caiDatNop();
   if (!c) return null;
-  let mo;
   try {
-    mo = dsBuoi((await goi('/api/hoi-buoi', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the }))?.mo);
+    return await luuTheoThay(await goi('/api/hoi-buoi', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the }));
   } catch (e) {
     if (e instanceof LoiNop && e.ma === 'da_xoa' && caiDatNop()) await thoiNop(c);
     return null;
   }
-  if (mo && JSON.stringify(mo) !== JSON.stringify(lay(KHOA_BUOI_THAY))) await datIm(KHOA_BUOI_THAY, mo);
-  return mo;
 }
 
-// Bật: gửi mã lớp để nhận thẻ của máy, lưu thẻ (và các buổi thầy đang mở), gửi ngay bảng tóm tắt (cả các bài đã làm
-// từ trước). Máy đang nối đúng lớp này rồi (em bấm lại link vào lớp) thì ảnh đã gửi còn trên máy chủ, không gửi lại.
-// Không bật được thì ném lỗi có lời báo và .ma ('mang' là mất mạng).
-export async function batNop(ma_lop) {
-  const so = String(ma_lop).replace(/[^0-9]/g, '');
-  if (so.length !== 6) throw Object.assign(new Error('Mã lớp gồm 6 chữ số.'), { ma: 'sai_ma_lop' });
+// Vào lớp: nhận thẻ của máy, lưu thẻ (và các buổi, các hoạt động thầy đang mở), gửi ngay bảng tóm tắt (cả các bài đã làm từ
+// trước). lop: lớp ghi trong link; không có thì theo link đã mở trước đó, rồi tới lớp máy từng vào. Máy đang ở đúng lớp này
+// rồi (em bấm lại link vào lớp) thì ảnh đã gửi còn trên máy chủ, không gửi lại.
+// Không vào được thì ném lỗi có lời báo và .ma ('mang' là mất mạng).
+export async function batNop(lop = '') {
+  const cua_lop = lop || lopLink() || lay(KHOA)?.ma || '';
   const thiet_bi = lay(KHOA)?.thiet_bi || maMayMoi();
   let kq;
   try {
-    kq = await goi('/api/dang-ky', { ma_lop: so, thiet_bi });
+    kq = await goi('/api/dang-ky', { thiet_bi, [/^\d{6}$/.test(cua_lop) ? 'ma_lop' : 'lop']: cua_lop });
   } catch (e) {
     const ma = e instanceof LoiNop ? e.ma : 'loi_may_chu';
     throw Object.assign(new Error(loiNop(ma)), { ma });
   }
-  if (dsBuoi(kq.mo)) await datIm(KHOA_BUOI_THAY, kq.mo);
+  await luuTheoThay(kq);
   if (kq.da_co && caiDatNop()?.the === kq.the) return guiNeuDoi({ ep: true });
   await datNgay(KHOA, { ma: kq.ma, ten_lop: kq.ten_lop, thiet_bi, the: kq.the, luc_bat: Date.now() });
   await datIm(KHOA_LINK, undefined);
@@ -539,6 +552,9 @@ export async function batNop(ma_lop) {
   bao();
   return guiNeuDoi({ ep: true });
 }
+
+// Nút Gửi lại ngay ở mục bố mẹ, thầy. Thẻ của máy hết hiệu lực thì vào lại lớp rồi gửi. Trả về true nếu gửi được.
+export const guiLaiNgay = () => (trang_thai.ma_loi === 'the_sai' ? batNop().catch(() => false) : guiNeuDoi({ ep: true }));
 
 // Tắt: rút kết quả của máy này khỏi lớp (nếu có mạng), rồi xoá thẻ trên máy.
 // Trả về true nếu đã rút được; false nếu chỉ tắt trên máy (mất mạng): thầy xoá ở Sổ lớp.

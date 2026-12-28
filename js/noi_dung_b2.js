@@ -2,26 +2,16 @@
 // Câu này ở phần mấy? (trang 22). Chữ trên thẻ, chữ trên nút giống hệt slide để trẻ thấy trang slide "sống dậy" ở máy mình.
 // Tranh ở img/b2 là tranh minh hoạ tạo bằng AI (GPT), cắt bằng cong_cu/dung_hinh_b2.py; nguồn ghi ở README.
 
-// Số mở khoá in ở góc trên các trang slide. Trẻ nhìn lên màn hình của thầy, gõ hai chữ số là mở đúng phần đang học.
-// Số không phải bí mật: chỉ để cả lớp cùng đi một nhịp. Đổi số ở đây thì phải đổi trên slide và trong giáo án.
-// Thứ tự các số là thứ tự trong buổi học: gõ số sau thì các phần trước mở theo (mat_ma.js).
-export const SO_MO = {
-  chuyen_1: '38', // trang 7: xếp 4 thẻ theo trí nhớ
-  chuyen_2: '72', // trang 9: sửa thứ tự, chọn thẻ lo nhất
-  chuyen_3: '45', // trang 10: xem phim đúng thứ tự
-  dieu_1: '56', // trang 13: chọn chuyện khó
-  dieu_2: '91', // trang 17: xét ba gợi ý của AI
-  tho: '65', // trang 22: đưa thỏ về nhà
-  ve_nha: '24', // không có trên slide: bài về nhà tự mở khi gõ số trang 22 hoặc bấm link thầy gửi; số này cho máy khác ở nhà
-};
-
-// Trang slide in số đó, để mục Dành cho bố mẹ, thầy ghi rõ.
-export const TRANG_SO_MO = { chuyen_1: 7, chuyen_2: 9, chuyen_3: 10, dieu_1: 13, dieu_2: 17, tho: 22 };
-
-export const VIEC_SO_MO = {
-  chuyen_1: 'Máy chiếu chuyện, xếp 4 thẻ', chuyen_2: 'Máy chiếu chuyện, sửa thẻ và chọn thẻ lo nhất', chuyen_3: 'Máy chiếu chuyện, xem đáp án',
-  dieu_1: 'Cứu diều, chọn chuyện khó', dieu_2: 'Cứu diều, xét gợi ý của AI', tho: 'Câu này ở phần mấy?', ve_nha: 'Bài về nhà, 4 khung truyện tranh',
-};
+// Các phần của buổi 2, theo thứ tự trong buổi học: phần sau đã mở thì các phần trước mở theo (mat_ma.js).
+export const PHAN_B2 = [
+  'chuyen_1', // trang 7: xếp 4 thẻ theo trí nhớ
+  'chuyen_2', // trang 9: sửa thứ tự, chọn thẻ lo nhất
+  'chuyen_3', // trang 10: xem phim đúng thứ tự
+  'dieu_1', // trang 13: chọn chuyện khó
+  'dieu_2', // trang 17: xét ba gợi ý của AI
+  'tho', // trang 22: đưa thỏ về nhà
+  've_nha', // bài về nhà
+];
 
 export const HOAT_DONG_B2 = [
   { id: 'may-chieu', ten: 'Máy chiếu chuyện', phu: 'Xếp 4 thẻ rồi bấm Chiếu thử', khoa: 'chuyen_1' },
@@ -30,10 +20,8 @@ export const HOAT_DONG_B2 = [
 ];
 
 export const CHUNG = {
-  hoi_so: 'Nhìn lên màn hình của thầy. Số nào hiện ở góc trên?',
-  sai_so: 'Chưa đúng số. Em nhìn lại góc trên màn hình của thầy nhé.',
-  nghi_tay: 'Em nghỉ tay một chút, nhìn kỹ số trên màn hình của thầy rồi gõ lại nhé.',
-  cho_ve_nha: 'Mục này em làm ở nhà, sau khi học xong buổi 2 nhé.',
+  cho_thay: 'Thầy sẽ mở trò này trong giờ học buổi 2. Em chờ một chút nhé.',
+  cho_ve_nha: 'Mục này em làm ở nhà, sau khi học xong buổi 2. Bố mẹ bấm link nộp bài thầy gửi thì mục này mở ra.',
   dang_nap: 'Đang dựng sân khấu…',
   chua_nap: 'Chưa mở được tranh. Em nhờ thầy hoặc bố mẹ xem lại mạng rồi bấm Thử lại nhé.',
   tranh_ai: 'Tranh minh hoạ tạo bằng AI',
@@ -56,7 +44,7 @@ export const MAY_CHIEU = {
   chua_chon: 'Em kéo thẻ vào ô này, hoặc chạm thẻ trước rồi chạm ô.',
   du_the: 'Đủ 4 ô rồi! Bấm Chiếu thử để xem phim theo ý em.',
   da_khoa: 'Máy đã lưu cách em xếp lần đầu.',
-  cho_phim: 'Mình cùng xem lại phim Not Today trên màn hình của thầy. Xem xong, em gõ số mới để sửa phim của em.',
+  cho_phim: 'Mình cùng xem lại phim Not Today trên màn hình của thầy. Xem xong, em chờ thầy mở phần sửa phim nhé.',
   loi_sua: 'Em muốn đổi thẻ nào không? Kéo thẻ này lên thẻ kia để đổi chỗ.',
   da_chon_doi: 'Giờ em chạm vào thẻ muốn đổi chỗ với thẻ này.',
   loi_lo: 'Thẻ nào làm em lo nhất? Chạm vào thẻ đó, thẻ sẽ bay lên đỉnh núi.',

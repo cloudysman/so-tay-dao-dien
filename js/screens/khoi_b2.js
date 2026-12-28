@@ -3,8 +3,8 @@
 //   khung     một khung truyện tranh: tranh, từ nối in sẵn và câu của em (câu để trống cũng được)
 //   phim      chiếu phim nháp ghép từ 4 khung, có chế độ Em kể
 //   phim_lop  xem lại và lưu phim khủng long thả diều em chọn ở trò Cứu diều
-// Bài mở khi em gõ số của trò cuối buổi (trang 22) hoặc bấm link thầy gửi. Trước đó thì hiện màn gõ số (manGoSoVeNha), để
-// trong giờ học em không mở bài này trước; máy khác ở nhà gõ số trong tin nhắn của thầy.
+// Bài mở khi bố mẹ bấm link thầy gửi, hoặc người lớn mở hết buổi 2. Trước đó thì hiện màn chờ (manChoVeNha), để trong giờ học
+// em không mở bài này trước.
 import { PHAN, KHOA_PHIM, timHoatDong } from '../content.js';
 import { CHUNG } from '../noi_dung_b2.js';
 import { lay, datNgay, datAnh, coAnh } from '../db.js';
@@ -17,23 +17,21 @@ import { coWebcam } from '../chup_webcam.js';
 import { daGo, phanMo } from '../mat_ma.js';
 import { docCuuDieu, cauKhung } from '../buoi2.js';
 import { oAnh, layNguon } from './o_anh.js';
-import { manGoSo } from './b2/cho_so.js';
+import { manChoThay } from './b2/cho_so.js';
 
 const TO_GIAY = Math.SQRT2; // tờ giấy nằm ngang: rộng gấp 1,41 lần cao
 const NET_CA_TO = 2400; // px: chụp cả tờ thì giữ ảnh nét hơn, mỗi khung còn khoảng 1200 px
 
 export const veNhaDaMo = () => daGo('tho') || phanMo('ve_nha') || KHOA_PHIM.khung.some(coAnh);
 
-export function manGoSoVeNha(id) {
+export function manChoVeNha(id) {
   const { hd } = timHoatDong(2, id);
-  const cho = manGoSo({ khi_dung: () => window.dispatchEvent(new HashChangeEvent('hashchange')), loi: CHUNG.cho_ve_nha });
   return {
-    el: h('main', { class: 'man man-b1 b2-go-so' },
+    el: h('main', { class: 'man man-b1' },
       h('header', { class: 'dau b1-dau' },
         h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')),
         h('div', { class: 'dau-chu' }, h('p', { class: 'dau-phu', text: 'Buổi 2' }), h('h1', { class: 'tieu-de', tabindex: '-1', text: hd.ten }))),
-      h('div', { class: 'b1-than' }, cho.el)),
-    don_dep: cho.don_dep,
+      h('div', { class: 'b1-than' }, manChoThay(CHUNG.cho_ve_nha).el)),
   };
 }
 

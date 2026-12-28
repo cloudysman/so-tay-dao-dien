@@ -64,7 +64,7 @@ export function oAvatar(id, co = 56) {
 export function manChao({ sua }) {
   const ho_so = lay('ho_so') || {};
   let chon = ho_so.avatar || null;
-  const tu_link = !sua && /^#\/(b|vao-lop)\//.test(location.hash); // mở từ link thầy gửi (bài về nhà, vào lớp): chọn hình xong thì vào thẳng đó
+  const tu_link = !sua && /^#\/(b\/|vao-lop)/.test(location.hash); // mở từ link thầy gửi (bài về nhà, vào lớp): chọn hình xong thì vào thẳng đó
 
   const nut_avatar = AVATAR.map((a) => h('button', {
     type: 'button', role: 'radio', class: 'chon-avatar', 'aria-label': a.ten, 'aria-checked': String(a.id === chon),
@@ -98,7 +98,7 @@ export function manChao({ sua }) {
 
   const el = h('main', { class: 'man man-chao' },
     sua ? h('div', { class: 'dau' }, h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')))
-      : daiDiaChiMoi() || (tu_link ? null : daiNhacLuuBai(false)), // app ở màn hình chính không có mã lớp trong link
+      : daiDiaChiMoi() || (tu_link ? null : daiNhacLuuBai(false)), // mở từ link thì để bố mẹ, các em vào thẳng bài
     h('div', { class: 'chao-canh' },
       hinhNhanVat('pai_chao_lon', 'chao-pai'),
       h('p', { class: 'bong-thoai', text: 'Chào đạo diễn nhí!' }),

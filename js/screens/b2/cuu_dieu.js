@@ -13,11 +13,11 @@ import { lac, lapLanh, itChuyenDong, cuonToi } from '../../hieu_ung.js';
 import { taoSanKhau } from '../../san_khau.js';
 import { CANH, HINH_DIEU } from '../../canh_dieu.js';
 import { anhCanh, chieuPhimLop, bangCau } from '../../phim_lop.js';
-import { phanMo, nutGoSo } from '../../mat_ma.js';
+import { phanMo } from '../../mat_ma.js';
 import { docCuuDieu, cachPhim, KHOA_CUU_DIEU } from '../../buoi2.js';
 import { guiSom } from '../../nop_ket_qua.js';
 import { khungTro, oLoiNhac, nutTiep } from '../b1/khung.js';
-import { manGoSo, manCho, napRoiVe, nguonTranh } from './cho_so.js';
+import { manChoThay, manCho, napRoiVe, nguonTranh } from './cho_so.js';
 
 const DAP_BANG = 950; // ms tấm bảng gõ che sân khấu trước khi diễn
 const daoDien = () => lay('ho_so')?.biet_danh || 'của em';
@@ -74,7 +74,7 @@ export function manCuuDieu() {
 
   const buocNao = () => {
     const tt = docCuuDieu();
-    if (!phanMo('dieu_1')) return 'go_so';
+    if (!phanMo('dieu_1')) return 'cho_thay';
     // Cả lớp đang ở trang 17 thì em vào muộn xét gợi ý luôn; lớp đã học xong thì em chơi từ đầu.
     if (!tt.kho && !Object.keys(tt.xet).length && (!phanMo('dieu_2') || phanMo('tho'))) return 'kho';
     if (!phanMo('dieu_2')) return 'cho_goi_y';
@@ -83,7 +83,7 @@ export function manCuuDieu() {
   };
 
   const BUOC = {
-    go_so: () => manGoSo({ khi_dung: ve }),
+    cho_thay: () => manChoThay(),
 
     kho: () => {
       const xem = new Set(docCuuDieu().xem);
@@ -135,7 +135,7 @@ export function manCuuDieu() {
         truoc: h('div', { class: 'cd-da-chon' }, anhCanh(CANH[kho.canh]),
           h('p', {}, h('b', { text: CUU_DIEU.da_kho }), ` ${CUU_DIEU.mo_dau}, nhưng ${kho.cau}.`),
           kho.id === 'mua' ? h('p', { text: CUU_DIEU.da_kho_mua }) : null),
-        cac_nut: [nutGoSo({ khi_dung: ve })],
+        cac_nut: [],
       }) };
     },
 
@@ -263,7 +263,7 @@ export function manCuuDieu() {
         loi: CUU_DIEU.da_phim,
         truoc: h('div', { class: 'cd-da-chon' }, anhCanh(CANH[`ket_${chon}`]), bangCau(chon)),
         cac_nut: [
-          phanMo('tho') ? nutTiep('Trò tiếp theo: Câu này ở phần mấy?', '#/b2/cau-nay') : nutGoSo({ khi_dung: ve }),
+          phanMo('tho') ? nutTiep('Trò tiếp theo: Câu này ở phần mấy?', '#/b2/cau-nay') : null,
           nut('Chiếu lại phim', { bieu_tuong: 'player_play', kieu: 'phu', lop: 'nut-to', on: () => chieuPhimLop(chon, { tua: daoDien(), luu: false }) }),
           nut('Chọn cách khác', { bieu_tuong: 'repeat', kieu: 'phu', lop: 'nut-to', on: () => { luu({ da_xem: false }); ve(); } }),
         ],

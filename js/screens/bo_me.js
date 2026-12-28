@@ -4,10 +4,9 @@ import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, xacNhan, thongBao, hopLuuTep, gioPhut, ngayThang } from '../ui.js';
 import { xuatPdfTongKet, xuatPdfCaLop } from '../tong_ket.js';
 import { PHIEN_BAN, NGAY_PHIEN_BAN } from '../content.js';
-import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiNeuDoi, lucThayXoa, DIA_CHI_APP, CHU_CAC_THU } from '../nop_ket_qua.js';
+import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiLaiNgay, lucThayXoa, DIA_CHI_APP, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { CAC_BUOI_CO_HD } from '../chi_tiet.js';
 import { buoiMo, buoiThay, buoiTam, daMo, theoThay, datBuoi, hoiNgay, suKienBuoi } from '../mo_buoi.js';
-import { SO_MO, TRANG_SO_MO, VIEC_SO_MO } from '../noi_dung_b2.js';
 import { daMoHet, moHet } from '../mat_ma.js';
 import { daiDiaChiMoi } from './chao.js';
 
@@ -27,54 +26,35 @@ function loiRiengTu() {
     + `App không có tài khoản và không hỏi họ tên thật. ${giu}`;
 }
 
-// Thẻ "Nộp kết quả cho thầy": tắt thì có ô mã lớp và nút Bật (thầy đã xoá kết quả của máy thì báo thêm);
-// bật thì hiện lớp, lần gửi gần nhất, nút Gửi lại, nút Tắt.
+// Thẻ "Nộp kết quả cho thầy": tắt thì có nút Bật (thầy đã xoá kết quả của máy thì báo thêm); bật thì hiện lớp, lần gửi gần nhất, nút Gửi lại, nút Tắt.
 function theNop() {
   const el = h('section', { class: 'the bm-the bm-nop', 'aria-labelledby': 'tieu-de-nop' });
   const tieuDe = () => h('h2', { id: 'tieu-de-nop' }, icon('star'), ' Nộp kết quả cho thầy');
 
   const veTat = () => {
-    const o = h('input', {
-      id: 'ma-lop', class: 'o-nhap bm-o-ma', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '9',
-      spellcheck: 'false', enterkeyhint: 'done', placeholder: '6 số', 'aria-describedby': 'loi-ma-lop',
-    });
-    const loi = h('p', { id: 'loi-ma-lop', class: 'bm-nop-loi', role: 'alert' });
+    const loi = h('p', { class: 'bm-nop-loi', role: 'alert' });
     const nut_bat = nut('Bật nộp kết quả', {
       bieu_tuong: 'check', kieu: 'chinh',
       on: async () => {
-        const so = o.value.replace(/[^0-9]/g, '');
-        if (so.length !== 6) {
-          loi.textContent = 'Mã lớp gồm 6 chữ số.';
-          o.focus();
-          return;
-        }
         nut_bat.disabled = true;
         loi.textContent = '';
         try {
-          const da_gui = await batNop(so);
+          const da_gui = await batNop();
           thongBao(da_gui ? 'Đã bật. Kết quả đã gửi cho thầy.' : 'Đã bật. App sẽ gửi khi có mạng.', { ms: 3500 });
         } catch (e) {
           loi.textContent = e.message;
-          if (nut_bat.isConnected) nut_bat.disabled = false;
+          nut_bat.disabled = false;
         }
       },
     });
-    o.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        nut_bat.click();
-      }
-    });
     const luc_xoa = lucThayXoa();
     const bao_xoa = luc_xoa ? [h('p', { class: 'nhac bm-nop-loi', role: 'status' }, icon('alert_triangle', { co: 22 }),
-      h('span', { text: `Thầy đã xoá kết quả của máy này khỏi lớp (ngày ${ngayThang(luc_xoa)}) nên máy đã thôi nộp. Muốn nộp lại, gõ mã lớp rồi bấm Bật nộp kết quả.` }))] : [];
+      h('span', { text: `Thầy đã xoá kết quả của máy này khỏi lớp (ngày ${ngayThang(luc_xoa)}) nên máy đã thôi nộp. Muốn nộp lại thì bấm Bật nộp kết quả.` }))] : [];
     el.replaceChildren(tieuDe(), ...bao_xoa,
       h('p', { text: `Khi bật, máy này tự gửi lên máy chủ của lớp để thầy xem ngay trên Sổ lớp và chiếu Bảng vinh danh: ${CHU_CAC_THU}. `
         + 'Máy cũng mở, khoá các buổi theo thầy chọn ở Sổ lớp. '
         + 'App không hỏi họ tên thật: em dùng biệt danh, không ghi họ tên thật vào bài; ảnh chỉ chụp bài làm, không chụp mặt em.' }),
-      h('label', { class: 'bm-nhan', for: 'ma-lop', text: 'Mã lớp (6 số, thầy đọc cho)' }),
-      o, loi,
-      h('div', { class: 'hang-nut' }, nut_bat));
+      h('div', { class: 'hang-nut' }, nut_bat), loi);
   };
 
   const veBat = (c) => {
@@ -88,7 +68,7 @@ function theNop() {
     const nut_gui = nut('Gửi lại ngay', {
       bieu_tuong: 'repeat', kieu: 'phu',
       on: async () => {
-        const da_gui = await guiNeuDoi({ ep: true });
+        const da_gui = await guiLaiNgay();
         thongBao(da_gui ? 'Đã gửi kết quả cho thầy.' : trangThaiNop().loi || 'Chưa gửi được, app sẽ tự thử lại.', { ms: 4000 });
       },
     });
@@ -113,8 +93,6 @@ function theNop() {
 
   const ve = () => {
     const c = caiDatNop();
-    const dang_go = el.contains(document.activeElement) && document.activeElement.id === 'ma-lop';
-    if (!c && dang_go) return; // đang gõ mã lớp: không vẽ lại kẻo mất chữ đang gõ
     if (c) veBat(c);
     else veTat();
   };
@@ -176,10 +154,10 @@ function theBuoiHoc() {
   return { el, ve };
 }
 
-// Buổi 2: số in trên slide để mở từng trò, và nút mở hết cho người lớn (bé nghỉ học, học bù, máy không thấy màn hình của thầy).
-// Buổi 2 đang khoá thì thẻ này ẩn; người lớn vừa mở buổi 2 ở thẻ trên là hiện ngay.
-function theSoMo() {
-  const el = h('section', { class: 'the bm-the bm-so-mo', 'aria-labelledby': 'tieu-de-so-mo' });
+// Buổi 2 đi theo từng trò thầy mở trong giờ học. Bé nghỉ học, học bù thì người lớn mở hết ở đây. Buổi 2 đang khoá thì thẻ
+// này ẩn; người lớn vừa mở buổi 2 ở thẻ trên là hiện ngay.
+function theMoHetB2() {
+  const el = h('section', { class: 'the bm-the', 'aria-labelledby': 'tieu-de-mo-het' });
   let da_ve = '';
   const ve = () => {
     const het = daMoHet();
@@ -187,10 +165,9 @@ function theSoMo() {
     if (chu_ky === da_ve) return;
     da_ve = chu_ky;
     el.hidden = !daMo(2);
-    el.replaceChildren(h('h2', { id: 'tieu-de-so-mo' }, icon('key'), ' Buổi 2: số để mở từng trò'),
-      h('p', { text: 'Trong giờ học, mỗi trang slide có trò chơi in một số ở góc trên. Em gõ số đó thì trò của trang ấy mở ra, để cả lớp đi cùng một nhịp. Bé nghỉ học hoặc học bù thì bố mẹ gõ giúp theo bảng này.' }),
-      h('ul', { class: 'bm-so-ds' }, Object.entries(SO_MO).map(([ten, so]) => h('li', {}, h('b', { text: so }), h('span', { text: `${TRANG_SO_MO[ten] ? `Trang ${TRANG_SO_MO[ten]}: ` : ''}${VIEC_SO_MO[ten]}` })))),
-      h('div', { class: 'hang-nut' }, nut(het ? 'Đang mở hết, bấm để cần số lại' : 'Mở hết buổi 2, không cần số', {
+    el.replaceChildren(h('h2', { id: 'tieu-de-mo-het' }, icon('key'), ' Buổi 2: mở các trò'),
+      h('p', { text: 'Trong giờ học, thầy mở từng trò để cả lớp đi cùng một nhịp. Bé nghỉ học hoặc học bù thì bố mẹ mở hết ở đây, bé chơi được mọi trò của buổi 2 trên máy này.' }),
+      h('div', { class: 'hang-nut' }, nut(het ? 'Đang mở hết, bấm để khoá lại' : 'Mở hết buổi 2', {
         bieu_tuong: het ? 'lock' : 'key', kieu: 'phu', on: () => { moHet(!het); ve(); },
       })));
   };
@@ -208,11 +185,11 @@ export function manBoMe() {
 
   const the_nop = theNop();
   const the_buoi = theBuoiHoc();
-  const the_so = theSoMo();
+  const the_b2 = theMoHetB2();
   const rieng_tu = h('p', { text: loiRiengTu() });
   const khiBuoiDoi = () => {
     the_buoi.ve();
-    the_so.ve();
+    the_b2.ve();
   };
   const khiNopDoi = () => {
     the_nop.ve();
@@ -286,7 +263,7 @@ export function manBoMe() {
 
     the_nop.el,
     the_buoi.el,
-    the_so.el,
+    the_b2.el,
 
     h('section', { class: 'the bm-the bm-pdf' },
       h('h2', {}, icon('download'), ' Xuất PDF tổng kết'),

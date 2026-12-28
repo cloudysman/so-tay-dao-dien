@@ -1,11 +1,12 @@
 // Điểm vào của app: nạp bài làm, đăng ký service worker, chuyển màn hình theo địa chỉ sau dấu #.
 //   #/chao            chọn hình đại diện, biệt danh
 //   #/                trang chủ
-//   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động); link thầy gửi bố mẹ nộp bài có thêm mã lớp: #/b/1/ve_nha/<6 số>
+//   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động); link thầy gửi bố mẹ nộp bài có thêm /nop (máy chủ nhiều lớp:
+//                     /nop-<lớp>; link gửi trước bản 1.9.2: mã lớp 6 số)
 //   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu) hoặc buổi 2 (#/b2/may-chieu, cuu-dieu,
 //                     cau-nay); mở được cả khi chưa có biệt danh
 //   #/bo-me           mục dành cho bố mẹ, thầy
-//   #/vao-lop/<6 số>  link vào lớp thầy gửi đầu giờ
+//   #/vao-lop         link vào lớp thầy gửi đầu giờ (máy chủ nhiều lớp: #/vao-lop/<lớp>)
 // Hoạt động, trò chơi của buổi chưa mở (mo_buoi.js) thì hiện màn "Buổi N chưa mở"; các buổi mở đổi thì vẽ lại trang chủ
 // và màn "chưa mở" (màn có theo_buoi), không đổi màn em đang làm bài.
 // Bài làm lưu trên máy (db.js). Người lớn bật Nộp kết quả cho thầy thì gửi thêm bảng tóm tắt (nop_ket_qua.js).
@@ -26,9 +27,9 @@ import { manTuiMu } from './screens/b1/tui_mu.js';
 import { manMayChieu } from './screens/b2/may_chieu.js';
 import { manCuuDieu } from './screens/b2/cuu_dieu.js';
 import { manCauNay } from './screens/b2/cau_nay.js';
-import { veNhaDaMo, manGoSoVeNha } from './screens/khoi_b2.js';
+import { veNhaDaMo, manChoVeNha } from './screens/khoi_b2.js';
 import { moKhoa } from './mat_ma.js';
-import { khoiDongNop, luuMaLopLink, coBaiCho } from './nop_ket_qua.js';
+import { khoiDongNop, luuLopLink, coBaiCho } from './nop_ket_qua.js';
 import { daMo, datBuoi, suKienBuoi, khoiDongBuoi } from './mo_buoi.js';
 
 // Màn của các trò chơi, theo phần đầu địa chỉ.
@@ -60,7 +61,8 @@ function veMan() {
   const phan = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   can_ve_lai = false;
   clearTimeout(hen_ve_lai);
-  if (phan[0] === 'b' && /^\d{6}$/.test(phan[3] || '')) khiMoLink(Number(phan[1]), phan[3]);
+  const link = phan[0] === 'b' && phan[3]?.match(/^(?:nop(?:-([A-Z0-9]{2,12}))?|(\d{6}))$/);
+  if (link) khiMoLink(Number(phan[1]), link[1] || link[2] || '');
   const co_ho_so = !!lay('ho_so');
   dongLopPhuKhiRoiMan(); // hộp hỏi, bảng vẽ... của màn cũ không được nằm lại trên màn mới
   don_dep?.();
@@ -71,7 +73,7 @@ function veMan() {
   else if (!co_ho_so || phan[0] === 'chao') man = manChao({ sua: co_ho_so });
   else if (phan[0] === 'b') man = manBai(phan[1], phan[2]);
   else if (phan[0] === 'bo-me') man = manBoMe();
-  else if (phan[0] === 'vao-lop' && /^\d{6}$/.test(phan[1] || '')) man = manVaoLop(phan[1]);
+  else if (phan[0] === 'vao-lop') man = manVaoLop(phan[1]);
   if (!man) man = manTrangChu();
   goc.replaceChildren(man.el);
   don_dep = man.don_dep || null;
@@ -85,13 +87,13 @@ function manBai(so, id) {
   const tim = timHoatDong(so, id);
   if (!tim || tim.hd.tro_choi) return null;
   if (!daMo(so)) return manChuaMo(Number(so));
-  return Number(so) === 2 && !veNhaDaMo() ? manGoSoVeNha(id) : manHoatDong(so, id);
+  return Number(so) === 2 && !veNhaDaMo() ? manChoVeNha(id) : manHoatDong(so, id);
 }
 
-// Bố mẹ mở link bài về nhà thầy gửi: giữ mã lớp để nộp bài; thầy đã gửi link của buổi nào thì máy mở buổi đó, không phải
-// gõ số trên slide nữa.
-function khiMoLink(so, ma) {
-  luuMaLopLink(ma);
+// Bố mẹ mở link bài về nhà thầy gửi: nhớ lớp ghi trong link (nếu có) để nộp bài; thầy đã gửi link của buổi nào thì máy mở
+// buổi đó.
+function khiMoLink(so, lop) {
+  luuLopLink(lop);
   if (!daMo(so)) datBuoi(so, true);
   if (so === 2) moKhoa('ve_nha');
 }

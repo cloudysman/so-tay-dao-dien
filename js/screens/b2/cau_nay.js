@@ -15,7 +15,7 @@ import { luotMoi, docDapAn, demDung } from '../../ket_qua.js';
 import { docCauNay, KHOA_CAU_NAY } from '../../buoi2.js';
 import { guiSom } from '../../nop_ket_qua.js';
 import { khungTro, oLoiNhac, nutChoiLai } from '../b1/khung.js';
-import { manGoSo, manCho, napRoiVe, nguonTranh } from './cho_so.js';
+import { manChoThay, manCho, napRoiVe, nguonTranh } from './cho_so.js';
 import { anhThe } from './may_chieu.js';
 
 const TONG = CAU_NAY.the.length;
@@ -28,14 +28,14 @@ export function manCauNay() {
   k.don.add(() => don_buoc?.());
 
   const buocNao = () => {
-    if (!phanMo('tho')) return 'go_so';
+    if (!phanMo('tho')) return 'cho_thay';
     if (docDapAn('cau-nay', 2)?.gan_nhat.xong !== true) return 'xep';
     return docCauNay().xet ? 'xong' : 'goi_y';
   };
   const duongRung = () => taoSanKhau({ nhan: 'Đường rừng đưa thỏ về nhà', lop: 'cn-rung', rong: RONG_RUNG, cao: CAO_RUNG });
 
   const BUOC = {
-    go_so: () => manGoSo({ khi_dung: ve }),
+    cho_thay: () => manChoThay(),
 
     xep: () => {
       const bo = xao(CAU_NAY.the);

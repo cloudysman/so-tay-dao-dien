@@ -1,15 +1,15 @@
-// Màn "Vào lớp của thầy", mở từ link thầy gửi đầu giờ (trang /vao-lop của máy chủ lớp đưa tới #/vao-lop/<mã lớp>).
-// Bấm Vào lớp thì máy nối với lớp bằng mã trong link: buổi thầy đã mở hiện ra ngay, lựa chọn em chốt ở trò buổi 2 lên
+// Màn "Vào lớp của thầy", mở từ link thầy gửi đầu giờ (trang /vao-lop của máy chủ lớp đưa tới #/vao-lop, hoặc
+// #/vao-lop/<lớp> khi máy chủ có nhiều lớp). Bấm Vào lớp thì máy nối với lớp: buổi thầy đã mở hiện ra ngay, lựa chọn em chốt ở trò buổi 2 lên
 // Màn hình lớp. Máy đã nối từ trước thì vào luôn, không hỏi lại.
 import { h, icon, nut, hinhNhanVat, thongBao } from '../ui.js';
 import { batNop, caiDatNop, CHU_CAC_THU } from '../nop_ket_qua.js';
 
 const LOI = {
-  sai_ma_lop: 'Link này không còn đúng. Em nhờ thầy gửi link mới nhé.',
+  can_link_lop: 'Link này không còn đúng. Em nhờ thầy gửi link mới nhé.',
   mang: 'Máy đang mất mạng. Có mạng rồi, em bấm Vào lớp lần nữa nhé.',
 };
 
-export function manVaoLop(ma) {
+export function manVaoLop(lop) {
   let da_roi = false; // em sang màn khác trong lúc chờ máy chủ thì không kéo em về trang chủ
   const da_noi = !!caiDatNop();
   const bao = h('p', { class: 'vao-lop-bao', role: 'status' });
@@ -20,7 +20,7 @@ export function manVaoLop(ma) {
     bao.classList.remove('loi');
     bao.textContent = 'Đang vào lớp…';
     try {
-      await batNop(ma);
+      await batNop(lop);
     } catch (e) {
       bao.classList.add('loi');
       bao.textContent = LOI[e.ma] || e.message;
