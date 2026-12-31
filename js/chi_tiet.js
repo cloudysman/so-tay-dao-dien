@@ -12,7 +12,7 @@ import { lay, coAnh } from './db.js';
 import { khoaKhoi, khoaXong } from './tien_do.js';
 import { docDapAn, demDung, docTuiMu } from './ket_qua.js';
 import { mucB2 } from './chi_tiet_b2.js';
-import { soCanh, caoTrao, nvChinh, nvCoTen, canhCua, noiSo, cauGioiThieu } from './buoi3.js';
+import { mucB3 } from './chi_tiet_b3.js';
 
 export const TOI_DA_CHU = 500;
 
@@ -37,7 +37,9 @@ function mot(nhan, { chu = '', kq = null, them = '', anh = [] } = {}, lucAnh = (
 const coNoiDung = (m) => !m.tieu_de && (m.chu || m.anh);
 const CHU_CLIP = { co: 'Bố mẹ đồng ý gửi clip cho thầy.', khong: 'Bố mẹ giữ clip ở nhà.' };
 
-// ----- Trò chơi buổi 1, buổi 2 -----
+// ----- Trò chơi buổi 1, hoạt động trên bản đồ của buổi 2, buổi 3 -----
+
+const MUC_BUOI = { 2: (id) => mucB2(id), 3: (id) => mucB3(id) }; // gọi lúc cần: tệp này nằm trong một vòng nạp mã
 
 const TRO = {
   'do-vui': { tong: DO_VUI.cau.length, don_vi: 'câu' },
@@ -51,7 +53,7 @@ function tomLuot(luot, { tong, don_vi }) {
 }
 
 function mucTroChoi(so, hd, lucAnh) {
-  if (so === 2) return mucB2(hd.id).map(({ nhan, ...tuy }) => mot(nhan, tuy, lucAnh));
+  if (MUC_BUOI[so]) return MUC_BUOI[so](hd.id).map(({ nhan, ...tuy }) => mot(nhan, tuy, lucAnh));
   const xong = lay(khoaXong(so, hd.id)) === true;
   const tro = TRO[hd.id];
   const da = tro ? docDapAn(hd.id, so) : null;
@@ -87,7 +89,7 @@ function mucTroChoi(so, hd, lucAnh) {
   return xong ? [mot('Trò chơi', { chu: 'Đã chơi xong' })] : [];
 }
 
-// ----- Hoạt động có khối (buổi 1 phần cuối, buổi 2, buổi 3) -----
+// ----- Hoạt động có khối (bài về nhà của các buổi, phim em yêu thích) -----
 
 function mucKhoi(so, hd, k, lucAnh) {
   const khoa = khoaKhoi(so, hd, k);
@@ -101,54 +103,17 @@ function mucKhoi(so, hd, k, lucAnh) {
       const ten = catChu(lay(`${khoa}.ten`));
       return [m(k.nhan, { chu: ten ? `Tên: ${ten}` : '', anh: [khoa] })];
     }
-    case 'goi_y':
-      return [m(k.hoi, { chu: lay(khoa) })];
     case 've':
       return [m(k.nhan, { anh: [khoa] })];
     case 'clip':
+    case 'clip_tau':
       return [m('Clip kể chuyện', { chu: lay(khoa) === true ? `Đã quay xong. ${CHU_CLIP[lay(`${khoa}.dong_y`)] || ''}` : '' })];
     case 'thu_thach':
       return [m('Thử thách thêm', { chu: lay(khoa) })];
-    case 'anh_phieu':
-      return [m(k.nhan, { anh: [`${khoa}.1`, `${khoa}.2`] })];
-    case 'so_canh': {
-      const n = soCanh();
-      return [m(k.hoi, { chu: n ? `${n} cảnh` : '' })];
-    }
-    case 'cao_trao': {
-      const ct = caoTrao();
-      return [m(k.hoi, { chu: ct.length ? `Cảnh ${noiSo(ct, 'và')}` : '' })];
-    }
-    case 'bang_nv': {
-      const ds = nvCoTen();
-      const chinh = nvChinh();
-      if (!ds.length) return [m('Bảng Nhân vật × Cảnh')];
-      return ds.map((nv) => {
-        const canh = canhCua(nv);
-        return m(`${nv.ten.trim()}${chinh?.id === nv.id ? ' (nhân vật chính)' : ''}`, { chu: canh.length ? `Có mặt ở cảnh ${noiSo(canh, 'và')}` : 'Chưa đánh dấu cảnh' });
-      });
-    }
-    case 'anh_nv': {
-      const chinh = nvChinh();
-      return [m(k.nhan, { chu: chinh ? `Nhân vật chính: ${chinh.ten.trim()}` : '', anh: [khoa] })];
-    }
-    case 'cau_mau': {
-      const muon = lay(khoa);
-      return [m('Câu giới thiệu của em', { chu: typeof muon === 'string' && muon.trim() ? cauGioiThieu(muon, { noi: 'và' }).join(' ') : '' })];
-    }
-    case 'dong_ho':
-      return [m(`Tập nói ${k.giay} giây`, { chu: lay(khoa) === true ? `Đã tập nói đủ ${k.giay} giây` : '' })];
-    case 've_nv': {
-      const ds = nvCoTen();
-      const chinh = nvChinh();
-      if (!ds.length) return [m('Tranh các nhân vật')];
-      return ds.map((nv) => {
-        const vi_sao = lay(`${khoa}.${nv.id}.vi_sao`);
-        return m(`${nv.ten.trim()}${chinh ? (chinh.id === nv.id ? ' (nhân vật chính)' : ' (nhân vật phụ)') : ''}`, {
-          chu: typeof vi_sao === 'string' && vi_sao.trim() ? `Vì sao phim cần bạn ấy: ${vi_sao}` : '', anh: [`${khoa}.${nv.id}`],
-        });
-      });
-    }
+    case 'tau': // từng toa một mục: em sửa tàu sau khi nộp thì máy biết bài đã đổi
+      return mucB3('doan-tau').map(({ nhan, ...tuy }) => m(nhan, tuy));
+    case 've_nv':
+      return [m('Bản phác nhân vật chính', { anh: [khoa] })];
     default:
       return [];
   }

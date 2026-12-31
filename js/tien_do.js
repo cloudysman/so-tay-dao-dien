@@ -1,8 +1,8 @@
 // Tính phần đã làm của từng hoạt động: mỗi hoạt động làm xong hết các khối được một ngôi sao.
-// Trò chơi buổi 1, hoạt động trên núi của buổi 2 (tro_choi) không có khối: làm hết là xong, lưu ở khoá b<buổi>.<mã>.xong.
+// Trò chơi buổi 1, hoạt động trên bản đồ của buổi 2, buổi 3 (tro_choi) không có khối: làm hết là xong, lưu ở khoá b<buổi>.<mã>.xong.
 import { BUOI } from './content.js';
 import { lay, coAnh } from './db.js';
-import { caoTrao, canhCua, nvChinh, nvCoTen } from './buoi3.js';
+import { KHOA_GIAY, docTau, duTau, trangThaiDuyet } from './buoi3.js';
 
 export const khoaKhoi = (so, hd, khoi) => khoi.khoa || `b${so}.${hd.id}.${khoi.id}`;
 export const khoaXong = (so, id) => `b${so}.${id}.xong`;
@@ -18,28 +18,14 @@ export function khoiXong(so, hd, khoi) {
       return coChu(lay(khoa)) || coAnh(`${khoa}.ve`);
     case 'nv_moi':
       return coChu(lay(`${khoa}.ten`)) && coAnh(khoa);
-    case 'goi_y':
-    case 'cau_mau':
-      return coChu(lay(khoa));
     case 've':
-    case 'khung':
-    case 'anh_nv':
+    case 've_nv':
       return coAnh(khoa);
-    case 'anh_phieu':
-      return coAnh(`${khoa}.1`) || coAnh(`${khoa}.2`);
-    case 'so_canh':
-      return Number(lay(khoa)) > 0;
-    case 'cao_trao':
-      return caoTrao().length > 0;
-    case 'bang_nv':
-      return !!nvChinh() && nvCoTen().some((nv) => canhCua(nv).length > 0);
+    case 'tau': // tàu làm trên giấy, hoặc tàu đủ bốn ý và không còn việc thầy nhờ sửa
+      return coAnh(KHOA_GIAY) || (duTau(docTau()) && trangThaiDuyet() !== 'sua');
     case 'clip':
-    case 'dong_ho':
+    case 'clip_tau':
       return lay(khoa) === true;
-    case 've_nv': {
-      const ds = nvCoTen();
-      return ds.length > 0 && ds.every((nv) => coAnh(`${khoa}.${nv.id}`));
-    }
     default:
       return null;
   }

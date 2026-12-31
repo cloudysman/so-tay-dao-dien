@@ -4,7 +4,7 @@
 //   #/b/1/ve_nha      một hoạt động (buổi, mã hoạt động); link thầy gửi bố mẹ nộp bài có thêm /nop (máy chủ nhiều lớp:
 //                     /nop-<lớp>; link gửi trước bản 1.9.2: mã lớp 6 số)
 //   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu); mở được cả khi chưa có biệt danh
-//   #/b/2             bản đồ ngọn núi của buổi 2; #/b2/du-doan... là từng hoạt động trên núi
+//   #/b/2, #/b/3      bản đồ của buổi 2 (ngọn núi), buổi 3 (đường tàu); #/b2/du-doan, #/b3/rap... là từng hoạt động trên bản đồ
 //   #/bo-me           mục dành cho bố mẹ, thầy
 //   #/vao-lop         link vào lớp thầy gửi đầu giờ (máy chủ nhiều lớp: #/vao-lop/<lớp>)
 // Hoạt động, trò chơi của buổi chưa mở (mo_buoi.js) thì hiện màn "Buổi N chưa mở"; các buổi mở đổi thì vẽ lại trang chủ
@@ -35,7 +35,18 @@ import { manKhungTranh } from './screens/b2/khung_tranh.js';
 import { manPhimThu } from './screens/b2/phim_thu.js';
 import { manGiuDoiDung } from './screens/b2/giu_doi_dung.js';
 import { manVeRaCua } from './screens/b2/ve_ra_cua.js';
+import { manBanDo3 } from './screens/b3/ban_do.js';
+import { manRap } from './screens/b3/rap.js';
+import { manHoChieu } from './screens/b3/ho_chieu.js';
+import { manTinhMat } from './screens/b3/tinh_mat.js';
+import { manTauMau } from './screens/b3/tau_mau.js';
+import { manDoanTau } from './screens/b3/doan_tau.js';
+import { manHanhKhach } from './screens/b3/hanh_khach.js';
+import { manBoiCanh } from './screens/b3/boi_canh.js';
+import { manKiemDinh } from './screens/b3/kiem_dinh.js';
+import { manVeRaCua as manVeVeLang } from './screens/b3/ve_ra_cua.js';
 import { tramMoTheoId } from './buoi2.js';
+import { tramMoTheoId as tramMoTheoIdB3 } from './buoi3.js';
 import { khoiDongNop, luuLopLink, coBaiCho } from './nop_ket_qua.js';
 import { daMo, datBuoi, suKienBuoi, khoiDongBuoi } from './mo_buoi.js';
 
@@ -44,7 +55,11 @@ const MAN_TRO = {
   b1: new Map([['do-vui', manDoVui], ['tang-nao', manTangNao], ['ai-lam', manAiLam], ['sach-lat', manSachLat], ['tui-mu', manTuiMu]]),
   b2: new Map([['du-doan', manDuDoan], ['xep', manXep], ['hat-giong', manHatGiong], ['viet', manViet], ['tro-ly', manTroLy],
     ['khung', manKhungTranh], ['phim-thu', manPhimThu], ['giu-doi-dung', manGiuDoiDung], ['ve-ra-cua', manVeRaCua]]),
+  b3: new Map([['rap', manRap], ['ho-chieu', manHoChieu], ['tinh-mat', manTinhMat], ['tau-mau', manTauMau], ['doan-tau', manDoanTau],
+    ['hanh-khach', manHanhKhach], ['boi-canh', manBoiCanh], ['kiem-dinh', manKiemDinh], ['ve-ra-cua', manVeVeLang]]),
 };
+// Buổi có bản đồ: man (màn bản đồ), daMoTram(mã): hoạt động đó đã mở chưa, chưa mở thì em về bản đồ.
+const BAN_DO = { 2: { man: manBanDo, daMoTram: tramMoTheoId }, 3: { man: manBanDo3, daMoTram: tramMoTheoIdB3 } };
 
 const goc = document.getElementById('app');
 let don_dep = null;
@@ -77,8 +92,11 @@ function veMan() {
   don_dep = null;
   let man = null;
   const tro = MAN_TRO[phan[0]]?.get(phan[1]);
-  if (tro && phan[0] === 'b2' && daMo(2)) man = !co_ho_so ? manChao({ sua: false }) : tramMoTheoId(phan[1]) ? tro() : manBanDo();
-  else if (tro) man = daMo(phan[0].slice(1)) ? tro() : manChuaMo(Number(phan[0].slice(1)));
+  const so_tro = Number(phan[0]?.slice(1));
+  const ban_do = BAN_DO[so_tro];
+  if (tro && !daMo(so_tro)) man = manChuaMo(so_tro);
+  else if (tro && ban_do) man = !co_ho_so ? manChao({ sua: false }) : ban_do.daMoTram(phan[1]) ? tro() : ban_do.man();
+  else if (tro) man = tro();
   else if (!co_ho_so || phan[0] === 'chao') man = manChao({ sua: co_ho_so });
   else if (phan[0] === 'b') man = manBai(phan[1], phan[2]);
   else if (phan[0] === 'bo-me') man = manBoMe();
@@ -93,10 +111,11 @@ function veMan() {
 
 // Màn của một hoạt động (trò chơi có địa chỉ riêng, ở đây trả về null như địa chỉ lạ).
 function manBai(so, id) {
-  if (Number(so) === 2) {
-    if (!daMo(2)) return manChuaMo(2);
-    if (!id) return manBanDo();
-    return manHoatDong(2, id === 'khung' || id === 'phim' ? 've_nha' : id); // hai mã của bài về nhà bản cũ, link thầy đã gửi
+  const ban_do = BAN_DO[so];
+  if (ban_do) {
+    if (!daMo(so)) return manChuaMo(Number(so));
+    if (!id) return ban_do.man();
+    return manHoatDong(so, id === 'khung' || id === 'phim' ? 've_nha' : id); // hai mã của bài về nhà buổi 2 bản cũ, link thầy đã gửi
   }
   const tim = timHoatDong(so, id);
   if (!tim || tim.hd.tro_choi) return null;

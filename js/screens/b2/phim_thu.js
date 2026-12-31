@@ -23,8 +23,8 @@ function guiPhim4Khung(tep) {
 }
 
 // Chiếu phim 4 khung: ban_ghi là bốn ảnh đã nạp sẵn, để bấm là chạy ngay (tiếng phải bật trong lúc bấm).
-export const chieuPhim4Khung = (ban_ghi, { ke = false, khi_thoat } = {}) => moPhim({
-  biet_danh: tenEm(), ke, khi_thoat, khi_ghi: guiPhim4Khung,
+export const chieuPhim4Khung = (ban_ghi, { ke = false, khi_thoat, cho } = {}) => moPhim({
+  biet_danh: tenEm(), ke, khi_thoat, cho, khi_ghi: guiPhim4Khung,
   khung: CHANG_4.map((p, i) => ({ ...PHAN[p], anh: ban_ghi[i]?.blob, noi: '', cau: cauCua(p), hoi_hop: i === 1 })),
 });
 

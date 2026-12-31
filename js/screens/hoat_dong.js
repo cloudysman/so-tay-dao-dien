@@ -2,7 +2,6 @@
 import { TANG, PHAN, tenTang, timHoatDong } from '../content.js';
 import { lay, dat, layAnh, datAnh, coAnh } from '../db.js';
 import { h, icon, nut, hinhNhanVat, tuCao, thongBao, hopLuuTep, laMayTinh } from '../ui.js';
-import { dich, cuaEm } from '../dich.js';
 import { moBangVe } from '../draw.js';
 import { khoaKhoi, tienDo } from '../tien_do.js';
 import { xuatAnhBaiLam } from '../export.js';
@@ -11,14 +10,14 @@ import { khoiBuoi3 } from './khoi_b3.js';
 import { khoiBaiVeNha } from './bai_ve_nha.js';
 import { caiDatNop } from '../nop_ket_qua.js';
 
-const KHOI_CO_ANH = ['anh_phieu', 'anh_nv', 've_nv', 'nv_moi']; // khối có nút chụp tranh giấy
+const KHOI_CO_ANH = ['tau', 've_nv', 'nv_moi']; // khối có nút chụp tranh giấy
 
 export function manHoatDong(so, id) {
   const tim = timHoatDong(so, id);
   if (!tim || tim.hd.tro_choi) return null;
   const { buoi, hd } = tim;
   const url_tam = new Set(); // URL ảnh nhỏ cần thu hồi khi rời màn
-  const nghe = new Set(); // khối cần vẽ lại khi bài làm đổi (vd. số cảnh đổi thì đổi số nút chọn cảnh)
+  const nghe = new Set(); // khối cần vẽ lại khi bài làm đổi (nút nộp bài)
   const don = new Set(); // việc dọn khi rời màn (vd. dừng đồng hồ)
   let sao_truoc = tienDo(buoi.so, hd).sao;
 
@@ -116,31 +115,8 @@ export function manHoatDong(so, id) {
     h('a', { class: 'nut nut-chinh nut-to', href: k.href, target: '_blank', rel: 'noopener noreferrer' }, icon('external_link'), h('span', { text: k.nhan })),
     k.ghi ? h('p', { class: 'nhac', text: k.ghi }) : null);
 
-  // Ô gõ ngắn kèm thẻ gợi ý (từ tính cách buổi 3).
-  const khoiGoiY = (k) => {
-    const khoa = khoaKhoi(buoi.so, hd, k);
-    const o = h('input', {
-      class: 'o-nhap', type: 'text', maxlength: String(k.dai || 60), value: lay(khoa, ''), 'aria-label': k.hoi,
-      placeholder: k.o_goi_y, autocomplete: 'off', enterkeyhint: 'done',
-    });
-    const ten_cu = k.them_tu ? String(lay(k.them_tu) || '').trim() : ''; // nhân vật em đã đặt tên ở bài về nhà buổi 1
-    const ds = [...(ten_cu ? [ten_cu] : []), ...k.goi_y.map(dich)];
-    const chip = ds.map((g) => h('button', {
-      type: 'button', class: 'chip-goi-y', 'aria-pressed': String(lay(khoa) === g),
-      on: { click: () => { o.value = g; dat(khoa, g); capNhat(); doi(); } },
-    }, cuaEm(g)));
-    const capNhat = () => chip.forEach((c, i) => c.setAttribute('aria-pressed', String(o.value.trim() === ds[i])));
-    o.addEventListener('input', () => { dat(khoa, o.value); capNhat(); doi(); });
-    const goi_y = [
-      k.nhac ? h('p', { class: 'nhac' }, k.hinh_nhac ? hinhNhanVat(k.hinh_nhac, 'nv-pai') : null, h('span', { text: k.nhac })) : null,
-      h('div', { class: 'hang-chip' }, chip),
-    ];
-    return h('section', { class: `the khoi-nv${k.o_sau ? '' : ' rong'}` },
-      h('h3', { text: k.hoi }), k.o_sau ? [...goi_y, o] : [o, ...goi_y]);
-  };
-
   const DUNG = {
-    muc: khoiMuc, o: khoiO, ve: khoiVe, link: khoiLink, goi_y: khoiGoiY,
+    muc: khoiMuc, o: khoiO, ve: khoiVe, link: khoiLink,
     ...khoiBuoi2(ctx), ...khoiBuoi3(ctx), ...khoiBaiVeNha(ctx),
   };
 
@@ -160,13 +136,13 @@ export function manHoatDong(so, id) {
 
   const el = h('main', { class: 'man man-hd' },
     h('header', { class: 'dau' },
-      h('a', { class: 'nut nut-phu nut-tron', href: buoi.so === 2 ? '#/b/2' : '#/', 'aria-label': buoi.so === 2 ? 'Về ngọn núi' : 'Về trang chủ' }, icon('arrow_left')),
+      h('a', { class: 'nut nut-phu nut-tron', href: buoi.ban_do ? `#/b/${buoi.so}` : '#/', 'aria-label': buoi.ban_do || 'Về trang chủ' }, icon('arrow_left')),
       h('div', { class: 'dau-chu' }, h('p', { class: 'dau-phu', text: `Buổi ${buoi.so}` }), h('h1', { class: 'tieu-de', tabindex: '-1', text: hd.ten }))),
     h('div', { class: 'hd-gioi-thieu' },
       hinhNhanVat(hd.hinh, 'hd-hinh'),
       h('div', { class: 'bong-thoai trai' }, h('p', { class: 'bt-loi', text: hd.loi }), hd.phu ? h('p', { class: 'bt-phu', text: hd.phu }) : null,
         hd.ghi ? h('p', { class: 'bt-phu', text: hd.ghi }) : null)),
-    !laMayTinh() && hd.khoi.some((k) => ['o', 'khung', 'cau_mau', 've_nv'].includes(k.loai))
+    !laMayTinh() && hd.khoi.some((k) => k.loai === 'o')
       ? h('p', { class: 'nhac nhac-mic' }, icon('microphone', { co: 22 }), h('span', { text: 'Muốn nói thay vì gõ? Bấm nút micro trên bàn phím.' }))
       : null,
     // Máy đang nộp kết quả cho thầy: nhắc em bài làm ở đây thầy sẽ xem.

@@ -3,8 +3,10 @@
 // Kho "anh": tranh vẽ và ảnh chụp, mỗi bản ghi { blob, loai: 've' | 'anh', goc?, cat?, t } (blob, goc cất dạng ArrayBuffer).
 // Mốc t của từng ảnh còn được giữ ở kv KHOA_PHIEN_ANH ({ [khoá ảnh]: t }), ghi cùng giao dịch với ảnh, để biết ảnh nào
 // vừa đổi mà không phải đọc cả ảnh (nop_ket_qua.js dùng để gửi lại ảnh thu nhỏ khi em sửa tranh).
+// Mỗi bé dùng chung máy có một kho riêng (cac_be.js); trong một lần mở app chỉ mở kho của bé đang dùng.
+import { maBe, tenKho } from './cac_be.js';
 
-const TEN_DB = 'so_tay_dao_dien';
+const TEN_DB = tenKho(maBe);
 const PHIEN_BAN_DB = 1;
 const KHOA_PHIEN_ANH = 'anh.t';
 const CHO_GHI_MS = 0; // ghi ở lượt kế tiếp, xem dat()
@@ -17,26 +19,27 @@ let ket_noi = null;
 // Báo cho giao diện mỗi lần ghi xong ("da-luu"), ghi lỗi ("loi-luu"), tab khác vừa đổi bài ("tab-khac-doi").
 export const suKien = new EventTarget();
 
+const moKho = (ten) => new Promise((ok, loi) => {
+  const yc = indexedDB.open(ten, PHIEN_BAN_DB);
+  yc.onupgradeneeded = () => {
+    const db = yc.result;
+    if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+    if (!db.objectStoreNames.contains('anh')) db.createObjectStore('anh');
+  };
+  yc.onsuccess = () => ok(yc.result);
+  yc.onerror = () => loi(yc.error);
+});
+
 function mo() {
   if (ket_noi) return ket_noi;
-  const dang_mo = new Promise((ok, loi) => {
-    const yc = indexedDB.open(TEN_DB, PHIEN_BAN_DB);
-    yc.onupgradeneeded = () => {
-      const db = yc.result;
-      if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
-      if (!db.objectStoreNames.contains('anh')) db.createObjectStore('anh');
+  const dang_mo = moKho(TEN_DB).then((db) => {
+    // Kết nối bị đóng ngoài ý muốn (Safari trên iPad có lúc đóng khi trang nằm nền): lần sau mở kết nối mới.
+    db.onclose = () => { ket_noi = null; };
+    db.onversionchange = () => {
+      db.close();
+      ket_noi = null;
     };
-    yc.onsuccess = () => {
-      const db = yc.result;
-      // Kết nối bị đóng ngoài ý muốn (Safari trên iPad có lúc đóng khi trang nằm nền): lần sau mở kết nối mới.
-      db.onclose = () => { ket_noi = null; };
-      db.onversionchange = () => {
-        db.close();
-        ket_noi = null;
-      };
-      ok(db);
-    };
-    yc.onerror = () => loi(yc.error);
+    return db;
   });
   ket_noi = dang_mo;
   dang_mo.catch(() => { if (ket_noi === dang_mo) ket_noi = null; }); // mở hỏng thì lần sau mở lại, không giữ lời hứa đã hỏng
@@ -274,6 +277,18 @@ export async function xoaHet() {
   bo_nho.clear();
   khoa_anh.clear();
   baoTabKhac({ loai: 'xoa_het' });
+}
+
+// Ghi sẵn vài giá trị vào kho của bé vừa thêm, trước khi mở app cho bé ấy.
+export async function ghiKhoKhac(ma, cap) {
+  const db = await moKho(tenKho(ma));
+  await new Promise((ok, loi) => {
+    const tx = db.transaction('kv', 'readwrite');
+    Object.entries(cap).forEach(([khoa, gia_tri]) => tx.objectStore('kv').put(gia_tri, khoa));
+    tx.oncomplete = ok;
+    tx.onabort = () => loi(tx.error);
+  });
+  db.close();
 }
 
 // Xin trình duyệt giữ dữ liệu lâu dài (không tự xoá khi máy thiếu chỗ).

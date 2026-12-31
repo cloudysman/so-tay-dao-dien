@@ -1,14 +1,17 @@
 // Mục dành cho bố mẹ, thầy: nộp kết quả cho thầy, các buổi em được làm, xuất PDF, cách thêm app vào màn hình chính,
 // chỗ lưu bài, xoá toàn bộ bài làm.
-import { xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
+import { lay, xoaHet, thongTinLuu, xinLuuBen } from '../db.js';
 import { h, icon, nut, hinhNhanVat, xacNhan, thongBao, hopLuuTep, gioPhut, ngayThang } from '../ui.js';
 import { dich, ngonNgu } from '../dich.js';
 import { xuatPdfTongKet, xuatPdfCaLop } from '../tong_ket.js';
 import { PHIEN_BAN, NGAY_PHIEN_BAN } from '../content.js';
+import { BO_ME_B3 } from '../noi_dung_b3.js';
 import { caiDatNop, trangThaiNop, suKienNop, batNop, tatNop, guiLaiNgay, lucThayXoa, DIA_CHI_APP, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { CAC_BUOI_CO_HD } from '../chi_tiet.js';
 import { buoiMo, buoiThay, buoiTam, daMo, theoThay, datBuoi, hoiNgay, suKienBuoi } from '../mo_buoi.js';
 import { daMoHetB2, moHetB2 } from '../buoi2.js';
+import { daMoHetB3, moHetB3 } from '../buoi3.js';
+import { boBe, nhieuBe } from '../cac_be.js';
 import { daiDiaChiMoi, nutNgonNgu } from './chao.js';
 
 const buoc = (...con) => h('li', {}, ...con);
@@ -155,24 +158,37 @@ function theBuoiHoc() {
   return { el, ve };
 }
 
-// Buổi 2: nút mở sẵn cả chín hoạt động cho người lớn (bé nghỉ học, học bù). Buổi 2 đang khoá thì thẻ này ẩn.
-function theMoHet() {
-  const el = h('section', { class: 'the bm-the', 'aria-labelledby': 'tieu-de-mo-het' });
+// Buổi có bản đồ: nút mở sẵn cả chín hoạt động cho người lớn (bé nghỉ học, học bù). Buổi đang khoá thì thẻ của buổi ấy ẩn.
+const MO_HET = [
+  { so: 2, hinh: 'mountain', ten: 'Buổi 2: các hoạt động trên núi', daMoHet: daMoHetB2, moHet: moHetB2 },
+  { so: 3, hinh: 'train', ten: 'Buổi 3: các hoạt động của đoàn tàu', daMoHet: daMoHetB3, moHet: moHetB3 },
+];
+function theMoHet({ so, hinh, ten, daMoHet, moHet }) {
+  const el = h('section', { class: 'the bm-the', 'aria-labelledby': `tieu-de-mo-het-${so}` });
   let da_ve = '';
   const ve = () => {
-    const het = daMoHetB2();
-    const chu_ky = `${daMo(2)} ${het}`;
+    const het = daMoHet();
+    const chu_ky = `${daMo(so)} ${het}`;
     if (chu_ky === da_ve) return;
     da_ve = chu_ky;
-    el.hidden = !daMo(2);
-    el.replaceChildren(h('h2', { id: 'tieu-de-mo-het' }, icon('mountain'), ' Buổi 2: các hoạt động trên núi'),
+    el.hidden = !daMo(so);
+    el.replaceChildren(h('h2', { id: `tieu-de-mo-het-${so}` }, icon(hinh), ' ', ten),
       h('p', { text: het
         ? 'Cả chín hoạt động đang mở sẵn trên máy này. Em chọn hoạt động nào cũng được.'
         : 'Bình thường các hoạt động mở lần lượt theo thầy. Bé nghỉ học hoặc học bù thì bố mẹ mở sẵn cả chín hoạt động ở đây.' }),
       h('div', { class: 'hang-nut' }, nut(het ? 'Mở lần lượt như trên lớp' : 'Mở sẵn cả chín hoạt động', {
-        bieu_tuong: het ? 'lock' : 'mountain', kieu: 'phu', on: () => { moHetB2(!het); ve(); },
+        bieu_tuong: het ? 'lock' : hinh, kieu: 'phu', on: () => { moHet(!het); ve(); },
       })));
   };
+  ve();
+  return { el, ve };
+}
+
+// Buổi 3 con làm gì, AI làm gì, bố mẹ giúp gì.
+function theBuoi3() {
+  const el = h('section', { class: 'the bm-the bm-b3' }, h('h2', {}, icon('train'), ' ', BO_ME_B3.ten),
+    h('dl', {}, BO_ME_B3.muc.flatMap((x) => [h('dt', { text: x.ten }), h('dd', { text: x.loi })])));
+  const ve = () => { el.hidden = !daMo(3); };
   ve();
   return { el, ve };
 }
@@ -187,11 +203,11 @@ export function manBoMe() {
 
   const the_nop = theNop();
   const the_buoi = theBuoiHoc();
-  const the_b2 = theMoHet();
+  const the_theo_buoi = [theBuoi3(), ...MO_HET.map(theMoHet)];
   const rieng_tu = h('p', { text: loiRiengTu() });
   const khiBuoiDoi = () => {
     the_buoi.ve();
-    the_b2.ve();
+    the_theo_buoi.forEach((x) => x.ve());
   };
   const khiNopDoi = () => {
     the_nop.ve();
@@ -201,20 +217,26 @@ export function manBoMe() {
   suKienNop.addEventListener('doi', khiNopDoi);
   suKienBuoi.addEventListener('doi', khiBuoiDoi);
 
-  const nut_xoa = nut('Xoá toàn bộ bài làm trên máy', {
+  const ten_be = nhieuBe() ? lay('ho_so')?.biet_danh || '' : ''; // máy nhiều bé: chỉ xoá bài của bé đang mở
+  const nut_xoa = nut(ten_be ? `Xoá bài làm của ${ten_be}` : 'Xoá toàn bộ bài làm trên máy', {
     bieu_tuong: 'trash', kieu: 'nguy',
     on: async () => {
       const dang_nop = !!caiDatNop();
+      const rut = dang_nop ? ' Kết quả và bài làm máy này đã nộp cho thầy cũng được rút khỏi máy chủ của lớp.' : '';
       const dong_y = await xacNhan({
         tieu_de: 'Xoá toàn bộ bài làm?',
-        loi: `Mọi chữ, tranh, ảnh chụp và biệt danh trên máy này sẽ mất hẳn, không lấy lại được.${dang_nop ? ' Kết quả và bài làm máy này đã nộp cho thầy cũng được rút khỏi máy chủ của lớp.' : ''}`,
+        loi: ten_be ? `Mọi chữ, tranh, ảnh chụp của ${ten_be} sẽ mất hẳn, không lấy lại được. Bài của bạn khác trên máy vẫn còn.${rut}`
+          : `Mọi chữ, tranh, ảnh chụp và biệt danh trên máy này sẽ mất hẳn, không lấy lại được.${rut}`,
         dong_y: 'Xoá hết', thoi: 'Không xoá', nguy_hiem: true,
       });
       if (!dong_y) return;
       if (dang_nop) await tatNop();
       await xoaHet();
       thongBao('Đã xoá toàn bộ bài làm trên máy.');
-      location.hash = '#/chao';
+      if (boBe()) {
+        history.replaceState(null, '', '#/');
+        location.reload();
+      } else location.hash = '#/chao';
     },
   });
 
@@ -260,13 +282,13 @@ export function manBoMe() {
   const el = h('main', { class: 'man man-bo-me' },
     h('header', { class: 'dau' },
       h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')),
-      h('div', { class: 'dau-chu' }, h('h1', { class: 'tieu-de', tabindex: '-1', text: 'Dành cho bố mẹ, thầy' })),
+      h('div', { class: 'dau-chu' }, h('h1', { class: 'tieu-de', tabindex: '-1', text: 'Dành cho bố mẹ và thầy' })),
       nutNgonNgu()),
     daiDiaChiMoi(),
 
     the_nop.el,
     the_buoi.el,
-    the_b2.el,
+    ...the_theo_buoi.map((x) => x.el),
 
     h('section', { class: 'the bm-the bm-pdf' },
       h('h2', {}, icon('download'), ' Xuất PDF tổng kết'),

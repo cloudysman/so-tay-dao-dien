@@ -1,4 +1,4 @@
-// Tiếng của các cảnh diễn, phim lớp và máy chiếu chuyện (buổi 2): tự tạo bằng Web Audio, không dùng tệp âm thanh.
+// Tiếng của các cảnh diễn, phim lớp, máy chiếu chuyện (buổi 2) và đoàn tàu (buổi 3): tự tạo bằng Web Audio, không dùng tệp âm thanh.
 // phatTieng(c, dich, 'gio'): phát vào chỗ nối dich. keuCanh('gio'): phát ra loa của app, tôn trọng nút Tắt tiếng.
 import { not, xaoXac, tiengOn, layCtx, raLoa, daTat } from './am_thanh.js';
 
@@ -161,6 +161,18 @@ const TIENG = {
     coi(c, d, { cac_f: [311, 370, 466], t: 0.28, dai: 1.05, to: 0.065, tan: 1300, len: 0.2 }); // còi to dần, em không giật mình
   },
   keo: (c, d) => { hoi(c, d, { dai: 0.5, to: 0.16, tan: 700, tan2: 1500, len: 0.1, xuong: 0.25 }); not(c, { f: 220, f2: 440, t: 0.12, dai: 0.3, to: 0.13 }, d); },
+  // Đoàn tàu buổi 3
+  cach: (c, d) => { [0, 0.075].forEach((t, i) => { uynh(c, d, { f: 215 - i * 45, t, dai: 0.09, to: 0.26 }); not(c, { f: 1500 - i * 300, f2: 900, t, dai: 0.05, to: 0.07 }, d); }); },
+  cop: (c, d) => { uynh(c, d, { f: 165, dai: 0.17, to: 0.42 }); hoi(c, d, { t: 0.02, dai: 0.12, to: 0.16, tan: 1500, tan2: 700, len: 0.004, xuong: 0.1 }); },
+  xe: (c, d) => { for (let i = 0; i < 9; i += 1) hoi(c, d, { t: i * 0.055, dai: 0.075, to: 0.15 + (i % 3) * 0.05, tan: 1900 + i * 260, tan2: 2600 + i * 260, q: 0.9, len: 0.01, xuong: 0.05 }); },
+  xinh_xich: (c, d) => { [0, 0.19, 0.38, 0.57].forEach((t, i) => { hoi(c, d, { t, dai: 0.15, to: i % 2 ? 0.1 : 0.17, tan: 640, tan2: 420, q: 0.8, len: 0.02, xuong: 0.1 }); if (!(i % 2)) uynh(c, d, { f: 118, t, dai: 0.08, to: 0.1 }); }); },
+  phup: (c, d) => { hoi(c, d, { dai: 0.55, to: 0.2, tan: 1100, tan2: 420, q: 0.6, len: 0.03, xuong: 0.4 }); },
+  leng_keng: (c, d) => { giai(c, d, [1568, 2093, 2637], { buoc: 0.07, dai: 0.14, to: 0.07 }); },
+  phao_hoa: (c, d) => {
+    hoi(c, d, { dai: 0.5, to: 0.09, tan: 700, tan2: 2600, q: 2.4, len: 0.2, xuong: 0.1 });
+    uynh(c, d, { f: 120, t: 0.5, dai: 0.4, to: 0.26 });
+    for (let i = 0; i < 9; i += 1) xaoXac(c, { t: 0.62 + i * 0.07 + (i % 3) * 0.02, dai: 0.03, to: 0.1 - i * 0.008, tan: 2600 + (i % 4) * 500 }, d);
+  },
 };
 
 export function phatTieng(c, dich, ten) {

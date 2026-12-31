@@ -32,7 +32,8 @@ export function manVaoLop(lop) {
       return;
     }
     if (da_roi) return;
-    thongBao(`Em đã vào lớp ${caiDatNop()?.ten_lop || 'của thầy'}.`, { hinh: 'pai_vui_chao' });
+    const ten = caiDatNop()?.ten_lop || 'của thầy';
+    thongBao(/^lớp\s/i.test(ten) ? `Em đã vào ${ten.replace(/^l/, 'L')}.` : `Em đã vào lớp ${ten}.`, { hinh: 'pai_vui_chao' }); // "Lớp 5A" thì không lặp chữ lớp
     const moi_nhat = BUOI.filter((b) => b.hoat_dong && daMo(b.so)).pop();
     location.replace(moi_nhat?.ban_do ? `#/b/${moi_nhat.so}` : '#/');
   }

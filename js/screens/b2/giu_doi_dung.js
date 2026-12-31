@@ -10,9 +10,9 @@ import { docTT, luuTT } from '../../buoi2.js';
 import { khungB2, loiNhac, nhomChon, oViet, hinhB2, khoAnh } from './khung_b2.js';
 import { bonKhung } from './khung_tranh.js';
 import { nutPhimThu } from './phim_thu.js';
+import { canhSoi } from '../kinh_lup.js';
 
 const VUNG_SAI = { x: 0.517, y: 0.805, rx: 0.17, ry: 0.13 }; // bốn chân của bao lì xì trong hình phim_doi
-const TO = 2.1; // kính lúp phóng to bao nhiêu lần
 const trongVung = (x, y) => ((x - VUNG_SAI.x) / VUNG_SAI.rx) ** 2 + ((y - VUNG_SAI.y) / VUNG_SAI.ry) ** 2 <= 1;
 
 export function manGiuDoiDung() {
@@ -22,27 +22,11 @@ export function manGiuDoiDung() {
 
   const soi = () => {
     const nhac = loiNhac('mai_lup', XET.soi_loi);
-    const kinh = h('div', { class: 'n2-kinh', 'aria-hidden': 'true' }, h('i'));
-    const canh = h('button', { type: 'button', class: 'n2-canh-soi', 'aria-label': 'Cảnh phim AI vẽ. Bấm vào chỗ AI vẽ sai.' }, hinhB2('phim_doi', '', ''), kinh);
     const xong = nut(XET.phim_em, { bieu_tuong: 'chevron_right', kieu: 'chinh', lop: 'nut-to', on: () => { luu({ buoc: 'xet' }); ve(); } });
     const bo = nut(XET.bo_qua, { kieu: 'phu', on: () => { luu({ buoc: 'xet' }); ve(); } });
     xong.hidden = true;
     let sai = 0;
     let dung = false;
-    const viTri = (e) => {
-      const r = canh.getBoundingClientRect();
-      return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), r];
-    };
-    const di = (e) => {
-      const [x, y, r] = viTri(e);
-      const rk = kinh.offsetWidth / 2;
-      kinh.style.transform = `translate(${x * r.width - rk}px, ${y * r.height - rk - (e.pointerType === 'mouse' ? 0 : rk * 0.75)}px)`;
-      Object.assign(kinh.firstChild.style, { backgroundSize: `${r.width * TO}px ${r.height * TO}px`, backgroundPosition: `${rk - x * r.width * TO}px ${rk - y * r.height * TO}px` });
-      kinh.classList.add('hien');
-    };
-    let cham = null;
-    canh.addEventListener('pointermove', di);
-    canh.addEventListener('pointerdown', (e) => { cham = [e.clientX, e.clientY]; canh.setPointerCapture?.(e.pointerId); di(e); });
     const thu = (x, y) => {
       if (dung) return;
       if (trongVung(x, y)) {
@@ -62,13 +46,7 @@ export function manGiuDoiDung() {
       lac(kinh);
       nhac.hien('mai_ngo', sai > 1 ? XET.soi_nhac : XET.soi_sai);
     };
-    canh.addEventListener('pointerup', (e) => {
-      if (!cham) return;
-      const [x, y] = viTri(e); // kéo kính tới đâu, nhấc tay ở đó
-      cham = null;
-      thu(x, y);
-    });
-    canh.addEventListener('click', (e) => { if (!e.detail) thu(VUNG_SAI.x, VUNG_SAI.y); }); // bàn phím: Enter là chỉ vào chân
+    const { el: canh, kinh } = canhSoi({ hinh: hinhB2('phim_doi', '', ''), nhan: 'Cảnh phim AI vẽ. Bấm vào chỗ AI vẽ sai.', khiChi: thu, khiBamPhim: () => thu(VUNG_SAI.x, VUNG_SAI.y) });
     return [h('div', { class: 'n2-soi' }, canh, h('p', { class: 'n2-nguon', text: CHUNG.tranh_ai })), h('div', { class: 'n2-duoi' }, nhac.el, h('div', { class: 'hang-nut' }, bo, xong))];
   };
 

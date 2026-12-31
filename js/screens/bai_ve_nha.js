@@ -6,7 +6,6 @@ import { lay, dat, coAnh, ghiHet } from '../db.js';
 import { h, icon, nut, xacNhan, thongBao, gioPhut, ngayThang } from '../ui.js';
 import { dich, ngonNgu } from '../dich.js';
 import { khoaKhoi, khoiXong } from '../tien_do.js';
-import { nvCoTen } from '../buoi3.js';
 import { caiDatNop, trangThaiNop, suKienNop, nopBai, trangThaiBai, lopLink, lucThayXoa, MAY_CHU, CHU_CAC_THU } from '../nop_ket_qua.js';
 import { oAnh } from './o_anh.js';
 
@@ -51,11 +50,7 @@ export function khoiBaiVeNha(ctx) {
         else if (!co_ten) ra.push('tên nhân vật ở bài 2');
         else if (!coAnh(khoa)) ra.push('ảnh tranh ở bài 2');
       }
-      if (k.loai === 'clip' && !khoiXong(buoi.so, hd, k)) ra.push('clip ở bài 2');
-      if (k.loai === 've_nv') {
-        const chua_ve = nvCoTen().filter((nv) => !coAnh(`${khoa}.${nv.id}`)).length;
-        if (chua_ve) ra.push(`tranh của ${chua_ve} nhân vật`);
-      }
+      if (k.thieu && !khoiXong(buoi.so, hd, k)) ra.push(k.thieu);
     }
     const ds = ra.map(dich);
     return ds.length > 1 ? `${ds.slice(0, -1).join(', ')} ${dich('và')} ${ds[ds.length - 1]}` : ds.join('');

@@ -5,6 +5,8 @@ import { h, icon, nut, hinhNhanVat, thongBao } from '../ui.js';
 import { cuonToi } from '../hieu_ung.js';
 import { ngonNgu, doiNgonNgu, cuaEm } from '../dich.js';
 import { DIA_CHI_APP, DIA_CHI_CU } from '../nop_ket_qua.js';
+import { nhieuBe } from '../cac_be.js';
+import { nutDoiBan } from './chon_be.js';
 
 let da_an_nhac = false; // bấm "Để sau", "Đã hiểu" thì ẩn dải nhắc đến lần mở app sau
 let da_an_dia_chi = false;
@@ -51,7 +53,7 @@ export function daiDiaChiMoi() {
       h('p', {}, h('strong', { text: 'Sổ tay đã chuyển sang địa chỉ mới:' })),
       h('p', { class: 'dia-chi-moi', text: ten_mien }),
       h('p', { text: 'Thầy hoặc bố mẹ mở Safari, gõ địa chỉ này, bấm Chia sẻ rồi chọn Thêm vào MH chính. '
-        + 'Bài đã làm ở địa chỉ cũ không tự chuyển sang; muốn giữ thì xuất PDF tổng kết ở mục Dành cho bố mẹ, thầy.' })),
+        + 'Bài đã làm ở địa chỉ cũ không tự chuyển sang; muốn giữ thì xuất PDF tổng kết ở mục Dành cho bố mẹ và thầy.' })),
     h('div', { class: 'hang-nut' }, nut('Chép địa chỉ', { bieu_tuong: 'copy', kieu: 'phu', on: chep }),
       h('button', { type: 'button', class: 'nut nut-phu', on: { click: () => { da_an_dia_chi = true; el.remove(); } } }, 'Để sau')));
   return el;
@@ -106,7 +108,7 @@ export function manChao({ sua }) {
   }
 
   const el = h('main', { class: 'man man-chao' },
-    sua ? null : h('div', { class: 'chao-ngon-ngu' }, nutNgonNgu()),
+    sua ? null : h('div', { class: 'chao-ngon-ngu' }, nhieuBe() ? nutDoiBan() : null, nutNgonNgu()),
     sua ? h('div', { class: 'dau' }, h('a', { class: 'nut nut-phu nut-tron', href: '#/', 'aria-label': 'Về trang chủ' }, icon('arrow_left')))
       : daiDiaChiMoi() || (tu_link ? null : daiNhacLuuBai(false)), // mở từ link thì để bố mẹ, các em vào thẳng bài
     h('div', { class: 'chao-canh' },

@@ -45,9 +45,11 @@ window.addEventListener('pointercancel', () => { cham = null; }, true);
 
 window.addEventListener('click', (e) => {
   if (!e.isTrusted) return;
-  if (vua_bam_thay && e.detail > 0) {
+  // Màn vừa cuộn hay đổi chỗ các nút ngay lúc em nhấc tay: click rơi vào nút khác nằm dưới ngón tay thì bỏ, nút em đã chạm được bấm thay.
+  const lac = cho && e.detail > 0 && cho.el.isConnected && !cho.el.contains(e.target);
+  if (lac || (vua_bam_thay && e.detail > 0)) {
     e.stopImmediatePropagation();
     e.preventDefault();
   }
-  boCho();
+  if (!lac) boCho();
 }, true);

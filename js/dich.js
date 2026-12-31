@@ -1,4 +1,4 @@
-// Chuyển ngữ. App viết bằng tiếng Việt; bản tiếng Anh lấy chính câu tiếng Việt làm khoá, tra trong tu_dien_en.js.
+// Chuyển ngữ. App viết bằng tiếng Việt; bản tiếng Anh lấy chính câu tiếng Việt làm khoá, tra trong tu_dien_en.js (buổi 3: tu_dien_en_b3.js).
 // Mọi chữ dựng bằng h() (ui.js) được đổi sẵn. Chữ gán thẳng (textContent), vẽ lên canvas, đọc thành tiếng thì nơi gọi
 // bọc dich(). Chữ của em (biệt danh, câu em viết) đi qua cuaEm() để giữ nguyên.
 //
@@ -53,7 +53,8 @@ export function datBang(...cac_bang) {
 // Không tải được bảng thì app chạy tiếp bằng tiếng Việt.
 export async function napTiengAnh() {
   try {
-    datBang((await import('./tu_dien_en.js')).TU_DIEN_EN);
+    const [chung, b3] = await Promise.all([import('./tu_dien_en.js'), import('./tu_dien_en_b3.js')]);
+    datBang(chung.TU_DIEN_EN, b3.TU_DIEN_EN_B3);
   } catch (e) {
     console.warn('Không tải được bảng tiếng Anh', e);
   }

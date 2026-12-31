@@ -28,6 +28,8 @@
 .n2-dau .tieu-de { font-size: clamp(24px, 3.4vw, 36px); }
 body:has(.n2-than) .thong-bao { top: calc(94px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -300%); } /* dưới đầu trang: không che chữ em đang viết, nút chính */
 body:has(.n2-than) .thong-bao.hien { transform: translate(-50%, 0); }
+body:has(.bd-than) .thong-bao { bottom: calc(104px + env(safe-area-inset-bottom)); transform: translate(-50%, 300%); } /* trên thanh ba lô */
+body:has(.bd-than) .thong-bao.hien { transform: translate(-50%, 0); }
 body:has(.man-b2) .da-luu { top: calc(26px + env(safe-area-inset-top)); right: calc(92px + env(safe-area-inset-right)); } /* không che nút tắt tiếng */
 .n2-than { display: grid; gap: 16px; padding-top: 16px; }
 .n2-than > * { min-width: 0; }
@@ -470,6 +472,7 @@ button.n2-khung-nho:not([aria-pressed="true"]):active { transform: scale(0.97); 
 .clip-vong { --p: 0%; display: grid; place-content: center; justify-items: center; width: 104px; height: 104px; border-radius: 50%; background: radial-gradient(closest-side, #fff 76%, transparent 78%), conic-gradient(var(--cam) var(--p), #F1E4CC 0); }
 .clip-vong.du { background: radial-gradient(closest-side, #fff 76%, transparent 78%), conic-gradient(var(--ngoc) var(--p), #F1E4CC 0); }
 .clip-so { font: 900 34px/1 var(--chu-tieu-de); font-variant-numeric: tabular-nums; }
+.clip-vong small { font-size: 16px; }
 .clip-duoi .da-xong { background: #D6F5F2; border-color: #0F766E; }
 .clip-dong-y { display: grid; gap: 12px; }
 .clip-dong-y p { margin: 0; }

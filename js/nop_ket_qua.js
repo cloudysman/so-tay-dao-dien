@@ -2,7 +2,7 @@
 // ở mục bố mẹ, thầy. Không ai phải gõ mã: link thầy gửi cho biết lớp nào, máy chủ có một lớp thì link nào cũng vào lớp đó.
 // Gửi lên máy chủ của lớp (MAY_CHU) để thầy chiếu Bảng vinh danh và xem Sổ lớp:
 //   bảng tóm tắt: biệt danh, hình đại diện, phiên bản app, và với mỗi hoạt động em đã làm: buổi, mã, tên, sao,
-//   số phần đã làm, số câu (thẻ) đúng ngay lần đầu, số lượt chơi, lựa chọn em đã chốt ở trò buổi 2 (Màn hình lớp);
+//   số phần đã làm, số câu (thẻ) đúng ngay lần đầu, số lượt chơi, lựa chọn em đã chốt ở buổi 2, buổi 3 (Màn hình lớp);
 //   chi tiết bài làm của từng buổi (chi_tiet.js): chữ em viết, đáp án em chọn ở trò chơi, các tranh, ảnh có trên máy;
 //   ảnh thu nhỏ của từng tranh, ảnh (anh_nho.js: JPEG cạnh dài tối đa 720 px, ảnh bài về nhà 1280 px, không còn EXIF),
 //   gửi riêng từng ảnh;
@@ -28,15 +28,19 @@
 // rồi gửi ngay, ảnh của bài đi trước. Máy chủ nhận đủ cả chữ và ảnh thì ghi giờ
 // nhận để em và bố mẹ thấy; em sửa bài sau đó thì bản mới vẫn tự gửi như mọi bài khác.
 //
+// Thầy gửi về máy của em (theo câu trả lời lúc máy hỏi, xem dưới): góp ý của AI, phim thử (buổi 2), lời duyệt đoàn tàu, ảnh bối
+// cảnh AI vẽ (buổi 3).
+//
 // Buổi, hoạt động thầy mở: lúc vào lớp, máy chủ trả kèm các buổi, các hoạt động thầy đang mở; sau đó mo_buoi.js hỏi lại
 // (hoiBuoiMo, chỉ gửi thẻ của máy) khi em ở trang chủ, màn "buổi chưa mở" hoặc đang chờ thầy mở hoạt động tiếp theo.
 import { BUOI, PHIEN_BAN } from './content.js';
-import { lay, datNgay, datIm, suKien, layAnh, phienAnh } from './db.js';
+import { lay, datNgay, datIm, suKien, layAnh, datAnh, xoaAnh, phienAnh } from './db.js';
 import { tienDo } from './tien_do.js';
 import { docDapAn, demDung } from './ket_qua.js';
 import { goiChiTiet, CAC_BUOI_CO_HD } from './chi_tiet.js';
 import { anhNho } from './anh_nho.js';
 import { chonGon } from './buoi2.js';
+import { KHOA_ANH_AI, chonGonB3, khongDungAI } from './buoi3.js';
 import { taoLuotGui } from './gui_phim.js';
 
 // Địa chỉ của app và máy chủ của lớp (cùng một nơi trên Vercel).
@@ -53,6 +57,8 @@ export const KHOA_BUOI_THAY = 'mo_buoi.thay';
 export const KHOA_DEN_THAY = 'mo_buoi.den';
 export const KHOA_GOI_Y = 'b2.ai.goi_y'; // { luc, dong }: góp ý của AI cho bản nháp, thầy gửi về máy này
 const KHOA_PHIM_THU = 'b2.phim_thu.thay'; // { url, luc }: phim thử thầy đã thêm cho em, url trên máy chủ của lớp
+const KHOA_DUYET = 'b3.duyet.thay'; // { luc, kq, viec, toa, tc }: lời của thầy về đoàn tàu của em
+const KHOA_ANH_THAY = 'b3.anh_ai.thay'; // { luc }: ảnh bối cảnh thầy gửi, đã tải về máy (ảnh nằm ở KHOA_ANH_AI)
 const KHOA_PHIM = 'nop.phim'; // { ky }: phim 4 khung thầy đã nhận, xem phần Phim
 const KHOA_BAI = 'nop.bai'; // bài về nhà đã bấm nộp: { '<buổi>.<mã>': { bam, bam_nhan, nhan, ky } }, xem phần Bài về nhà
 const KHOA_LINK = 'nop.ma_lop_link'; // lớp ghi trong link thầy gửi (mã nội bộ; link cũ là mã 6 số), giữ tới khi vào lớp xong
@@ -92,7 +98,7 @@ const LOI = {
   can_link_lop: 'Máy chưa biết vào lớp nào. Bố mẹ mở lại đúng link thầy gửi nhé.',
   thu_qua_nhieu: 'Mạng này vừa có nhiều máy vào lớp quá. Chờ một lúc rồi bấm lại nhé.',
   lop_day: 'Lớp đã đủ 40 máy nộp kết quả. Báo thầy xoá bớt máy cũ ở Sổ lớp.',
-  the_sai: 'Máy cần vào lại lớp. Người lớn bấm Gửi lại ngay ở mục Dành cho bố mẹ, thầy nhé.',
+  the_sai: 'Máy cần vào lại lớp. Người lớn bấm Gửi lại ngay ở mục Dành cho bố mẹ và thầy nhé.',
   da_xoa: 'Thầy đã xoá kết quả của máy này khỏi lớp nên máy thôi nộp.',
   gui_qua_nhanh: 'Máy gửi dồn dập quá, app sẽ tự gửi lại sau ít phút.',
   chua_cau_hinh: 'Máy chủ của lớp chưa sẵn sàng. Báo thầy nhé.',
@@ -104,7 +110,7 @@ export const loiNop = (ma) => LOI[ma] || 'Máy chủ đang bận, app sẽ tự 
 
 // Những thứ máy gửi, để nói rõ với bố mẹ ở mục bố mẹ, thầy và cạnh nút Nộp bài cho thầy.
 export const CHU_CAC_THU = 'bảng tóm tắt (biệt danh, hình đại diện, số sao, số phần đã làm của từng hoạt động, số câu đúng '
-  + 'ngay lần đầu, số lượt chơi, lựa chọn của em ở các hoạt động buổi 2, lúc nộp bài về nhà); chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi; ảnh '
+  + 'ngay lần đầu, số lượt chơi, lựa chọn của em ở các hoạt động buổi 2, buổi 3, lúc nộp bài về nhà); chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi; ảnh '
   + 'thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp); phim 4 khung khi em bấm Lưu phim về máy, '
   + 'nếu lớp có thư mục Google Drive để thầy cất phim';
 
@@ -177,7 +183,7 @@ export function tomTatGui() {
       if (da) Object.assign(m, { dung: demDung(da.lan_dau), cau: da.lan_dau.muc.length, luot: Number(da.so_luot) || 1 });
       const nop = lucNop(b.so, x.id);
       if (nop) m.nop = nop;
-      const chon = b.so === 2 && x.tro_choi ? chonGon(x.id) : '';
+      const chon = (x.tro_choi && { 2: chonGon, 3: chonGonB3 }[b.so]?.(x.id)) || '';
       if (chon) m.chon = chon;
       const da_choi_tui_mu = x.id === 'tui-mu' && !!lay('b1.tui-mu.trang_thai')?.chon;
       if (td.sao || (!x.tro_choi && td.xong > 0) || !!da || da_choi_tui_mu || nop || chon) hd.push(m);
@@ -217,7 +223,7 @@ export function guiSom() {
 }
 
 // Lúc ảnh thu nhỏ của khoá đó đã gửi lên (gói chi tiết ghi lại để Sổ lớp đọc ảnh); 0 nếu bản ảnh đang có chưa gửi.
-function lucAnh(khoa) {
+export function lucAnh(khoa) {
   const g = lay(KHOA_ANH)?.[khoa];
   return g && g.t === phienAnh(khoa) ? Number(g.luc) || 0 : 0;
 }
@@ -241,6 +247,9 @@ function goiCanGui() {
   }
   return ra;
 }
+
+// Thầy đã nhận mọi thứ em vừa làm: bảng tóm tắt và các gói không còn gì mới (ảnh thì gửi sau).
+export const thayDaNhan = () => !!caiDatNop() && JSON.stringify(tomTatGui()) === da_gui && !goiCanGui().length;
 
 // Gửi bảng tóm tắt và các gói chi tiết đã đổi (ep: gửi lại tất cả). Trả về true nếu máy chủ đã nhận lượt gửi này
 // (hoặc không có gì mới để gửi). roi_app: app đang bị ẩn.
@@ -422,6 +431,29 @@ async function luuPhimThu(phim) {
   suKienNop.dispatchEvent(new Event('phim'));
 }
 
+// ----- Ảnh bối cảnh AI vẽ (buổi 3) -----
+// Thầy gửi ảnh thì máy tải về một lần, để mất mạng em vẫn xem được. tin: { luc } hoặc { luc, rut: true } khi thầy rút ảnh (gửi nhầm bé, gia
+// đình đổi ý). Ảnh đổi thì suKienNop báo 'anh_ai'; tải hỏng thì lần hỏi sau tải lại.
+let dang_tai_anh = false;
+async function luuAnhThay(c, tin) {
+  if (!Number.isInteger(tin?.luc) || tin.luc === lay(KHOA_ANH_THAY)?.luc || dang_tai_anh || (khongDungAI() && !tin.rut)) return;
+  dang_tai_anh = true;
+  try {
+    if (tin.rut) await xoaAnh(KHOA_ANH_AI);
+    else {
+      const { anh } = await goi('/api/anh', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, viec: 'lay' });
+      const blob = new Blob([Uint8Array.from(atob(anh), (x) => x.charCodeAt(0))], { type: 'image/jpeg' });
+      if (!await datAnh(KHOA_ANH_AI, { blob, loai: 'anh' })) return;
+    }
+    await datIm(KHOA_ANH_THAY, { luc: tin.luc });
+    suKienNop.dispatchEvent(new Event('anh_ai'));
+  } catch (e) {
+    console.warn('Chưa tải được ảnh bối cảnh', e);
+  } finally {
+    dang_tai_anh = false;
+  }
+}
+
 // ----- Ảnh thu nhỏ -----
 
 function henGuiAnh(ms) {
@@ -547,19 +579,22 @@ async function thoiNop(c) {
   bao();
 }
 
-// Lưu các buổi (mo), các hoạt động (den) thầy đang mở, góp ý của AI thầy gửi về máy (goi_y) theo câu trả lời của máy chủ. Trả
-// về mo, hoặc null khi không có.
+// Lưu các buổi (mo), các hoạt động (den) thầy đang mở, góp ý của AI thầy gửi về máy (goi_y), lời của thầy về đoàn tàu (duyet) theo
+// câu trả lời của máy chủ. Trả về mo, hoặc null khi không có. Lời mới của thầy về đoàn tàu thì suKienNop báo 'duyet'.
 async function luuTheoThay(kq) {
   const mo = Array.isArray(kq?.mo) && kq.mo.every(Number.isInteger) ? kq.mo : null;
   const den = kq?.den && Object.values(kq.den).every(Number.isInteger) ? kq.den : null;
   const goi_y = Number.isInteger(kq?.goi_y?.luc) && Array.isArray(kq.goi_y.dong) ? kq.goi_y : null;
-  for (const [khoa, v] of [[KHOA_BUOI_THAY, mo], [KHOA_DEN_THAY, den], [KHOA_GOI_Y, goi_y]]) {
-    if (v && JSON.stringify(v) !== JSON.stringify(lay(khoa))) await datIm(khoa, v);
+  const duyet = Number.isInteger(kq?.duyet?.luc) ? kq.duyet : null;
+  for (const [khoa, v] of [[KHOA_BUOI_THAY, mo], [KHOA_DEN_THAY, den], [KHOA_GOI_Y, goi_y], [KHOA_DUYET, duyet]]) {
+    if (!v || JSON.stringify(v) === JSON.stringify(lay(khoa))) continue;
+    await datIm(khoa, v);
+    if (khoa === KHOA_DUYET) suKienNop.dispatchEvent(new Event('duyet'));
   }
   return mo;
 }
 
-// Hỏi máy chủ các buổi, các hoạt động thầy đang mở, phim thử của em (mo_buoi.js gọi). Trả về mảng số buổi, hoặc null nếu chưa hỏi được: máy
+// Hỏi máy chủ các buổi, các hoạt động thầy đang mở, phim thử, ảnh bối cảnh, lời duyệt tàu của em (mo_buoi.js gọi). Trả về mảng số buổi, hoặc null nếu chưa hỏi được: máy
 // chưa vào lớp, mất mạng, máy chủ bận; thầy đã xoá máy này thì máy thôi nộp như khi nộp kết quả.
 export async function hoiBuoiMo() {
   const c = caiDatNop();
@@ -567,6 +602,7 @@ export async function hoiBuoiMo() {
   try {
     const kq = await goi('/api/hoi-buoi', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the });
     await luuPhimThu(kq.phim);
+    luuAnhThay(c, kq.anh_ai);
     return await luuTheoThay(kq);
   } catch (e) {
     if (e instanceof LoiNop && e.ma === 'da_xoa' && caiDatNop()) await thoiNop(c);

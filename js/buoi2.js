@@ -6,10 +6,9 @@
 //   b2.khung.k1..k4         bốn khung tranh
 //   b2.ai.goi_y             { luc, dong: [...] }: góp ý của AI mà thầy gửi về máy này (mo_buoi.js ghi)
 import { HOAT_DONG_B2, TET, NHAN_VAT, THE, XET, TRO_LY } from './noi_dung_b2.js';
-import { lay, datNgay, coAnh } from './db.js';
+import { lay, coAnh } from './db.js';
 import { dich, ngonNgu, dieuMuon } from './dich.js';
-import { denTram } from './mo_buoi.js';
-import { guiSom } from './nop_ket_qua.js';
+import { taoDuongTram } from './tram.js';
 
 export const CHANG_4 = ['p1', 'p2', 'p3', 'p4'];
 export const KHOA_KHUNG = ['k1', 'k2', 'k3', 'k4'].map((x) => `b2.khung.${x}`);
@@ -23,15 +22,8 @@ const vat = (khoa) => {
 };
 const chuoi = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
 
-export const docTT = (id) => vat(`b2.${id}.tt`);
-// Ghi thêm vào phần đang làm của một hoạt động. gui: lựa chọn vừa chốt, gửi cho thầy ngay.
-export function luuTT(id, moi, { gui = false } = {}) {
-  const cho = datNgay(`b2.${id}.tt`, { ...docTT(id), ...moi });
-  if (gui) guiSom();
-  return cho;
-}
-
-export const tramXong = (id) => lay(`b2.${id}.xong`) === true;
+// Đường lên núi: hoạt động nào đã xong, đã mở (tram.js).
+export const { docTT, luuTT, tramXong, tramMo, tramMoTheoId, thayDangMo, tramKe, moHet: moHetB2, daMoHet: daMoHetB2 } = taoDuongTram(2, HOAT_DONG_B2);
 
 // ----- 2. Xếp lại câu chuyện -----
 const CHU_CAI = THE.map((x) => x.id);
@@ -87,24 +79,6 @@ export function goiYAI() {
 export const cauKhung = (p) => ({ noi: '', cau: cauCua(p), du: cauCua(p) });
 
 export const soKhung = () => KHOA_KHUNG.filter(coAnh).length;
-
-// ----- Đường lên núi -----
-export const moHetB2 = (mo = true) => datNgay('b2.mo_het', mo ? true : undefined);
-export const daMoHetB2 = () => lay('b2.mo_het') === true;
-
-// Hoạt động thứ i (từ 1) đã mở chưa. Thầy dùng nút "Mở hoạt động tiếp theo" thì theo thầy; thầy chưa dùng thì xong hoạt
-// động trước mới tới hoạt động sau. Hoạt động em đã bắt đầu thì lúc nào cũng mở lại được.
-export function tramMo(i) {
-  const hd = HOAT_DONG_B2[i - 1];
-  if (!hd) return false;
-  if (i === 1 || daMoHetB2() || tramXong(hd.id) || Object.keys(docTT(hd.id)).length) return true;
-  const den = denTram(2);
-  return den === null ? tramXong(HOAT_DONG_B2[i - 2].id) : i <= den;
-}
-export const tramMoTheoId = (id) => tramMo(HOAT_DONG_B2.findIndex((x) => x.id === id) + 1);
-export const thayDangMo = () => denTram(2) !== null && !daMoHetB2();
-// Thứ tự (từ 1) của hoạt động em nên làm tiếp; làm hết rồi thì 0.
-export const tramKe = () => HOAT_DONG_B2.findIndex((x) => !tramXong(x.id)) + 1;
 
 // Tám món hành trang (HANH_TRANG): món nào em đã có.
 export function hanhTrang() {

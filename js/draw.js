@@ -1,4 +1,4 @@
-// Bảng vẽ dùng chung: Pointer Events, 8 màu, 3 cỡ nét, tẩy, hoàn tác, xoá hết.
+// Bảng vẽ dùng chung: Pointer Events, 8 màu (hoặc bảng màu riêng của từng buổi), 3 cỡ nét, tẩy, hoàn tác, xoá hết.
 // Nét lưu theo toạ độ 0..1 nên đổi cỡ màn hình (xoay máy) vẽ lại vẫn đúng chỗ; tranh xuất ra PNG 1600 x 1200.
 import { h, nut, moLopPhu, xacNhan } from './ui.js';
 import { dich } from './dich.js';
@@ -71,9 +71,9 @@ async function giaiMa(blob) {
   }
 }
 
-// Mở bảng vẽ. anh_cu: Blob tranh đang có (vẽ tiếp lên đó). khi_luu(blob): lưu tranh.
+// Mở bảng vẽ. anh_cu: Blob tranh đang có (vẽ tiếp lên đó). khi_luu(blob): lưu tranh. bang_mau: [[mã màu, tên]], màu đầu là màu chọn sẵn.
 // Trả về Promise, xong khi em bấm "Xong".
-export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
+export async function moBangVe({ tieu_de, anh_cu, khi_luu, bang_mau = MAU }) {
   // Nền 1600 x 1200: trắng + tranh cũ (cắt đầy khung 4:3)
   let nen = null;
   if (anh_cu) {
@@ -91,7 +91,7 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
   }
 
   let cac_net = [];
-  let mau = MAU[0][0];
+  let mau = bang_mau[0][0];
   let co = CO_NET[1][1];
   let tay = false;
   let net_dang_ve = null;
@@ -231,7 +231,7 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
   canvas.addEventListener('pointercancel', ketThuc);
 
   // Thanh công cụ
-  const nut_mau = MAU.map(([ma, ten]) => h('button', {
+  const nut_mau = bang_mau.map(([ma, ten]) => h('button', {
     type: 'button', class: 'bv-mau', style: { '--mau': ma }, 'aria-label': ten, title: ten,
     on: { click: () => { mau = ma; tay = false; capNhatNut(); } },
   }));
@@ -262,7 +262,7 @@ export async function moBangVe({ tieu_de, anh_cu, khi_luu }) {
   });
 
   function capNhatNut() {
-    nut_mau.forEach((b, i) => b.setAttribute('aria-pressed', String(!tay && MAU[i][0] === mau)));
+    nut_mau.forEach((b, i) => b.setAttribute('aria-pressed', String(!tay && bang_mau[i][0] === mau)));
     nut_co.forEach((b, i) => b.setAttribute('aria-pressed', String(CO_NET[i][1] === co)));
     nut_co.forEach((b) => b.style.setProperty('--mau', tay ? '#9AA5B1' : mau));
     nut_tay.setAttribute('aria-pressed', String(tay));

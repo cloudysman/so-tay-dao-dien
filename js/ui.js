@@ -306,7 +306,7 @@ async function luuQuaAndroid(tep) {
 // Mở hộp xem trước một tệp (ảnh hoặc phim) rồi lưu về máy.
 // App Android: lưu qua vỏ app. iPad: chia sẻ (chạy ngay trong lần bấm nút để Safari cho phép).
 // Máy tính và trình duyệt khác: tải xuống.
-export function hopLuuTep({ tieu_de, tep, xem_truoc, anh_xem }) {
+export function hopLuuTep({ tieu_de, tep, xem_truoc, anh_xem, nhac, khac }) {
   const lp = moLopPhu('hop-xac-nhan', { nhan: tieu_de, khi_roi_man: () => dong() });
   const url = URL.createObjectURL(tep);
   const url_xem = anh_xem ? URL.createObjectURL(anh_xem) : url; // PDF: xem trước bằng ảnh trang đầu
@@ -348,8 +348,10 @@ export function hopLuuTep({ tieu_de, tep, xem_truoc, anh_xem }) {
   lp.el.append(h('div', { class: 'hop hop-rong' },
     h('h2', { class: 'hop-tieu-de', text: tieu_de }),
     anh,
+    nhac ? h('p', { class: 'hop-loi', text: nhac }) : null,
     h('div', { class: 'hop-nut' },
       nut('Đóng', { kieu: 'phu', on: dong }),
+      khac ? nut(khac.ten, { kieu: 'phu', bieu_tuong: 'photo', on: () => { dong(); khac.on(); } }) : null,
       co_chia_se ? nut('Tải tệp', { kieu: 'phu', bieu_tuong: 'download', on: taiXuong }) : null,
       nut('Lưu về máy', { kieu: 'chinh', bieu_tuong: co_chia_se ? 'share_ios' : 'download', on: luu }))));
   lp.el.addEventListener('click', (e) => { if (e.target === lp.el) dong(); });

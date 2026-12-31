@@ -46,12 +46,20 @@ export const daMo = (so) => buoiMo().has(Number(so));
 const denThay = () => (caiDatNop() && lay(KHOA_DEN_THAY)) || {};
 export const denTram = (so) => denThay()[so] ?? null;
 
+// Hoạt động thầy vừa mở thêm trong lúc app đang mở, tức là em đang trong giờ học; 0: không có. Mở app đã thấy thầy mở tới đó, hoặc thầy
+// mở một lượt nhiều hoạt động (để các em làm ở nhà) thì không tính.
+const vua_mo = {};
+export const vuaMo = (so) => vua_mo[so] || 0;
+
+let da_hoi = false; // đã hỏi được thầy trong lần mở app này
 let da_bao_den = {};
 function kiemDen() {
   const [cu, moi] = [da_bao_den, denThay()];
   da_bao_den = moi;
   for (const so of new Set([...Object.keys(cu), ...Object.keys(moi)])) {
-    if (cu[so] !== moi[so]) suKienBuoi.dispatchEvent(new CustomEvent('den-doi', { detail: { so: Number(so), den: moi[so] ?? null } }));
+    if (cu[so] === moi[so]) continue;
+    vua_mo[so] = da_hoi && moi[so] - cu[so] === 1 ? moi[so] : 0;
+    suKienBuoi.dispatchEvent(new CustomEvent('den-doi', { detail: { so: Number(so), den: moi[so] ?? null } }));
   }
 }
 
@@ -109,6 +117,7 @@ async function hoiMayChu() {
     dang_hoi = false;
   }
   kiemDoi();
+  da_hoi = da_hoi || !!mo;
   return !!mo;
 }
 

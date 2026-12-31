@@ -17,9 +17,10 @@ const CAM = '#FF7A21';
 const NHIP_TIM = [1, 1.95, 2.9, 3.85]; // giây trong khung "Ôi không!": tim đập, tranh nảy nhẹ theo
 const MAU_PHAO = ['#FFD166', '#EF476F', '#2EC4B6', '#FF9A52'];
 
-async function napAnh(blob) {
-  if (!blob) return null;
-  const url = URL.createObjectURL(blob);
+// anh: Blob trong máy, hoặc đường dẫn tới tranh có sẵn (chuyện của Pai ở buổi 3).
+async function napAnh(anh) {
+  if (!anh) return null;
+  const url = typeof anh === 'string' ? anh : URL.createObjectURL(anh);
   try {
     const img = new Image();
     img.src = url;
@@ -28,7 +29,7 @@ async function napAnh(blob) {
   } catch {
     return null;
   } finally {
-    URL.revokeObjectURL(url);
+    if (url !== anh) URL.revokeObjectURL(url);
   }
 }
 
@@ -140,15 +141,16 @@ function veKhung(ctx, tl, { k, i, img }) {
   phuDe(ctx, [0, 0, W, H], { cau: k.cau, nen: k.nen, chu: k.chu, ro: roPhuDe(tl, MOI_KHUNG) });
 }
 
-// khung: [{ ten, nen, nhat, chu, icon, anh: Blob?, cau, hoi_hop }]; cau: câu của em.
+// khung: [{ ten, nen, nhat, chu, icon, anh, cau, hoi_hop }]; anh: xem napAnh; cau: câu của em.
 // ke: chế độ Em kể, hết mỗi khung phim đứng chờ em kể xong. ten_tep, tieu_de_tep: tên tệp và tên hộp lưu; trang của thầy ghi tên từng bé.
-// rap: các tuỳ chọn khác của moRap (khi_ghi, nut_them, khi_het, khi_thoat).
+// cho: chờ thêm việc này rồi phim mới chạy (màn nhung của buổi 3). rap: các tuỳ chọn khác của moRap (khi_ghi, nut_them, khi_het, khi_thoat).
 // Gọi ngay trong lúc em bấm nút để tiếng chạy được. Trả về bộ điều khiển của moRap.
-export function moPhim({ biet_danh, khung: cac_khung, ke = false, nhan = 'Chiếu phim 4 khung', ten_tep = 'phim-4-khung-buoi-2', tieu_de_tep = 'Phim 4 khung của em', ...rap }) {
+export function moPhim({ biet_danh, khung: cac_khung, ke = false, nhan = 'Chiếu phim 4 khung', ten_tep = 'phim-4-khung-buoi-2', tieu_de_tep = 'Phim 4 khung của em', cho, ...rap }) {
   const khung = cac_khung.map((k) => ({ ...k, ten: dich(k.ten) }));
   const anh = [];
   const hinh = {};
   const nap = Promise.all([
+    cho,
     ...khung.map((k, i) => napAnh(k.anh).then((im) => { anh[i] = im; })),
     ...Object.entries({ pai: 'pai_vui_chao', mai: 'mai_cuoi_tit', pai_ket: 'pai_cuoi_lon', mai_ket: 'mai_mim_cuoi' }).map(([k, ten]) => {
       const im = new Image();
