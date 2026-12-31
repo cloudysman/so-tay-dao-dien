@@ -2,7 +2,7 @@
 // Chỉ trả lời cho các tệp trong VO_APP, HINH và cho lượt mở trang chính (gốc phạm vi: "/" trên Vercel); trang của thầy,
 // /api và trang ở nơi khác đi thẳng ra mạng. Trang chính lưu dưới tên './' (Vercel đổi /index.html thành / bằng chuyển hướng).
 // Sửa bất kỳ tệp nào trong danh sách thì tăng PHIEN_BAN để máy của trẻ tải bản mới. Hai danh sách do cong_cu/cap_nhat_sw.py ghi.
-const PHIEN_BAN = 'v29';
+const PHIEN_BAN = 'v30';
 const KHO = `so-tay-dao-dien-${PHIEN_BAN}`;
 
 // Phải có đủ thì app mới mở được khi mất mạng: thiếu một tệp là bỏ lượt cài này, máy giữ bản cũ.

@@ -160,7 +160,7 @@ export const VIEC = [
   { id: 'buon', ten: 'ngồi buồn' }, { id: 'ngoi_doi', ten: 'ngồi đợi' }, { id: 'om', ten: 'ôm nhau' }, { id: 'reo_mung', ten: 'reo mừng' },
 ];
 export const DOAN_TAU = {
-  dau: 'Bốn khung tranh thành bốn toa rồi. Em bật đủ bốn đèn cho từng toa nhé.',
+  dau: 'Bốn khung tranh thành bốn toa rồi. Em bật sáng hết đèn nhé.',
   dau_moi: 'Bốn toa còn trống. Em bật đủ bốn đèn cho từng toa nhé.', viet_ly_do: (i) => `Vì sao có chuyện ở toa ${i}? Em viết tiếp: vì…`,
   toa: (i) => `Toa ${i}`, toa_sau: 'Toa sau',
   hoi: { o: 'Toa này ở đâu?', khi: 'Chuyện xảy ra khi nào?', ai: 'Trong toa có ai?', lam: 'Nhân vật làm gì?', tranh: 'Tranh của toa này' },

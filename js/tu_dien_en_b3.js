@@ -229,7 +229,7 @@ export const TU_DIEN_EN_B3 = {
   'ôm nhau': 'hug',
   'reo mừng': 'cheers',
   'Nhân vật của em': 'Your character',
-  'Bốn khung tranh thành bốn toa rồi. Em bật đủ bốn đèn cho từng toa nhé.': 'Your four frames are now four carriages. Turn on all four lights for each one.',
+  'Bốn khung tranh thành bốn toa rồi. Em bật sáng hết đèn nhé.': 'Your four frames are carriages now. Turn on every light!',
   'Bốn toa còn trống. Em bật đủ bốn đèn cho từng toa nhé.': 'Four empty carriages. Turn on all four lights for each one.',
   'Toa này ở đâu?': 'Where is this carriage?',
   'Chuyện xảy ra khi nào?': 'When does it happen?',
