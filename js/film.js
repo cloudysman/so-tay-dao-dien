@@ -92,7 +92,7 @@ function theChu(ctx, tl, { tren, duoi, trai, phai }) {
   veNhanVat(ctx, ...phai);
 }
 
-function veKhung(ctx, tl, { k, i, img }) {
+function veKhung(ctx, tl, { k, i, img, cau_ngoai }) {
   ctx.fillStyle = THAN;
   ctx.fillRect(0, 0, W, H);
   if (img) {
@@ -138,7 +138,7 @@ function veKhung(ctx, tl, { k, i, img }) {
   if (co_bt) veBieuTuong(ctx, k.icon, 58, 50, co_bt, k.chu);
   ctx.fillStyle = k.chu;
   ctx.fillText(k.ten, 64 + (co_bt ? co_bt + 10 : 0), 73);
-  phuDe(ctx, [0, 0, W, H], { cau: k.cau, nen: k.nen, chu: k.chu, ro: roPhuDe(tl, MOI_KHUNG) });
+  if (!cau_ngoai) phuDe(ctx, [0, 0, W, H], { cau: k.cau, nen: k.nen, chu: k.chu, ro: roPhuDe(tl, MOI_KHUNG) });
 }
 
 // khung: [{ ten, nen, nhat, chu, icon, anh, cau, hoi_hop }]; anh: xem napAnh; cau: câu của em.
@@ -171,8 +171,8 @@ export function moPhim({ biet_danh, khung: cac_khung, ke = false, nhan = 'Chiế
         }),
       },
       ...khung.map((k, i) => ({
-        dai: MOI_KHUNG, nhac: k.hoi_hop ? 0.4 : 1, tieng: k.hoi_hop ? NHIP_TIM.map((s) => [s, 'tim_dap']) : i === 3 ? [[0.5, 'vut'], [1.2, 'vut'], [2.1, 'vui']] : [],
-        ve: (ctx, tl) => veKhung(ctx, tl, { k, i, img: anh[i] }),
+        dai: MOI_KHUNG, cau: k.cau, nhac: k.hoi_hop ? 0.4 : 1, tieng: k.hoi_hop ? NHIP_TIM.map((s) => [s, 'tim_dap']) : i === 3 ? [[0.5, 'vut'], [1.2, 'vut'], [2.1, 'vui']] : [],
+        ve: (ctx, tl, tuy) => veKhung(ctx, tl, { k, i, img: anh[i], ...tuy }),
       })),
       {
         dai: KET, tu_qua: true, nhac: 0.25, tieng: [[0.4, 'vo_tay']],

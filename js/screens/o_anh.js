@@ -27,7 +27,9 @@ export async function layNguon({ chup, webcam = false, canh, nhan_chup = 'Chụp
 export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay = false, ten_ve = '', nhan_chup = 'Chụp tranh giấy', nhan_chon = '',
   lop = '', webcam = false }) {
   const anh = h('img', { class: 'khung-anh', alt: ten });
-  const cho_trong = h('span', { class: 'khung-trong' }, ...trong);
+  const veNgay = async () => { await ctx.ve(khoa, ten_ve); capNhat(); };
+  // Vẽ được trên máy thì chỗ trống cũng là nút: em nhỏ hay chạm thẳng vào khung.
+  const cho_trong = ve_ngay && trong.length ? h('button', { type: 'button', class: 'khung-trong', on: { click: veNgay } }, ...trong) : h('span', { class: 'khung-trong' }, ...trong);
   const nut_chinh = cat ? nut('Chỉnh khung', { bieu_tuong: 'crop', kieu: 'phu' }) : null;
   const nut_xoa = nut('', { bieu_tuong: 'trash', kieu: 'phu', lop: 'nut-tron', nhan: `Xoá ${ten}` });
 
@@ -78,7 +80,7 @@ export function oAnh(ctx, { khoa, ten, trong, ti_le = 4 / 3, cat = true, ve_ngay
   const cac_nut = [
     nut(nhan_chup, { bieu_tuong: 'camera', kieu: 'chinh', on: () => layTep(true) }),
     nhan_chon ? nut(nhan_chon, { bieu_tuong: 'photo', kieu: 'phu', on: () => layTep(false) }) : null,
-    ve_ngay ? nut('Vẽ ngay', { bieu_tuong: 'brush', kieu: 'phu', on: async () => { await ctx.ve(khoa, ten_ve); capNhat(); } }) : null,
+    ve_ngay ? nut('Vẽ ngay', { bieu_tuong: 'brush', kieu: 'phu', on: veNgay }) : null,
     nut_chinh,
     nut_xoa,
   ];

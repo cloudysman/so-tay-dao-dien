@@ -79,7 +79,7 @@ export function manKhungTranh({ chuyen = LOP, khung = khungB2, den = 0 } = {}) {
     const o = CHANG_4.map((p, i) => {
       const c = CHANG[p];
       const x = oAnh(ctx, { khoa: KHOA_KHUNG[i], ten: `tranh khung ${c.ten}`, ve_ngay: true, ten_ve: `Khung ${i + 1}: ${c.ten}`, webcam: true, nhan_chup: KHUNG.chup_khung,
-        nhan_chon: coWebcam() ? KHUNG.chon_anh : '', trong: [h('b', { class: 'n2-so-to', text: String(i + 1) }), h('span', { text: c.hoi })] });
+        nhan_chon: coWebcam() ? KHUNG.chon_anh : '', trong: [h('b', { class: 'n2-so-to', text: String(i + 1) }), h('span', { text: c.hoi }), h('span', { class: 'n2-cham-ve' }, icon('brush', { co: 20 }), KHUNG.cham_ve)] });
       cac_o.push(x);
       return h('section', { class: 'the n2-khung', style: { '--mau': c.nen, '--nhat': c.nhat } }, chipChang(p, i), h('p', { class: `n2-khung-cau${cauCua(p) ? '' : ' trong'}` }, cauCua(p) ? cuaEm(cauCua(p)) : KHUNG.chua_co_cau), x.vung, h('div', { class: 'khoi-duoi' }, x.cac_nut));
     });

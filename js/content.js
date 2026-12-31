@@ -7,7 +7,7 @@ import { HOAT_DONG_B3 } from './noi_dung_b3.js';
 import { ngonNgu } from './dich.js';
 
 // Phiên bản app: hiện ở cuối mục bố mẹ, thầy và gửi kèm kết quả cho thầy. Đổi cùng PHIEN_BAN (tệp ở gốc dự án).
-export const PHIEN_BAN = '2.3.0';
+export const PHIEN_BAN = '2.3.1';
 export const NGAY_PHIEN_BAN = '01/01/2027';
 
 // Năm tầng của Ngôi nhà phim, đọc từ móng lên mái (màu, biểu tượng theo bộ slide). ten_en: tên tầng bằng tiếng Anh khi khác

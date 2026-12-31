@@ -11,6 +11,9 @@ export const TIEU_DE = '"Nunito Black", system-ui, sans-serif';
 export const NUT_CHU = '"Nunito ExtraBold", system-ui, sans-serif';
 const TO_PHIM = 2.2; // tiếng gốc của phim khoảng -33 LUFS, phim YouTube khoảng -14: không nâng thì chiếu liền nhau cả lớp nghe không rõ
 const TO_KE = 0.7; // Em kể: nhạc nhỏ cho nghe rõ giọng em
+const CO_CAU = 46; // px trên canvas: cỡ chữ của câu trong tranh
+const CHU_DOC = 16; // px trên màn: câu trong tranh mà nhỏ hơn cỡ này thì đưa xuống dưới tranh
+const BAC_CHU = [[1, 2], [0.82, 3], [0.7, 4]]; // câu trong tranh: [chữ nhỏ đi mấy phần, tối đa mấy dòng]
 
 export const napPhong = () => Promise.all([TIEU_DE, NUT_CHU].map((p) => document.fonts?.load(`64px ${p}`)));
 
@@ -52,26 +55,35 @@ export function catDong(ctx, chu, rong, so_dong) {
   return dong;
 }
 
+// Câu dài thì chữ nhỏ dần và thêm dòng, để câu của em không bị cắt đuôi: lấy bậc đầu tiên chứa hết câu.
+const bacCau = (ctx, cau, rong, co) => BAC_CHU.find(([nho, so_dong]) => {
+  ctx.font = `${co * nho}px ${NUT_CHU}`;
+  return catDong(ctx, cau, rong, Infinity).length <= so_dong;
+}) || BAC_CHU[BAC_CHU.length - 1];
+
 // Độ rõ của phụ đề lúc tl trong đoạn phim dài `dai` giây. Lúc hai đoạn mờ dần vào nhau (moRap vẽ tiếp đoạn cũ với tl lớn
 // hơn dai), phụ đề cũ tắt trước rồi phụ đề mới mới hiện, nên hai câu không đè lên nhau.
 export const roPhuDe = (tl, dai) => Math.min(1, Math.max(0, tl > dai ? 1 - (tl - dai) / 0.25 : (tl - 0.35) / 0.3));
 
 // Phụ đề trong khung tối bo tròn ở mép dưới một vùng [x, y, rộng, cao]; noi: từ nối (muốn, nhưng, thế là, cuối cùng)
 // đứng riêng trong ô màu phía trên câu, để em thấy câu chuyện nối với nhau bằng từ nào. ro: độ rõ, 0 tới 1 (roPhuDe).
-export function phuDe(ctx, [x, y, w, cao], { cau = '', noi = '', nen = '#FF7A21', chu = '#102A43', co = 46, ro = 1 }) {
+export function phuDe(ctx, [x, y, w, cao], { cau = '', noi = '', nen = '#FF7A21', chu = '#102A43', co = CO_CAU, ro = 1 }) {
   ctx.globalAlpha = ro;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
   let day = y + cao - co * 0.7;
   if (cau) {
-    ctx.font = `${co}px ${NUT_CHU}`;
-    const dong = catDong(ctx, cau, w - co * 4, 2);
-    const cao_hop = dong.length * co * 1.35 + co * 0.8;
+    const rong_chu = w - co * 4;
+    const [nho, so_dong] = bacCau(ctx, cau, rong_chu, co);
+    const c = co * nho;
+    ctx.font = `${c}px ${NUT_CHU}`;
+    const dong = catDong(ctx, cau, rong_chu, so_dong);
+    const cao_hop = dong.length * c * 1.35 + c * 0.8;
     ctx.fillStyle = 'rgba(16, 42, 67, 0.84)';
     hopTron(ctx, x + co * 1.2, day - cao_hop, w - co * 2.4, cao_hop, co * 0.6);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
-    dong.forEach((d, j) => ctx.fillText(d, x + w / 2, day - cao_hop + co * 1.09 + j * co * 1.35));
+    dong.forEach((d, j) => ctx.fillText(d, x + w / 2, day - cao_hop + c * 1.09 + j * c * 1.35, rong_chu));
     day -= cao_hop - co * 0.28;
   }
   if (!noi) return;
@@ -85,8 +97,9 @@ export function phuDe(ctx, [x, y, w, cao], { cau = '', noi = '', nen = '#FF7A21'
 }
 
 // Mở rạp và chiếu. Gọi ngay trong lúc em bấm nút để tiếng chạy được.
-//   doan: các đoạn phim [{ dai (giây), ve(ctx, t), tieng: [[giây, tên tiếng]], nhac, cat }]; nhac: nhạc nền to bao nhiêu
-//   (mặc định 1); cat: vào đoạn này không mờ dần
+//   doan: các đoạn phim [{ dai (giây), ve(ctx, t, { cau_ngoai }), cau, tieng: [[giây, tên tiếng]], nhac, cat }]; nhac: nhạc nền to
+//   bao nhiêu (mặc định 1); cat: vào đoạn này không mờ dần; cau: câu của đoạn. Trên điện thoại cầm dọc rạp đặt câu ấy dưới tranh,
+//   chữ to, và báo cau_ngoai để ve không vẽ câu lần nữa; lúc ghi phim thì câu luôn nằm trong tranh
 //   nap: Promise nạp hình, phông; nạp xong mới chạy
 //   co_nhac: có nhạc nền; chuyen: số giây mờ dần giữa hai đoạn
 //   ke: chế độ "Em kể": hết mỗi đoạn (trừ đoạn có tu_qua) phim đứng chờ, em kể xong thì chạm để sang đoạn sau
@@ -121,9 +134,11 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   const canvas = h('canvas', { class: 'ph-canvas', width: rong, height: cao, role: 'img', 'aria-label': nhan });
   const ctx = canvas.getContext('2d');
   let lop_phu = null; // canvas phụ để đoạn sau hiện mờ dần trên đoạn trước
-  const man = h('div', { class: 'ph-man' }, canvas);
+  const chu_duoi = h('span');
+  const cau_duoi = h('p', { class: 'ph-cau', hidden: true }, chu_duoi);
+  const man = h('div', { class: 'ph-man' }, canvas, cau_duoi);
   const thanh = h('div', { class: 'ph-thanh' }, h('div', { class: 'ph-thanh-chay' }));
-  const thong_tin = h('p', { class: 'ph-thong-tin', 'aria-live': 'polite' });
+  const thong_tin = h('p', { class: `ph-thong-tin${ke ? ' ke' : ''}`, 'aria-live': 'polite' });
 
   let bd = 0;
   const cac_doan = doan.map((d) => {
@@ -142,6 +157,8 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   let da_thoat = false;
   let da_het = false;
   let dang_giu = false; // chế độ Em kể: phim đứng chờ em chạm
+  let da_nap = false;
+  let cau_ngoai = false; // câu đang đứng dưới tranh, xem doCo
 
   const soDoan = (thoi_gian) => {
     const so = cac_doan.findIndex((d) => thoi_gian < d.bd + d.dai);
@@ -150,14 +167,36 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
 
   const veDoan = (c, d, tl) => {
     c.save();
-    d.ve(c, tl);
+    d.ve(c, tl, { cau_ngoai: cau_ngoai && !dang_ghi });
     c.restore();
+  };
+
+  const datCau = (cau) => {
+    chu_duoi.textContent = cau;
+    cau_duoi.classList.toggle('dai', cau.length > 90);
+  };
+
+  // Chỗ chừa cho câu dưới tranh: vừa câu dài nhất của phim, nên câu nào cũng hiện trọn mà tranh đứng yên.
+  const caoCau = () => {
+    const dang = chu_duoi.textContent;
+    cau_duoi.hidden = false;
+    cau_duoi.style.height = '';
+    const cao_nhat = Math.max(...cac_doan.map((d) => {
+      datCau(d.cau || '');
+      return cau_duoi.offsetHeight;
+    }));
+    datCau(dang);
+    cau_duoi.style.height = `${cao_nhat}px`;
+    cau_duoi.hidden = !cau_ngoai;
+    return cao_nhat;
   };
 
   const veLuc = (thoi_gian) => {
     const so = soDoan(thoi_gian);
     const d = cac_doan[so];
     const tl = thoi_gian - d.bd;
+    const cau = (cau_ngoai && !dang_ghi && d.cau) || '';
+    if (chu_duoi.textContent !== cau) datCau(cau);
     if (so > 0 && tl < chuyen && !d.cat) {
       const truoc = cac_doan[so - 1];
       lop_phu ||= Object.assign(document.createElement('canvas'), { width: rong, height: cao });
@@ -289,7 +328,7 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     nut_chay.classList.toggle('ph-moi-cham', dang_giu);
     nut_tieng.replaceChildren(...nut(tat_tieng ? 'Bật tiếng' : 'Tắt tiếng', { bieu_tuong: tat_tieng ? 'volume_off' : 'volume' }).childNodes);
     [nut_chay, nut_lai, nut_thoat, nut_ghi, ...nut_them].forEach((b) => { if (b) b.disabled = dang_ghi; });
-    if (!dang_ghi) thong_tin.textContent = dang_giu ? dich('Em kể khung này đi. Kể xong thì chạm vào tranh.') : '';
+    if (!dang_ghi) thong_tin.replaceChildren(...(dang_giu ? [h('span', { text: 'Em kể khung này đi.' }), ' ', h('span', { text: 'Kể xong thì chạm vào tranh.' })] : []));
   }
 
   // Ghi phim: chạy lại từ đầu, ghi hình trên canvas cùng nhạc và tiếng, xong thì mở hộp lưu.
@@ -339,15 +378,26 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
     if (dong) [...document.querySelectorAll('.hop-xac-nhan .hop-nut')].pop()?.before(dong);
   }
 
-  // Canvas luôn giữ đúng tỉ lệ, vừa khít phần màn hình còn lại.
+  // Canvas luôn giữ đúng tỉ lệ, vừa khít phần màn hình còn lại. Câu trong tranh nhỏ khó đọc thì chừa chỗ đưa câu xuống dưới, miễn là
+  // tranh vẫn rộng ít nhất 60% cỡ lớn nhất có thể.
   const doCo = () => {
     const r = man.getBoundingClientRect();
     const cs = getComputedStyle(man);
     const con_rong = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const con_cao = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const w = Math.max(120, Math.min(con_rong, (con_cao * rong) / cao));
+    const vua = (cho) => Math.max(120, Math.min(con_rong, (cho * rong) / cao));
+    const ca_man = vua(con_cao);
+    const bac = cac_doan.filter((d) => d.cau).map((d) => bacCau(ctx, d.cau, rong - CO_CAU * 4, CO_CAU)[0]);
+    const chu_nho = bac.length > 0 && (ca_man * CO_CAU * Math.min(...bac)) / rong < CHU_DOC;
+    const chua_cau = chu_nho ? vua(con_cao - caoCau()) : 0;
+    const ra_ngoai = chua_cau >= ca_man * 0.6;
+    const w = ra_ngoai ? chua_cau : ca_man;
     canvas.style.width = `${Math.floor(w)}px`;
     canvas.style.height = `${Math.floor((w * cao) / rong)}px`;
+    if (ra_ngoai === cau_ngoai) return;
+    cau_ngoai = ra_ngoai;
+    cau_duoi.hidden = !ra_ngoai;
+    if (da_nap && !dang_chay) veLuc(t); // em xoay máy lúc phim đang dừng
   };
   const ro = new ResizeObserver(doCo);
 
@@ -359,6 +409,8 @@ export function moRap({ nhan, rong = 1280, cao = 960, doan, chuyen = 0.8, nap = 
   ctx.fillRect(0, 0, rong, cao);
   Promise.all([napPhong(), nap]).catch((e) => console.warn('Rạp chưa nạp đủ hình', e)).then(() => {
     if (da_thoat) return; // em đã thoát trước khi phim nạp xong
+    da_nap = true;
+    doCo(); // phông đã về, đo lại chỗ cho câu
     veLuc(0);
     chay();
   });

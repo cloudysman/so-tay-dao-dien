@@ -581,7 +581,7 @@ export const TU_DIEN_EN = {
   'Chọn ảnh có sẵn': 'Choose a photo',
   'Xem tranh mẫu của Pai': "See Pai's frames",
   'Chụp': 'Photo',
-  'Vẽ ngay': 'Draw',
+  'Vẽ ngay': 'Draw', 'Chạm để vẽ': 'Tap to draw',
   'Đủ 4 khung rồi!': 'You have all 4 frames!',
   'Còn {} khung nữa.': '{1} more {1|frame|frames} to go.',
   'Em vẽ xong 4 khung': 'My 4 frames are done',
@@ -779,7 +779,8 @@ export const TU_DIEN_EN = {
   'Khung tiếp': 'Next frame',
   'Phát lại': 'Play again',
   'Phát': 'Play',
-  'Em kể khung này đi. Kể xong thì chạm vào tranh.': 'Tell the story of this frame. Tap the picture when you finish.',
+  'Em kể khung này đi.': 'Tell the story of this frame.',
+  'Kể xong thì chạm vào tranh.': 'Tap the picture when you finish.',
   'Máy này chưa ghi được phim.': "This device can't save films.",
   'Đang ghi phim, em chờ một chút nhé…': 'Recording your film. Just a moment…',
   // rap_chieu.js

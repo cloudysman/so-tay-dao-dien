@@ -203,7 +203,7 @@ export const KHUNG = {
   loi: 'Vẽ 4 khung lên tờ giấy gấp tư. Nét đơn giản cũng được.', nhac: 'Khung 1 là chặng Bắt đầu, khung 4 là chặng Kết thúc.',
   ghi: 'Chụp tranh, không chụp mặt.',
   chup_ca: 'Chụp cả tờ giấy', chup_ghi: 'Đặt tờ giấy nằm ngang, khung 1 ở góc trên bên trái.',
-  chon_anh: 'Chọn ảnh có sẵn', mau: 'Xem tranh mẫu của Pai', chup_khung: 'Chụp', ve: 'Vẽ ngay',
+  chon_anh: 'Chọn ảnh có sẵn', mau: 'Xem tranh mẫu của Pai', chup_khung: 'Chụp', ve: 'Vẽ ngay', cham_ve: 'Chạm để vẽ',
   du: 'Đủ 4 khung rồi!', con: (n) => `Còn ${n} khung nữa.`, xong: 'Em vẽ xong 4 khung',
   chua_co_cau: 'Chặng này chưa có câu', co_khung: (n) => (n === 4 ? 'Bốn khung tranh của em!' : `Em có ${n} khung tranh!`),
 };
