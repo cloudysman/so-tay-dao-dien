@@ -5,6 +5,7 @@
 //                     /nop-<lớp>; link gửi trước bản 1.9.2: mã lớp 6 số)
 //   #/b1/do-vui       một trò chơi buổi 1 (do-vui, tang-nao, ai-lam, sach-lat, tui-mu); mở được cả khi chưa có biệt danh
 //   #/b/2, #/b/3      bản đồ của buổi 2 (ngọn núi), buổi 3 (đường tàu); #/b2/du-doan, #/b3/rap... là từng hoạt động trên bản đồ
+//   #/b2-nha          phim ở nhà (thử thách thêm của bài về nhà buổi 2): ngôi nhà; #/b2-nha/viet là một bước, #/b2-nha/khung/2 là một khung
 //   #/bo-me           mục dành cho bố mẹ, thầy
 //   #/vao-lop         link vào lớp thầy gửi đầu giờ (máy chủ nhiều lớp: #/vao-lop/<lớp>)
 // Hoạt động, trò chơi của buổi chưa mở (mo_buoi.js) thì hiện màn "Buổi N chưa mở"; các buổi mở đổi thì vẽ lại trang chủ
@@ -35,6 +36,7 @@ import { manKhungTranh } from './screens/b2/khung_tranh.js';
 import { manPhimThu } from './screens/b2/phim_thu.js';
 import { manGiuDoiDung } from './screens/b2/giu_doi_dung.js';
 import { manVeRaCua } from './screens/b2/ve_ra_cua.js';
+import { manPhimNha } from './screens/b2/ngoi_nha.js';
 import { manBanDo3 } from './screens/b3/ban_do.js';
 import { manRap } from './screens/b3/rap.js';
 import { manHoChieu } from './screens/b3/ho_chieu.js';
@@ -99,6 +101,7 @@ function veMan() {
   else if (tro) man = tro();
   else if (!co_ho_so || phan[0] === 'chao') man = manChao({ sua: co_ho_so });
   else if (phan[0] === 'b') man = manBai(phan[1], phan[2]);
+  else if (phan[0] === 'b2-nha') man = daMo(2) ? manPhimNha(phan[1], Number(phan[2])) : manChuaMo(2);
   else if (phan[0] === 'bo-me') man = manBoMe();
   else if (phan[0] === 'vao-lop') man = manVaoLop(phan[1]);
   if (!man) man = manTrangChu();

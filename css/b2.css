@@ -15,6 +15,7 @@
 }
 @keyframes n2-hien { from { opacity: 0; transform: translateY(16px); } }
 @keyframes n2-nay { 0% { opacity: 0; transform: scale(0.4); } 60% { opacity: 1; transform: scale(1.12); } to { transform: none; } }
+@keyframes n2-bong { from { opacity: 0; transform: scale(0.9); } } /* bóng nói rộng gần bằng màn: nảy quá cỡ thì lòi ra ngoài */
 @keyframes n2-tho { 50% { transform: translateY(-5px); } }
 @keyframes n2-rung { 0%, 86%, to { transform: none; } 89% { transform: rotate(-6deg) scale(1.03); } 92% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }
 
@@ -53,7 +54,7 @@ body:has(.man-b2) .da-luu { top: calc(26px + env(safe-area-inset-top)); right: c
 .n2-nhac-bong::before { content: ""; position: absolute; left: -11px; bottom: 20px; width: 17px; height: 17px; border: var(--net-ve); border-width: 0 0 3px 3px; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }
 .n2-nhac-chu { margin: 0; font: 800 clamp(18px, 2vw, 21px)/1.38 var(--chu-nut); }
 .n2-nhac[data-kieu="dung"] .n2-nhac-bong { background: #E2F8F0; }
-.n2-nhac.moi .n2-nhac-bong { animation: n2-nay 0.26s ease-out; transform-origin: 0 100%; }
+.n2-nhac.moi .n2-nhac-bong { animation: n2-bong 0.26s ease-out; transform-origin: 0 100%; }
 .n2-nhac.moi .n2-nhac-hinh { animation: n2-nay 0.3s ease-out, n2-tho 3.4s ease-in-out 0.3s infinite; }
 
 /* Thẻ để chọn */
@@ -279,6 +280,7 @@ body:has(.bd) { background: linear-gradient(#04124F, #061C66 45%, #0B2A4A); }
 .n2-cau-hat { margin: 0; padding: 14px 20px; border: var(--net-ve); border-radius: 20px; background: #FFF3D1; font: 900 22px/1.35 var(--chu-tieu-de); overflow-wrap: anywhere; }
 .n2-the-hat { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr) auto; align-items: center; gap: 20px; }
 .n2-the-hat-tet { width: 100%; aspect-ratio: 1.2; border: var(--net-ve); border-radius: 18px; object-fit: cover; }
+.n2-the-hat-tet.y { padding: 8px; background: #FFF3D1; object-fit: contain; }
 .n2-the-hat p { margin: 0; overflow-wrap: anywhere; }
 .n2-the-hat-nho { color: var(--cam-dam); font: 800 19px/1.3 var(--chu-nut); }
 .n2-the-hat-cau { font: 900 clamp(22px, 2.8vw, 30px)/1.3 var(--chu-tieu-de); }
@@ -477,7 +479,150 @@ button.n2-khung-nho:not([aria-pressed="true"]):active { transform: scale(0.97); 
 .clip-dong-y { display: grid; gap: 12px; }
 .clip-dong-y p { margin: 0; }
 .clip-dong-y > p:first-child { font: 800 20px/1.35 var(--chu-nut); }
-.khoi-thu-thach h3 { display: flex; align-items: center; gap: 8px; }
+.khoi-cho-sua { display: grid; gap: 12px; margin-bottom: 14px; }
+.khoi-cho-sua .nhac { margin: 0; }
+.khoi-cho-sua .n2-bon-khung { max-width: 640px; }
+.khoi-cho-sua .hang-nut { align-items: center; gap: 12px 22px; margin: 6px 0 0; }
+.n2-cho-sua { display: flex; flex-wrap: wrap; gap: 12px; }
+.n2-cho-sua .n2-chon { min-height: 56px; padding: 6px 20px; border-color: var(--mau, var(--than)); font-size: 19px; }
+.khoi-thu-thach { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 24px; }
+.khoi-thu-thach > .nha-nho { width: clamp(112px, 17vw, 186px); }
+.tt-chu > p { margin: 6px 0 0; }
+.tt-chu > h3 + p { font: 800 21px/1.35 var(--chu-nut); }
+.tt-ghi-cu { padding: 8px 14px; border-radius: 14px; background: #FFF3D1; overflow-wrap: anywhere; }
+
+/* ---------- Phim ở nhà ---------- */
+/* Tranh ngôi nhà vẽ sẵn lúc đủ đèn. Phòng chưa tới phủ một lớp xanh đêm (nhân màu với tranh), phòng đang tới có quầng đèn ấm, phòng xong thì
+   bỏ lớp phủ. Phòng, chiếu và màn trắng đo trên tranh, tính theo phần trăm: --x --y --w --h là khung của phòng, --lech-bien là tâm chiếu so
+   với giữa phòng. Thẻ phòng không được có z-index, transform hay opacity: lớp phủ phải nhân màu với tranh. */
+.nha-tranh { isolation: isolate; }
+.nha-tranh::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../img/b2n/nha_ngang.webp") center / 100% 100%; -webkit-mask-image: linear-gradient(transparent, #000 9%); mask-image: linear-gradient(transparent, #000 9%); }
+.nha-tranh::after { top: 0; right: calc(100% - 1px); bottom: auto; left: auto; z-index: -1; width: 27.5%; height: 100%; background: url("../img/b2n/nha_ngang.webp") 0 0 / 363.64% 100%; transform: scaleX(-1); -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+.nha-tranh .phong-1 { --x: 31.3%; --y: 53.6%; --w: 33.5%; --h: 39.7%; --lech-bien: 2.2%; }
+.nha-tranh .phong-2 { --x: 65.5%; --y: 53.6%; --w: 32.7%; --h: 39.7%; --lech-bien: -4.4%; }
+.nha-tranh .phong-3 { --x: 65.5%; --y: 13.1%; --w: 32.7%; --h: 39.2%; --lech-bien: -4.7%; }
+.nha-tranh .phong-4 { --x: 31.3%; --y: 13.1%; --w: 33.5%; --h: 39.2%; --lech-bien: 1.9%; }
+.nha-phong { position: absolute; left: var(--x); top: var(--y); display: flex; align-items: flex-end; justify-content: center; width: var(--w); height: var(--h); margin: 0; padding: 0; border: 0; background: none; color: var(--than); font: 800 clamp(16px, 1.55vw, 21px)/1.15 var(--chu-nut); text-decoration: none; cursor: pointer; touch-action: manipulation; }
+.nha-phong::before { content: ""; position: absolute; inset: 0; background: #46549A; mix-blend-mode: multiply; pointer-events: none; }
+.nha-phong.dang::before { background: radial-gradient(ellipse 70% 78% at 50% 45%, #fff 8%, #F1DDB6 48%, #6C79B2 100%); }
+.nha-phong.sang::before { opacity: 0; }
+.nha-phong.vua::before { animation: nha-den 0.8s var(--tre) ease-out backwards; }
+@keyframes nha-den { from { opacity: 1; } 35% { opacity: 0.25; } 50% { opacity: 0.7; } to { opacity: 0; } }
+/* Biển tên nằm trên tấm chiếu của phòng */
+.nha-bien { position: relative; left: var(--lech-bien); bottom: 3.5%; z-index: 3; display: flex; flex: none; align-items: center; gap: 8px; max-width: 96%; padding: 4px 14px 4px 4px; border: 3px solid var(--than); border-radius: 999px; background: var(--giay); box-shadow: 0 4px 0 rgba(7, 18, 48, 0.5); text-align: left; }
+.nha-bien b { display: grid; flex: none; place-items: center; width: 1.85em; height: 1.85em; border-radius: 50%; background: #E3E8F6; font: 900 1.1em/1 var(--chu-tieu-de); }
+.nha-phong.dang .nha-bien b { background: var(--cam); }
+.nha-phong.dang .nha-bien { animation: bd-ke-bien 1.6s ease-out infinite; }
+@keyframes bd-ke-bien { from { box-shadow: 0 4px 0 rgba(7, 18, 48, 0.5), 0 0 0 0 rgba(255, 209, 102, 0.95); } 75%, to { box-shadow: 0 4px 0 rgba(7, 18, 48, 0.5), 0 0 0 20px rgba(255, 209, 102, 0); } }
+.nha-phong.sang .nha-bien b { background: var(--vang); color: #B45309; }
+.nha-phong.sang .nha-bien b svg { stroke: var(--than); }
+.nha-phong:not(.sang):not(.dang) .nha-bien { border-color: #8FA2D4; background: #1B2A68; color: #E8EDF7; }
+.nha-phong:not(.sang):not(.dang) .nha-bien b { background: #33437F; }
+.nha-phong:active .nha-bien { box-shadow: 0 1px 0 rgba(7, 18, 48, 0.5); }
+/* Màn ngang: Pai và Mai đứng cạnh biển tên của phòng em đang tới. Màn đứng: hai bạn đứng sau biển. */
+.nha-doi { position: relative; bottom: 4%; z-index: 2; display: flex; flex: none; align-items: flex-end; height: 38%; aspect-ratio: 1.5; margin-right: -12px; }
+.nha-doi.du { aspect-ratio: 1.76; }
+.nha-doi + .nha-bien { left: 0; }
+.nha-doi img { flex: none; width: auto; height: 100%; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45)); animation: n2-tho 2.6s ease-in-out infinite; }
+.nha-doi img + img { height: 86%; margin-left: -8px; animation-delay: 0.6s; }
+/* Bốn khung tranh của em trên màn trắng ở phòng 4: nhân màu để bình hoa vẫn đứng trước màn */
+.nha-man { position: absolute; left: 40.4%; top: 16.8%; width: 20.5%; height: 19.1%; pointer-events: none; }
+.nha-man img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; opacity: 0; transition: opacity 0.35s; }
+.nha-man img.hien { opacity: 1; }
+.nha-loi { margin-top: 8px !important; color: var(--mo); font: 800 17px/1.35 var(--chu-nut); }
+body:has(.man-ngoi-nha) .thong-bao { top: calc(22px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -300%); }
+body:has(.man-ngoi-nha) .thong-bao.hien { transform: translate(-50%, 0); }
+
+/* Màn ngang: tranh sát đáy và sát mép phải, mái nhà tan vào trời đêm; bên trái là đầu trang và thẻ việc. Màn rộng hơn tranh thì khu vườn nối dài
+   sang trái bằng hình soi gương của chính nó. */
+@media not all and (max-aspect-ratio: 11 / 10) {
+  .man-ngoi-nha { --man: 100vh; --cao: max(330px, calc(var(--man) - 14px - env(safe-area-inset-top))); position: relative; display: block; min-height: var(--man); }
+  .man-b2.man-ngoi-nha { padding: 0; }
+  .man-ngoi-nha .n2-dau { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); margin: 0; }
+  .man-ngoi-nha .bd-than { align-items: end; justify-items: end; min-height: var(--man); margin: 0; }
+  .man-ngoi-nha .bd-viec { width: min(320px, 29vw); margin: calc(104px + env(safe-area-inset-top)) 0 14px calc(14px + env(safe-area-inset-left)); }
+  .man-ngoi-nha .bd-viec .nut { padding-inline: 14px; }
+}
+@supports (height: 1dvh) {
+  @media not all and (max-aspect-ratio: 11 / 10) { .man-ngoi-nha { --man: 100dvh; } }
+}
+@media (max-aspect-ratio: 11 / 10) {
+  .man-ngoi-nha { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .man-ngoi-nha .bd-dinh { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .man-ngoi-nha .bd-dinh .nut { grid-row: 1 / 3; }
+  .man-ngoi-nha .bd-dinh .nut ~ .nut { grid-column: 3; }
+  .nha-tranh { width: min(100%, max(290px, calc((100vh - 262px) * 0.75))); }
+  .nha-tranh::before { background-image: url("../img/b2n/nha_doc.webp"); -webkit-mask-image: none; mask-image: none; }
+  .nha-tranh .phong-1 { --x: 3.9%; --y: 55%; --w: 45.5%; --h: 35.6%; --lech-bien: 1.6%; }
+  .nha-tranh .phong-2 { --x: 50.9%; --y: 55%; --w: 45.4%; --h: 35.6%; --lech-bien: -3.5%; }
+  .nha-tranh .phong-3 { --x: 50.9%; --y: 18%; --w: 45.4%; --h: 35.7%; --lech-bien: -5.1%; }
+  .nha-tranh .phong-4 { --x: 3.9%; --y: 18%; --w: 45.5%; --h: 35.7%; --lech-bien: 2.7%; }
+  .nha-man { left: 16.4%; top: 23.4%; width: 29.8%; height: 13.8%; }
+  .nha-phong { flex-direction: column; align-items: center; justify-content: flex-end; font-size: clamp(16px, 2.3vw, 21px); }
+  .nha-doi { bottom: 3.5%; height: 40%; margin: 0 0 -1.1em; }
+  .nha-doi.du { height: 31%; } /* đầu hai bạn vừa chạm mép dưới của màn trắng */
+}
+@media (max-width: 600px) and (max-aspect-ratio: 11 / 10) {
+  .man-ngoi-nha .bd-dinh { grid-template-columns: minmax(0, 1fr); }
+  .man-ngoi-nha .bd-dinh .nut, .man-ngoi-nha .bd-dinh .nut ~ .nut { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 480px), (max-height: 480px) {
+  .nha-tranh .nha-phong { --lech-bien: 0%; font-size: 14px; }
+  .nha-bien { gap: 5px; max-width: none; padding: 2px 9px 2px 2px; border-width: 2px; white-space: nowrap; }
+  .nha-bien b { width: 1.45em; height: 1.45em; }
+}
+@media (max-width: 480px) {
+  .nha-doi.du { height: 27%; margin-bottom: -0.75em; }
+}
+@media (min-width: 360px) and (max-width: 480px) {
+  .nha-tranh .nha-phong { font-size: 16px; }
+}
+@media (max-height: 480px) and (min-width: 640px) {
+  .nha-doi { height: 34%; }
+  .man-ngoi-nha .bd-viec { width: min(290px, 31vw); }
+  .man-ngoi-nha .bd-viec p { font-size: 16px; }
+}
+
+/* Hình ngôi nhà nhỏ: trên đầu trang của bốn bước và trên thẻ ở bài về nhà */
+.nha-nho { position: relative; display: block; flex: none; isolation: isolate; }
+.nha-nho img { display: block; width: 100%; height: auto; }
+.nha-nho i { position: absolute; width: 45.5%; height: 40.7%; background: #46549A; mix-blend-mode: multiply; transition: opacity 0.5s; }
+.nha-nho .phong-1, .nha-nho .phong-4 { left: 3.9%; }
+.nha-nho .phong-2, .nha-nho .phong-3 { left: 50.9%; }
+.nha-nho .phong-3, .nha-nho .phong-4 { top: 14.2%; }
+.nha-nho .phong-1, .nha-nho .phong-2 { top: 56.4%; }
+.nha-nho .dang { background: #F1D9A6; }
+.nha-nho .sang { opacity: 0; }
+.nha-nho .vua { animation: nha-den 0.8s ease-out; }
+.n2-dau .nha-nho { width: 50px; margin: -4px 0; }
+
+/* Các bước của phim ở nhà: dùng lại màn ở lớp, chỉ thêm mấy chỗ này */
+.man-nha { --duoi: 28px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+@media (max-width: 480px) {
+  .man-nha .n2-dau, .man-ngoi-nha .n2-dau { gap: 8px; }
+  .man-nha .dau-rong { display: none; } /* chỉ còn Bước 1/4 */
+  .man-nha .n2-dau .tieu-de { text-wrap: balance; }
+  .man-nha .n2-dau .nha-nho { width: 44px; }
+}
+@media (max-width: 360px) {
+  .man-nha .n2-dau .tieu-de, .man-ngoi-nha .n2-dau .tieu-de { font-size: 20px; }
+  .man-nha .n2-nhac-hinh { width: 48px; height: 56px; }
+}
+.n2-doc-nghe { margin: 0; font: 800 clamp(18px, 2vw, 21px)/1.4 var(--chu-nut); }
+.n2-khung.can-sua { outline: 6px solid rgba(255, 122, 33, 0.75); outline-offset: 2px; }
+/* Rạp trong phòng khách: màn trắng của tranh hiện khung đầu của em, nút phát nằm giữa màn; phía sau là chính ngôi nhà, nhoè đi */
+.b2m-chieu .n2-nen { inset: -16px; filter: blur(6px) brightness(0.6); }
+@media (orientation: portrait) {
+  .b2m-chieu .n2-than { align-content: center; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px); }
+}
+.nr-phong { margin-inline: auto; width: min(100%, max(300px, calc((100vh - 262px) * 16 / 9))); border: var(--net-ve); border-radius: 26px; overflow: hidden; background: #3A2418; box-shadow: var(--bong-day); }
+.nr-trong { position: relative; aspect-ratio: 16 / 9; isolation: isolate; }
+.nr-nen { display: block; width: 100%; height: 100%; }
+.nr-man { position: absolute; left: 25.4%; top: 8.6%; width: 49.2%; height: 46.9%; }
+.nr-bia { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.nr-phat { position: absolute; inset: 0; display: grid; place-items: center; width: clamp(76px, 9vw, 108px); height: clamp(76px, 9vw, 108px); margin: auto; padding: 0 0 0 6px; border: var(--net-ve); border-radius: 50%; background: var(--cam); color: #fff; box-shadow: 0 6px 0 rgba(7, 18, 48, 0.45); cursor: pointer; touch-action: manipulation; }
+.nr-phat:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(7, 18, 48, 0.45); }
+.nr-phat:disabled { opacity: 0.6; }
 
 /* ---------- Chụp bằng camera của máy tính ---------- */
 /* Hình lấp vừa phần giữa màn hình (.ca-giua), giữ đúng tỉ lệ: nút Chụp bên dưới luôn thấy được và không bị đẩy đi */
@@ -527,12 +672,21 @@ button.n2-khung-nho:not([aria-pressed="true"]):active { transform: scale(0.97); 
   .n2-luoi-khung { grid-template-columns: 1fr 1fr; }
   .n2-bon-dong li, .n2-xet-dau { grid-template-columns: minmax(0, 1fr) auto; }
   .n2-bon-dong li > p, .n2-xet-dau > p { grid-column: 1 / -1; grid-row: 2; }
+  .n2-bon-dong .n2-chip-chang { justify-self: start; }
 }
 @media (max-width: 480px) {
   body:has(.man-b2) .da-luu:not(.loi) { top: calc(3px + env(safe-area-inset-top)); right: calc(4px + env(safe-area-inset-right)); padding: 2px; } /* như ở app.css: chỉ còn dấu tích sát góc */
 }
 @media (max-width: 600px) {
   .dau-slide { display: none; }
+  /* thẻ phim ở nhà: tên thẻ một hàng, ngôi nhà nhỏ cạnh lời mời, các nút hết bề ngang */
+  .khoi-thu-thach { grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: 6px 14px; }
+  .khoi-thu-thach > .nha-nho { grid-row: 2 / span 2; width: 100%; }
+  .tt-chu { display: contents; }
+  .tt-chu > * { grid-column: 1 / -1; }
+  .tt-chu > h3 { grid-row: 1; text-wrap: balance; }
+  .tt-chu > h3 + p { grid-column: 2; grid-row: 2; align-self: end; }
+  .tt-chu > h3 + p + p { grid-column: 2; grid-row: 3; }
   .n2-giu-sua { grid-template-columns: repeat(2, minmax(74px, max-content)); gap: 8px; }
   .n2-xet-dau .n2-chip-chang { justify-self: start; font-size: 17px; }
   .n2-than { gap: 12px; padding-top: 12px; }
@@ -542,7 +696,7 @@ button.n2-khung-nho:not([aria-pressed="true"]):active { transform: scale(0.97); 
   .n2-khay { padding: 0 10px; }
   .n2-hang-the { gap: 8px; }
   .n2-luoi-bao { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .n2-bao-chu { padding: 4px; font-size: 15px; }
+  .n2-bao-chu { padding: 4px; font-size: 16px; }
   .n2-san { --cao-the: clamp(118px, calc((100vh - 340px) / 4), 44vw); }
   .n2-dat-ten { grid-template-columns: minmax(0, 1fr); }
   .n2-hang-doan, .n2-so-ban, .n2-ba, .n2-ba-ket, .n2-luoi-khung { grid-template-columns: minmax(0, 1fr); }
@@ -558,6 +712,21 @@ button.n2-khung-nho:not([aria-pressed="true"]):active { transform: scale(0.97); 
   .n2-muon-o b { padding: 0; }
   .n2-xong { padding: 16px; }
   .n2-xong-tren { gap: 12px; }
+  .man-nha .n2-xong > .n2-bon { padding: 0; border: 0; border-radius: 0; background: none; }
+  .man-nha .n2-the-hat-tet { aspect-ratio: 16 / 9; }
+  /* Màn kết của phim ở nhà: nút đi tiếp luôn nằm ở chân màn hình, em không phải cuộn đi tìm */
+  .man-nha.o-ket { --duoi: 100px; }
+  .man-nha .n2-xong { display: flex; flex-direction: column; gap: 0; }
+  .man-nha .n2-xong > * + * { margin-top: 14px; }
+  .man-nha .n2-xong-duoi, .man-nha .n2-xong-duoi .hang-nut { display: contents; }
+  .man-nha .n2-cau-noi { flex: none; margin: 14px 0 0; }
+  .man-nha .n2-xong-duoi .nut { margin-top: 10px; }
+  .man-nha .n2-xong-duoi .moi-bam { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 4; }
+  .man-nha .n2-xong-duoi .nut-phu { order: 2; }
+  .man-nha .n2-xong::after { content: ""; position: sticky; bottom: 0; z-index: 3; order: 1; flex: none; height: calc(88px + env(safe-area-inset-bottom)); margin: calc(-76px - env(safe-area-inset-bottom)) -16px -12px; background: linear-gradient(rgba(255, 253, 248, 0), var(--giay) 16px); pointer-events: none; }
+  .n2-bon-dong li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .n2-bon-dong li > p { order: 1; flex: 1 0 100%; }
+  :lang(en) .n2-bon-dong .nut svg { display: none; }
   .n2-ve-ds { grid-template-columns: 1fr 1fr; }
   .n2-ve-nui { gap: 6px; }
   .n2-ve-chu { inset: 10% 22% 8% 17%; gap: 1px; } /* chừa cành đào ở góc trái của vé */
@@ -578,17 +747,21 @@ button.n2-khung-nho:not([aria-pressed="true"]):active { transform: scale(0.97); 
   .ht-mon { width: 36px; height: 38px; border-radius: 10px; font-size: 16px; }
   .ht-mon img { width: 28px; height: 26px; }
   .the-nui { min-height: 290px; }
-  :lang(en) .n2-co { padding-inline: 2px; font-size: clamp(11px, 3.5vw, 18px); }
+  :lang(en) .n2-duong-co { gap: 4px; }
+  :lang(en) .n2-co { padding-inline: 0; font-size: clamp(12px, 4.11vw, 18px); }
   :lang(en) .n2-ve-nui span { padding-inline: 0; border-width: 3px; font-size: clamp(11px, 3.6vw, 16px); }
 }
-/* Điện thoại hẹp: đủ tám món hành trang trên một hàng */
+/* Điện thoại hẹp: đủ tám món hành trang trên một hàng; tên chặng gọn lại cho vừa cạnh nút Sửa */
 @media (max-width: 379px) {
+  .n2-bon-dong .n2-chip-chang { gap: 5px; padding: 3px 9px 3px 3px; font-size: 16px; }
+  .n2-bon-dong .n2-chip-chang b { width: 24px; height: 24px; }
   .ht-ds { gap: 2px; }
   .ht-balo { width: 32px; height: 38px; }
   .ht-mon { width: 32px; height: 36px; }
   .ht-mon img { width: 25px; height: 24px; }
 }
 @media (max-width: 345px) {
+  .n2-bon-dong .nut { padding-inline: 10px; font-size: 16px; }
   .the-nui { padding: 12px; }
   .the-nui-chu { max-width: 100%; padding: 10px 12px; }
   .the-nui-sao svg { width: 18px; height: 18px; }
@@ -652,11 +825,18 @@ button.n2-khung-nho:not([aria-pressed="true"]):active { transform: scale(0.97); 
   /* soi lỗi: tranh bên trái, lời nhắc và nút bên phải */
   .n2-than:has(> .n2-soi) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
   .n2-canh-soi { width: calc((100vh - 130px) * 1.6); min-width: 0; }
-  .n2-hang-o, .n2-khay, .n2-luoi-khung { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .n2-hang-o, .n2-khay { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .n2-doan-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .n2-luoi-bao { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
+@media (max-height: 480px) and (min-width: 800px) {
+  .n2-luoi-khung { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .man-b2 .n2-khung { padding: 10px; }
+  .n2-khung > .n2-chip-chang { gap: 5px; padding: 3px 9px 3px 3px; font-size: 16px; }
+  .n2-khung > .n2-chip-chang b { width: 24px; height: 24px; }
+  .n2-khung .khoi-duoi .nut-tron { top: 5px; right: 5px; }
+}
 @media (max-height: 480px) and (min-width: 640px) and (max-width: 799px) {
   .bd-viec h2 { font-size: 18px; }
   .bd-doi img { height: 44px; }
@@ -704,6 +884,16 @@ button.n2-khung-nho:not([aria-pressed="true"]):active { transform: scale(0.97); 
   .n2-dau .ht-balo { width: 32px; height: 36px; margin: 0; }
   .n2-dau .ht-mon { width: 33px; height: 34px; border-radius: 9px; }
   .n2-dau .ht-mon img { width: 26px; height: 25px; }
+}
+
+@media (min-width: 601px) and (max-height: 480px) {
+  .man-nha.o-ket { --duoi: 88px; }
+  .man-nha.o-ket .n2-than * { scroll-margin-block: 72px var(--duoi); }
+  .man-nha .n2-xong { display: flex; flex-direction: column; gap: 0; }
+  .man-nha .n2-xong > * + * { margin-top: 12px; }
+  .man-nha .n2-xong-duoi { display: contents; }
+  .man-nha .n2-cau-noi { flex: none; margin: 12px 0 0; }
+  .man-nha .n2-xong-duoi .hang-nut { position: sticky; bottom: 0; z-index: 4; margin-bottom: -12px; padding: 10px 0 12px; background: var(--giay); }
 }
 
 /* Máy ngang thấp (iPad ngang, laptop): dồn khoảng trống để đủ một màn hình */

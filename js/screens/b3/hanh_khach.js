@@ -6,7 +6,7 @@ import { cuaEm, dich } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { chuyenDong, cuonToi } from '../../hieu_ung.js';
 import { cauToa, docTau, docTT, hinhNguoi, luuTau, luuTT, nguoiTau, noiKhacLuc, noiLuc, noiTau, nvPhu, toaKhoanh } from '../../buoi3.js';
-import { hinhB3, khoAnh, khungB3, loiNhac, nhomChon, oViet } from './khung_b3.js';
+import { hinhB3, khoAnh, khungB3, loiNhac, oViet } from './khung_b3.js';
 import { dauTau, hinhMotNguoi, taoSan, toaCuaEm } from './tau.js';
 import { thanhBuoc } from './buoc.js';
 import { moiBanXem } from './moi_ban.js';

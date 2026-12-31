@@ -11,7 +11,8 @@ import { DO_VUI, TANG_NAO, AI_LAM } from './noi_dung_b1.js';
 import { lay, coAnh } from './db.js';
 import { khoaKhoi, khoaXong } from './tien_do.js';
 import { docDapAn, demDung, docTuiMu } from './ket_qua.js';
-import { mucB2 } from './chi_tiet_b2.js';
+import { mucB2, mucPhimNha } from './chi_tiet_b2.js';
+import { chuChoSua } from './buoi2.js';
 import { mucB3 } from './chi_tiet_b3.js';
 
 export const TOI_DA_CHU = 500;
@@ -97,8 +98,10 @@ function mucKhoi(so, hd, k, lucAnh) {
   switch (k.loai) {
     case 'muc':
       return [{ nhan: k.ten, tieu_de: true }];
-    case 'o':
-      return [m(k.tang ? `${TANG[k.tang].ten}. ${k.hoi}` : k.hoi, { chu: lay(khoa), anh: [`${khoa}.ve`] })];
+    case 'o': {
+      const cho_sua = k.kem === 'cho_sua' && chuChoSua((chu) => chu); // mục mới chỉ thêm khi em có làm: bài đã nộp không bị coi là vừa sửa
+      return [cho_sua && m('Chỗ em muốn sửa', { chu: cho_sua }), m(k.tang ? `${TANG[k.tang].ten}. ${k.hoi}` : k.hoi, { chu: lay(khoa), anh: [`${khoa}.ve`] })].filter(Boolean);
+    }
     case 'nv_moi': {
       const ten = catChu(lay(`${khoa}.ten`));
       return [m(k.nhan, { chu: ten ? `Tên: ${ten}` : '', anh: [khoa] })];
@@ -108,8 +111,11 @@ function mucKhoi(so, hd, k, lucAnh) {
     case 'clip':
     case 'clip_tau':
       return [m('Clip kể chuyện', { chu: lay(khoa) === true ? `Đã quay xong. ${CHU_CLIP[lay(`${khoa}.dong_y`)] || ''}` : '' })];
-    case 'thu_thach':
-      return [m('Thử thách thêm', { chu: lay(khoa) })];
+    case 'thu_thach': // chữ em gõ lúc thẻ này còn là một ô viết, rồi tới phim ở nhà
+    {
+      const phim = mucPhimNha().map(({ nhan, tieu_de, ...tuy }) => (tieu_de ? { nhan, tieu_de } : m(nhan, tuy)));
+      return [...(lay(khoa) || !phim.length ? [m('Thử thách thêm', { chu: lay(khoa) })] : []), ...phim];
+    }
     case 'tau': // từng toa một mục: em sửa tàu sau khi nộp thì máy biết bài đã đổi
       return mucB3('doan-tau').map(({ nhan, ...tuy }) => m(nhan, tuy));
     case 've_nv':

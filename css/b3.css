@@ -984,7 +984,6 @@ button.b3-y { width: 100%; text-align: left; cursor: pointer; touch-action: mani
   .man-b3 .n2-duoi > .n2-nhac .n2-nhac-hinh { width: 60px; height: 64px; }
   .man-b3 .n2-duoi > .n2-nhac .n2-nhac-bong { margin: 0; padding: 6px 0; border: 0; background: none; box-shadow: none; }
   .man-b3 .n2-duoi > .n2-nhac .n2-nhac-bong::before { display: none; }
-  .man-b3 .n2-duoi > .n2-nhac.moi .n2-nhac-bong { animation-name: n2-hien-mo; } /* chữ nảy phình lên thì lòi ra ngoài khung */
   .man-b3 .n2-duoi > .n2-nhac .n2-nhac-chu { line-height: 1.32; }
   .b3m-doan-tau .n2-duoi > .n2-nhac { position: static; } /* ở đây đoàn tàu mới là thứ dính trên cùng */
   .man-b3 .n2-than > .b3-tai-cho { order: 10; margin: 13px calc(var(--le-phai) * -1) -13px calc(var(--le-trai) * -1); padding: 6px var(--le-phai) calc(6px + env(safe-area-inset-bottom)) var(--le-trai); border-radius: 0; background: var(--giay); }

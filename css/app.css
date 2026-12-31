@@ -563,6 +563,7 @@ a { color: inherit; }
 .nop-lop, .nop-dong-y { margin: 14px 0 0; color: var(--mo); font-size: 17px; }
 .nop-dong-y p { margin: 0; }
 .nop-dong-y details { margin-top: 8px; }
+.nop-dong-y ul { display: grid; gap: 4px; margin: 6px 0; padding-left: 22px; }
 .nop-dong-y summary { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; cursor: pointer; }
 .nop-trinh-duyet { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; padding: 12px 16px; border: 2px dashed var(--vien); border-radius: 16px; }
 .nop-trinh-duyet p { flex: 1 1 260px; margin: 0; font-size: 17px; }
@@ -751,9 +752,9 @@ a { color: inherit; }
 .da-luu.hien { opacity: 1; transform: none; }
 .da-luu.loi { border-color: #F3A6B5; background: #FDE8EC; color: #9B1C31; }
 html.dang-phu .da-luu { visibility: hidden; } /* có lớp phủ: dấu này không che nút Xong (bảng vẽ đã có chữ Đã lưu riêng) */
-/* trang chủ: Pai đứng ở góc này nên chỉ còn dấu tích sát góc, như trên điện thoại */
-body:has(.man-chu) .da-luu:not(.loi) { top: calc(3px + env(safe-area-inset-top)); right: calc(4px + env(safe-area-inset-right)); padding: 2px; }
-body:has(.man-chu) .da-luu:not(.loi) span { position: absolute; right: 0; clip-path: inset(50%); white-space: nowrap; }
+/* góc này ở trang chủ có Pai, ở màn chào có nút đổi tiếng, ở phim ở nhà có hình ngôi nhà nhỏ: chỉ còn dấu tích sát góc, như trên điện thoại */
+body:has(.man-chu, .man-chao, .man-nha) .da-luu:not(.loi) { top: calc(3px + env(safe-area-inset-top)); right: calc(4px + env(safe-area-inset-right)); padding: 2px; }
+body:has(.man-chu, .man-chao, .man-nha) .da-luu:not(.loi) span { position: absolute; right: 0; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 480px) {
   /* điện thoại: chỉ còn dấu tích sát góc, không che tên bài; máy đọc màn hình vẫn đọc "Đã lưu" */

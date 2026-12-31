@@ -2,6 +2,7 @@
 // Trò chơi buổi 1, hoạt động trên bản đồ của buổi 2, buổi 3 (tro_choi) không có khối: làm hết là xong, lưu ở khoá b<buổi>.<mã>.xong.
 import { BUOI } from './content.js';
 import { lay, coAnh } from './db.js';
+import { daChonChoSua } from './buoi2.js';
 import { KHOA_GIAY, docTau, duTau, trangThaiDuyet } from './buoi3.js';
 
 export const khoaKhoi = (so, hd, khoi) => khoi.khoa || `b${so}.${hd.id}.${khoi.id}`;
@@ -14,8 +15,8 @@ export function khoiXong(so, hd, khoi) {
   if (khoi.khong_dem) return null;
   const khoa = khoaKhoi(so, hd, khoi);
   switch (khoi.loai) {
-    case 'o':
-      return coChu(lay(khoa)) || coAnh(`${khoa}.ve`);
+    case 'o': // khối có phần chỉ chỗ muốn sửa thì chỉ xong cũng là làm rồi
+      return coChu(lay(khoa)) || coAnh(`${khoa}.ve`) || (khoi.kem === 'cho_sua' && daChonChoSua());
     case 'nv_moi':
       return coChu(lay(`${khoa}.ten`)) && coAnh(khoa);
     case 've':

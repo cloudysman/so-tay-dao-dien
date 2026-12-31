@@ -1,6 +1,6 @@
-// Khung chung cho các hoạt động của một buổi có bản đồ (buổi 2: ngọn núi, buổi 3: đoàn tàu): nền tranh, đầu trang, thanh hành
-// trang (màn đứng: ở chân màn; màn ngang: trên đầu trang), ô lời nhắc có Pai hoặc Mai, nhóm thẻ để chọn, màn nhận món mới khi
-// làm xong. taoKhungBuoi(cấu hình của buổi) trả về các hàm dựng đã gắn với buổi đó.
+// Khung chung cho các hoạt động của một buổi có bản đồ (buổi 2: ngọn núi, buổi 3: đoàn tàu) và cho phim ở nhà (ngôi nhà): nền tranh, đầu
+// trang, thanh hành trang (màn đứng: ở chân màn; màn ngang: trên đầu trang), ô lời nhắc có Pai hoặc Mai, nhóm thẻ để chọn, màn nhận món mới
+// khi làm xong. taoKhungBuoi(cấu hình của buổi) trả về các hàm dựng đã gắn với buổi đó.
 import { lay, datNgay, layAnh, datAnh, coAnh } from '../db.js';
 import { h, icon, nut, chanChamTrong, tuCao } from '../ui.js';
 import { moBangVe } from '../draw.js';
@@ -74,7 +74,12 @@ export function chupGiay(kho, { khoa, ten, chup, chup_lai, khi_doi }) {
 // so, hoat_dong: buổi và danh sách hoạt động; hanh_trang: tên các món, coMon(): món nào đã có, hinhMon(i): hình của món thứ i,
 // hinh_dau: hình ở đầu thanh; lop: lớp CSS của màn, lop_hd: phần đầu lớp riêng của từng hoạt động; chung: câu chữ dùng chung;
 // ve: { noi, ten, hinh, lui } nơi nút lùi và nút chính của màn kết đưa em tới; mung(el): hiệu ứng mừng ở màn kết, trả về hàm tắt nếu có.
-export function taoKhungBuoi({ so, thu_muc, hoat_dong, hanh_trang, coMon, hinhMon, hinh_dau, lop, lop_hd, chung, ve: noi_ve_chung, hinh_xong, mung = () => phaoGiay(70) }) {
+// Không có hành trang thì cho: taoThanh(mã) dựng thanh khác { el, ve }; dauPhu(hoạt động, thứ tự, số hoạt động): dòng nhỏ trên tên hoạt động;
+// khoaSao(mã): khoá ghi hoạt động đã xong.
+export function taoKhungBuoi({
+  so, thu_muc, hoat_dong, hanh_trang = [], coMon, hinhMon, hinh_dau, lop, lop_hd, chung, ve: noi_ve_chung, hinh_xong, mung = () => phaoGiay(70),
+  taoThanh, dauPhu = dongSlide, khoaSao = (id) => khoaXong(so, id),
+}) {
   const duong = (ten) => duongHinh(thu_muc, ten);
 
   const hinh = (ten, lop_hinh = '', alt = '') => h('img', {
@@ -148,14 +153,13 @@ export function taoKhungBuoi({ so, thu_muc, hoat_dong, hanh_trang, coMon, hinhMo
     const don = new Set(); // việc dọn khi rời màn
     document.querySelectorAll('.thong-bao').forEach((cu) => cu.remove()); // lời nhắc của bản đồ không theo em vào đây
     const than = h('div', { class: 'n2-than' });
-    const thanh = thanhHanhTrang();
-    const [tu, den] = hd.trang;
+    const thanh = (taoThanh || thanhHanhTrang)(id);
     const el = h('main', { class: `man ${lop} ${lop_hd}${id}` },
       nenTranh(hd.nen),
       h('header', { class: 'dau n2-dau' },
         h('a', { class: 'nut nut-phu nut-tron', href: noi_ve, 'aria-label': ten_lui }, icon('arrow_left')),
         h('div', { class: 'dau-chu' },
-          h('p', { class: 'dau-phu' }, `Hoạt động ${i + 1}/${hoat_dong.length}`, h('span', { class: 'dau-slide', text: tu === den ? ` · Slide trang ${tu}` : ` · Slide trang ${tu} đến ${den}` })),
+          h('p', { class: 'dau-phu' }, dauPhu(hd, i, hoat_dong.length)),
           h('h1', { class: 'tieu-de', tabindex: '-1', text: hd.ten })),
         thanh.el,
         nutTieng()),
@@ -178,14 +182,14 @@ export function taoKhungBuoi({ so, thu_muc, hoat_dong, hanh_trang, coMon, hinhMo
     };
 
     const luuSao = () => {
-      if (!lay('ho_so') || lay(khoaXong(so, id)) === true) return;
-      datNgay(khoaXong(so, id), true);
+      if (!lay('ho_so') || lay(khoaSao(id)) === true) return;
+      datNgay(khoaSao(id), true);
       guiSom();
     };
 
     // Màn kết: món mới bay vào thanh hành trang, câu nối, nút leo tiếp. noi_dung: phần riêng của hoạt động; nut_chinh: việc nên làm trước khi
     // đi tiếp (nút đi tiếp khi ấy là nút phụ).
-    const xong = ({ tieu_de, noi_dung = [], hinh: hinh_ket = hinh_xong, xem_lai = null, cau_noi = hd.noi, cac_mon = hd.mon, nut_chinh = null, moi = lay(khoaXong(so, id)) !== true }) => {
+    const xong = ({ tieu_de, noi_dung = [], hinh: hinh_ket = hinh_xong, xem_lai = null, cau_noi = hd.noi, cac_mon = hd.mon, nut_chinh = null, moi = lay(khoaSao(id)) !== true }) => {
       luuSao();
       const tieu = h('h2', { class: 'n2-xong-ten', tabindex: '-1', text: tieu_de });
       const mon = cac_mon.map((m) => h('div', { class: 'n2-mon-moi' }, hinh(hinhMon(m)), h('p', {}, h('small', { text: chung.em_co_them }), h('b', { text: hanh_trang[m] }))));
@@ -205,7 +209,10 @@ export function taoKhungBuoi({ so, thu_muc, hoat_dong, hanh_trang, coMon, hinhMo
       tieu.focus({ preventScroll: true });
       thoiMung = mung(el);
       keu('xong');
-      const hen = setTimeout(() => mon.forEach((x, j) => bayVaoBaLo(x.querySelector('img'), thanh, cac_mon[j], j * 260)), itChuyenDong() ? 0 : 1100);
+      const hen = setTimeout(() => {
+        if (mon.length) mon.forEach((x, j) => bayVaoBaLo(x.querySelector('img'), thanh, cac_mon[j], j * 260));
+        else thanh.ve();
+      }, itChuyenDong() ? 0 : 1100);
       don.add(() => clearTimeout(hen));
     };
 
@@ -219,6 +226,11 @@ export function taoKhungBuoi({ so, thu_muc, hoat_dong, hanh_trang, coMon, hinhMo
   }
 
   return { duong, hinh, nenTranh, thanhHanhTrang, loiNhac, nhomChon, khungHoatDong };
+}
+
+// Dòng nhỏ trên tên hoạt động ở lớp: thứ tự và trang slide thầy đang dạy.
+function dongSlide({ trang: [tu, den] }, i, so_hoat_dong) {
+  return [`Hoạt động ${i + 1}/${so_hoat_dong}`, h('span', { class: 'dau-slide', text: tu === den ? ` · Slide trang ${tu}` : ` · Slide trang ${tu} đến ${den}` })];
 }
 
 // Bản sao của món mới bay từ màn kết xuống đúng ô của nó trên thanh hành trang.

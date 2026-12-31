@@ -143,9 +143,10 @@ function veKhung(ctx, tl, { k, i, img }) {
 
 // khung: [{ ten, nen, nhat, chu, icon, anh, cau, hoi_hop }]; anh: xem napAnh; cau: câu của em.
 // ke: chế độ Em kể, hết mỗi khung phim đứng chờ em kể xong. ten_tep, tieu_de_tep: tên tệp và tên hộp lưu; trang của thầy ghi tên từng bé.
+// chu_ket: dòng ghi phim nào ở thẻ kết.
 // cho: chờ thêm việc này rồi phim mới chạy (màn nhung của buổi 3). rap: các tuỳ chọn khác của moRap (khi_ghi, nut_them, khi_het, khi_thoat).
 // Gọi ngay trong lúc em bấm nút để tiếng chạy được. Trả về bộ điều khiển của moRap.
-export function moPhim({ biet_danh, khung: cac_khung, ke = false, nhan = 'Chiếu phim 4 khung', ten_tep = 'phim-4-khung-buoi-2', tieu_de_tep = 'Phim 4 khung của em', cho, ...rap }) {
+export function moPhim({ biet_danh, khung: cac_khung, ke = false, nhan = 'Chiếu phim 4 khung', ten_tep = 'phim-4-khung-buoi-2', tieu_de_tep = 'Phim 4 khung của em', chu_ket = 'Phim 4 khung, buổi 2', cho, ...rap }) {
   const khung = cac_khung.map((k) => ({ ...k, ten: dich(k.ten) }));
   const anh = [];
   const hinh = {};
@@ -177,7 +178,7 @@ export function moPhim({ biet_danh, khung: cac_khung, ke = false, nhan = 'Chiế
         dai: KET, tu_qua: true, nhac: 0.25, tieng: [[0.4, 'vo_tay']],
         ve: (ctx, tl) => theChu(ctx, tl, {
           tren: { chu: dich('Hết'), co: 180, y: 320, mau: THAN, phong: TIEU_DE },
-          duoi: { chu: dich('Phim 4 khung, buổi 2'), co: 64, y: 470, mau: CAM, phong: NUT_CHU },
+          duoi: { chu: dich(chu_ket), co: 64, y: 470, mau: CAM, phong: NUT_CHU },
           trai: [hinh.pai_ket, 290, H - 30, 380], phai: [hinh.mai_ket, W - 290, H - 30, 360],
         }),
       },

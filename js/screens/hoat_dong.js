@@ -90,8 +90,9 @@ export function manHoatDong(so, id) {
     nut_anh.addEventListener('click', moVe);
     if (coAnh(`${khoa}.ve`)) capNhatAnh();
     const mau = k.tang ? TANG[k.tang].nen : '#FF7A21';
-    return h('section', { class: 'the khoi-o', style: { '--mau': mau } },
+    return h('section', { class: `the khoi-o${k.kem ? ' rong' : ''}`, style: { '--mau': mau } },
       h('div', { class: 'khoi-dau' }, k.tang ? chipTang(k.tang) : null, h('h3', { text: k.hoi })),
+      k.kem ? DUNG[k.kem](k) : null,
       oChu(khoa, k.hoi),
       h('div', { class: 'khoi-duoi' }, nut('Vẽ', { bieu_tuong: 'brush', kieu: 'phu', on: moVe }), nut_anh));
   };

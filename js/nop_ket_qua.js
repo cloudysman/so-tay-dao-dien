@@ -6,7 +6,7 @@
 //   chi tiết bài làm của từng buổi (chi_tiet.js): chữ em viết, đáp án em chọn ở trò chơi, các tranh, ảnh có trên máy;
 //   ảnh thu nhỏ của từng tranh, ảnh (anh_nho.js: JPEG cạnh dài tối đa 720 px, ảnh bài về nhà 1280 px, không còn EXIF),
 //   gửi riêng từng ảnh;
-//   phim 4 khung lúc em bấm Lưu phim về máy, gửi từng khúc (gui_phim.js); máy chủ chưa nối thư mục Drive của thầy thì không gửi.
+//   phim 4 khung, phim ở nhà lúc em bấm Lưu phim về máy, gửi từng khúc (gui_phim.js); máy chủ chưa nối thư mục Drive của thầy thì không gửi.
 // Không gửi họ tên thật. Đây là tệp duy nhất của app được gọi mạng ra ngoài, và chỉ tới MAY_CHU (cong_cu/kiem_tra.py kiểm).
 //
 // Cách gửi: mỗi lần bài làm được lưu thì chờ 3 giây yên rồi tính lại bảng tóm tắt và gói chi tiết của từng buổi; em gõ
@@ -59,7 +59,7 @@ export const KHOA_GOI_Y = 'b2.ai.goi_y'; // { luc, dong }: góp ý của AI cho 
 const KHOA_PHIM_THU = 'b2.phim_thu.thay'; // { url, luc }: phim thử thầy đã thêm cho em, url trên máy chủ của lớp
 const KHOA_DUYET = 'b3.duyet.thay'; // { luc, kq, viec, toa, tc }: lời của thầy về đoàn tàu của em
 const KHOA_ANH_THAY = 'b3.anh_ai.thay'; // { luc }: ảnh bối cảnh thầy gửi, đã tải về máy (ảnh nằm ở KHOA_ANH_AI)
-const KHOA_PHIM = 'nop.phim'; // { ky }: phim 4 khung thầy đã nhận, xem phần Phim
+const KHOA_PHIM = { '4-khung': 'nop.phim', 'phim-nha': 'nop.phim_nha' }; // { ky }: phim mỗi loại thầy đã nhận, xem phần Phim
 const KHOA_BAI = 'nop.bai'; // bài về nhà đã bấm nộp: { '<buổi>.<mã>': { bam, bam_nhan, nhan, ky } }, xem phần Bài về nhà
 const KHOA_LINK = 'nop.ma_lop_link'; // lớp ghi trong link thầy gửi (mã nội bộ; link cũ là mã 6 số), giữ tới khi vào lớp xong
 const CO_DAP_AN = new Set(['do-vui', 'tang-nao', 'ai-lam']);
@@ -111,7 +111,7 @@ export const loiNop = (ma) => LOI[ma] || 'Máy chủ đang bận, app sẽ tự 
 // Những thứ máy gửi, để nói rõ với bố mẹ ở mục bố mẹ, thầy và cạnh nút Nộp bài cho thầy.
 export const CHU_CAC_THU = 'bảng tóm tắt (biệt danh, hình đại diện, số sao, số phần đã làm của từng hoạt động, số câu đúng '
   + 'ngay lần đầu, số lượt chơi, lựa chọn của em ở các hoạt động buổi 2, buổi 3, lúc nộp bài về nhà); chữ em viết trong các hoạt động và đáp án em chọn ở trò chơi; ảnh '
-  + 'thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp); phim 4 khung khi em bấm Lưu phim về máy, '
+  + 'thu nhỏ của tranh em vẽ và ảnh em chụp (ảnh không kèm vị trí hay giờ chụp); phim 4 khung và phim ở nhà khi em bấm Lưu phim về máy, '
   + 'nếu lớp có thư mục Google Drive để thầy cất phim';
 
 export function caiDatNop() {
@@ -183,7 +183,7 @@ export function tomTatGui() {
       if (da) Object.assign(m, { dung: demDung(da.lan_dau), cau: da.lan_dau.muc.length, luot: Number(da.so_luot) || 1 });
       const nop = lucNop(b.so, x.id);
       if (nop) m.nop = nop;
-      const chon = (x.tro_choi && { 2: chonGon, 3: chonGonB3 }[b.so]?.(x.id)) || '';
+      const chon = { 2: chonGon, 3: chonGonB3 }[b.so]?.(x.id) || '';
       if (chon) m.chon = chon;
       const da_choi_tui_mu = x.id === 'tui-mu' && !!lay('b1.tui-mu.trang_thai')?.chon;
       if (td.sao || (!x.tro_choi && td.xong > 0) || !!da || da_choi_tui_mu || nop || chon) hd.push(m);
@@ -397,25 +397,26 @@ export function luuLopLink(lop) {
 }
 
 // ----- Phim -----
-// ky: chữ ký của phim 4 khung (tên em, bốn tranh, bốn câu). Em lưu lại đúng phim thầy đã nhận thì máy không gửi nữa; phim đã
-// khác thì thầy nhận thêm bản mới.
-let phim_dang_gui = null; // { ky, luot } của phim em vừa lưu; đóng hộp lưu thì vẫn gửi tiếp
+// ky: chữ ký của phim (tên em, bốn tranh, bốn câu). Em lưu lại đúng phim thầy đã nhận thì máy không gửi nữa; phim đã khác thì thầy
+// nhận thêm bản mới.
+const phim_dang_gui = new Map(); // loại phim -> { ky, luot } của phim em vừa lưu; đóng hộp lưu thì vẫn gửi tiếp
 
-// Gửi phim em vừa lưu. Trả về lượt gửi (gui_phim.js), hoặc null khi máy chưa vào lớp.
-export function guiPhim(tep, ky) {
+// Gửi phim em vừa lưu; loai: '4-khung' (phim ở lớp), 'phim-nha'. Trả về lượt gửi (gui_phim.js), hoặc null khi máy chưa vào lớp.
+export function guiPhim(tep, ky, loai) {
   const c = caiDatNop();
   if (!c) return null;
-  if (phim_dang_gui?.ky !== ky) {
+  if (phim_dang_gui.get(loai)?.ky !== ky) {
     const luot = taoLuotGui({
-      tep, da_xong: lay(KHOA_PHIM)?.ky === ky,
-      xin: () => goi('/api/phim', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, viec: 'xin', loai: '4-khung', so: 2, kieu: tep.type, co: tep.size }, { cho: 60000 }),
+      tep, da_xong: lay(KHOA_PHIM[loai])?.ky === ky,
+      xin: () => goi('/api/phim', { ma: c.ma, thiet_bi: c.thiet_bi, the: c.the, viec: 'xin', loai, so: 2, kieu: tep.type, co: tep.size }, { cho: 60000 }),
       goi: (g, tu, khuc) => goi(`/api/phim?g=${g}&tu=${tu}`, khuc || new Blob([]), { cho: 120000 }),
     });
-    phim_dang_gui = { ky, luot };
-    luot.nghe(() => { if (luot.tt === 'xong' && phim_dang_gui?.luot === luot) datIm(KHOA_PHIM, { ky }); });
+    phim_dang_gui.set(loai, { ky, luot });
+    luot.nghe(() => { if (luot.tt === 'xong' && phim_dang_gui.get(loai)?.luot === luot) datIm(KHOA_PHIM[loai], { ky }); });
   }
-  phim_dang_gui.luot.gui();
-  return phim_dang_gui.luot;
+  const { luot } = phim_dang_gui.get(loai);
+  luot.gui();
+  return luot;
 }
 
 // Phim thử thầy đã thêm cho em: { url, luc }, null khi chưa có. Máy chủ đổi url mỗi ngày; luc đổi thì là phim khác; thầy bỏ phim thì
@@ -465,9 +466,9 @@ function henGuiAnh(ms) {
 async function quenDaGui() {
   clearTimeout(hen_anh);
   bo_qua_anh.clear();
-  phim_dang_gui = null;
+  phim_dang_gui.clear();
   Object.assign(trang_thai, { anh_cho: 0, anh_du: false, loi_anh: null });
-  await Promise.all([datIm(KHOA_ANH, undefined), datIm(KHOA_PHIM, undefined), luuPhimThu(null)]);
+  await Promise.all([datIm(KHOA_ANH, undefined), ...Object.values(KHOA_PHIM).map((k) => datIm(k, undefined)), luuPhimThu(null)]);
 }
 
 // Việc tiếp theo: ảnh của bài về nhà đang chờ nộp; xoá trên máy chủ ảnh em đã xoá trên máy (không còn trong bài làm);

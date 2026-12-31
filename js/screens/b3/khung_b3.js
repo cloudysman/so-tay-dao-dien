@@ -59,7 +59,7 @@ const HD_CUOI = HOAT_DONG_B3[HOAT_DONG_B3.length - 1].id;
 const tuVeNha = () => /\/ve[-_]nha(\/|$)/.test(location.hash);
 export const duongHd = (id) => `#/b3/${id}${tuVeNha() ? '/ve-nha' : ''}`;
 export function khungB3(id) {
-  const k = khung.khungHoatDong(id, tuVeNha() ? { noi_ve: '#/b/3/ve_nha', ten_ve: VE_NHA.lam_tiep, hinh_ve: 'arrow_left', ten_lui: 'Về bài về nhà' }
+  const k = khung.khungHoatDong(id, tuVeNha() ? { noi_ve: '#/b/3/ve_nha', ten_ve: VE_NHA.lam_tiep, hinh_ve: 'arrow_left', ten_lui: 'Quay lại bài về nhà' }
     : id === HD_CUOI ? { ten_ve: CHUNG_B3.xem } : {});
   k.don.add(baoTinThay(id));
   if (dangChoThay()) k.don.add(theoDoiBuoi());

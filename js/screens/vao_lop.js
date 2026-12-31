@@ -6,7 +6,8 @@ import { BUOI } from '../content.js';
 import { h, icon, nut, hinhNhanVat, thongBao } from '../ui.js';
 import { dich } from '../dich.js';
 import { daMo } from '../mo_buoi.js';
-import { batNop, caiDatNop, CHU_CAC_THU } from '../nop_ket_qua.js';
+import { batNop, caiDatNop } from '../nop_ket_qua.js';
+import { mayGuiGi } from './may_gui_gi.js';
 
 const LOI = {
   can_link_lop: 'Link này không còn đúng. Em nhờ thầy gửi link mới nhé.',
@@ -49,8 +50,8 @@ export function manVaoLop(lop) {
         h('div', { class: 'hang-nut' }, nut_vao),
         bao)),
     da_noi ? null : h('div', { class: 'nop-dong-y' },
-      h('p', { text: 'Bố mẹ hoặc thầy cô bấm giúp em. Bấm Vào lớp là đồng ý gửi bài làm trong sổ của em cho thầy xem. Em dùng biệt danh, không ghi tên thật; ảnh chỉ chụp bài làm, không chụp mặt em.' }),
-      h('details', {}, h('summary', { text: 'Máy gửi những gì?' }), h('p', { text: `Máy gửi lên máy chủ của lớp: ${CHU_CAC_THU}. Thầy xoá dữ liệu này khi khoá học kết thúc.` }))));
+      h('p', { text: 'Bố mẹ hoặc thầy cô bấm giúp em. Bấm Vào lớp là đồng ý gửi bài làm trong sổ của em cho thầy xem. Từ đó, máy tự gửi mỗi khi em làm thêm bài. Em dùng biệt danh, không ghi tên thật; ảnh chỉ chụp bài làm, không chụp mặt em.' }),
+      mayGuiGi()));
   if (da_noi) vao();
   return { el, don_dep: () => { da_roi = true; } };
 }

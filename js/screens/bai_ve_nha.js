@@ -6,7 +6,8 @@ import { lay, dat, coAnh, ghiHet } from '../db.js';
 import { h, icon, nut, xacNhan, thongBao, gioPhut, ngayThang } from '../ui.js';
 import { dich, ngonNgu } from '../dich.js';
 import { khoaKhoi, khoiXong } from '../tien_do.js';
-import { caiDatNop, trangThaiNop, suKienNop, nopBai, trangThaiBai, lopLink, lucThayXoa, MAY_CHU, CHU_CAC_THU } from '../nop_ket_qua.js';
+import { caiDatNop, trangThaiNop, suKienNop, nopBai, trangThaiBai, lopLink, lucThayXoa, MAY_CHU } from '../nop_ket_qua.js';
+import { mayGuiGi } from './may_gui_gi.js';
 import { oAnh } from './o_anh.js';
 
 // Trình duyệt nằm trong Zalo, Facebook: có máy không mở được máy ảnh, hoặc tải lại trang lúc chụp xong.
@@ -64,8 +65,8 @@ export function khoiBaiVeNha(ctx) {
     const trang_thai = h('p', { class: 'nop-trang-thai', role: 'status' });
     const nut_nop = nut('Nộp bài cho thầy', { bieu_tuong: 'check', kieu: 'chinh', lop: 'nut-to', on: () => nop() });
     const dong_y = h('div', { class: 'nop-dong-y' },
-      h('p', { text: 'Bố mẹ bấm nộp là đồng ý gửi bài làm trong sổ của em cho thầy xem. Em dùng biệt danh, không ghi tên thật; ảnh chỉ chụp bài làm, không chụp mặt em.' }),
-      h('details', {}, h('summary', { text: 'Máy gửi những gì?' }), h('p', { text: `Máy gửi lên máy chủ của lớp: ${CHU_CAC_THU}. Thầy xoá dữ liệu này khi khoá học kết thúc.` })));
+      h('p', { text: 'Bố mẹ bấm nộp là đồng ý gửi bài làm trong sổ của em cho thầy xem. Từ đó, máy tự gửi mỗi khi em làm thêm bài. Em dùng biệt danh, không ghi tên thật; ảnh chỉ chụp bài làm, không chụp mặt em.' }),
+      mayGuiGi());
     const cho_lop = h('p', { class: 'nop-lop' });
 
     const xemTrangThai = () => {
@@ -82,7 +83,7 @@ export function khoiBaiVeNha(ctx) {
           chu: `Thầy đã nhận bài của ${lay('ho_so')?.biet_danh || 'em'} lúc ${gioPhut(bai.nhan)} ngày ${ngayThang(bai.nhan)}. Em sửa bài thì bấm Nộp bài cho thầy lần nữa nhé.` };
       }
       if (bai.anh_loi) return { kieu: 'loi', hinh: 'alert_triangle', chu: 'Có ảnh chưa gửi được. Em chụp lại ảnh đó rồi bấm Nộp bài cho thầy nhé.' };
-      if (bai.da_nhan) return { kieu: 'sua', hinh: 'pencil', chu: 'Em vừa sửa bài. Em bấm Nộp bài cho thầy để gửi bản mới nhé.' };
+      if (bai.da_nhan) return { kieu: 'sua', hinh: 'pencil', chu: 'Em vừa sửa bài. Khi nào xong, em bấm Nộp bài cho thầy nhé.' };
       if (caiDatNop() && !tt.loi && !tt.loi_anh && navigator.onLine !== false) return dang_gui;
       return { kieu: 'loi', hinh: 'alert_triangle', gui_lai: true, chu: 'Bài đã lưu trên máy, chưa gửi được cho thầy. Có mạng, em mở lại trang này rồi bấm Gửi lại nhé.' };
     };
@@ -98,7 +99,7 @@ export function khoiBaiVeNha(ctx) {
       trang_thai.replaceChildren(...(t ? [icon(t.hinh, { co: 28 }), h('span', { text: t.chu })] : []));
       dong_y.hidden = !!c;
       cho_lop.hidden = !c;
-      cho_lop.textContent = c ? dich(`Máy này nộp bài cho lớp ${c.ten_lop || c.ma}.`) : '';
+      cho_lop.textContent = c ? dich(`Máy này nộp bài cho lớp ${c.ten_lop || c.ma}. Bài em làm tự gửi cho thầy, em bấm nộp để báo đã làm xong.`) : '';
       nut_nop.disabled = t?.kieu === 'gui';
       nut_nop.querySelector('span').textContent = dich(t?.gui_lai ? 'Gửi lại' : 'Nộp bài cho thầy');
       if (t?.kieu === 'xong') donDiaChi();

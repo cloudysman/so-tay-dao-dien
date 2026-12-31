@@ -26,7 +26,7 @@ export const TU_DIEN_EN_B3 = {
   'Đi tiếp trên đường tàu': 'Next stop',
   'Phong bao lì xì': 'Lucky envelope',
   'Bỏ qua': 'Skip',
-  'Xem ngay': 'Show me now',
+  'Xem ngay': 'Play now',
   'Tàu của em đã về làng!': 'Your train has reached the village!',
   'Em có đủ 8 món hành trang. Em nhớ làm bài về nhà nhé.': "You have all 8 items. Don't forget your homework.",
   'Em có {} món hành trang. Em nhớ làm bài về nhà nhé.': "You have {1} {1|item|items}. Don't forget your homework.",

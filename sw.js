@@ -2,7 +2,7 @@
 // Chỉ trả lời cho các tệp trong VO_APP, HINH và cho lượt mở trang chính (gốc phạm vi: "/" trên Vercel); trang của thầy,
 // /api và trang ở nơi khác đi thẳng ra mạng. Trang chính lưu dưới tên './' (Vercel đổi /index.html thành / bằng chuyển hướng).
 // Sửa bất kỳ tệp nào trong danh sách thì tăng PHIEN_BAN để máy của trẻ tải bản mới. Hai danh sách do cong_cu/cap_nhat_sw.py ghi.
-const PHIEN_BAN = 'v30';
+const PHIEN_BAN = 'v31';
 const KHO = `so-tay-dao-dien-${PHIEN_BAN}`;
 
 // Phải có đủ thì app mới mở được khi mất mạng: thiếu một tệp là bỏ lượt cài này, máy giữ bản cũ.
@@ -44,6 +44,7 @@ const VO_APP = [
   './js/noi_dung_b3.js',
   './js/nop_ket_qua.js',
   './js/pdf.js',
+  './js/phim_nha.js',
   './js/photo.js',
   './js/rap.js',
   './js/rap_chieu.js',
@@ -67,6 +68,7 @@ const VO_APP = [
   './js/screens/khoi_clip.js',
   './js/screens/khung_chung.js',
   './js/screens/kinh_lup.js',
+  './js/screens/may_gui_gi.js',
   './js/screens/o_anh.js',
   './js/screens/trang_chu.js',
   './js/screens/vao_lop.js',
@@ -84,8 +86,11 @@ const VO_APP = [
   './js/screens/b2/giu_doi_dung.js',
   './js/screens/b2/hat_giong.js',
   './js/screens/b2/khung_b2.js',
+  './js/screens/b2/khung_nha.js',
   './js/screens/b2/khung_tranh.js',
+  './js/screens/b2/ngoi_nha.js',
   './js/screens/b2/phim_thu.js',
+  './js/screens/b2/rap_nha.js',
   './js/screens/b2/the_nui.js',
   './js/screens/b2/tro_ly.js',
   './js/screens/b2/ve_ra_cua.js',
@@ -200,6 +205,9 @@ const HINH = [
   './img/b2n/nen_nui_ngay.webp',
   './img/b2n/nen_rap.webp',
   './img/b2n/nen_so.webp',
+  './img/b2n/nha_doc.webp',
+  './img/b2n/nha_ngang.webp',
+  './img/b2n/nha_nho.webp',
   './img/b2n/nv_banh.webp',
   './img/b2n/nv_bao.webp',
   './img/b2n/nv_ca.webp',
@@ -219,6 +227,7 @@ const HINH = [
   './img/b2n/pai_noi.webp',
   './img/b2n/phim_doi.webp',
   './img/b2n/qua.webp',
+  './img/b2n/rap_nha.webp',
   './img/b2n/tay_doi.webp',
   './img/b2n/tay_dung.webp',
   './img/b2n/tay_giu.webp',

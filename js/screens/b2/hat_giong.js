@@ -1,21 +1,22 @@
 // Hoạt động 3 (slide trang 10 đến 12): em chọn một hoạt động Tết, nhân vật và mong muốn; khó khăn chỉ nghĩ trong đầu.
-// Mỗi điều nghĩ xong thì một chậu cây lớn thêm. Kết quả là câu đầu tiên của kịch bản.
-import { HAT, TET, NHAN_VAT } from '../../noi_dung_b2.js';
+// Mỗi điều nghĩ xong thì một chậu cây lớn thêm. Kết quả là câu đầu tiên của kịch bản. Cũng là bước 1 của phim ở nhà (chuyen: NHA).
+import { HAT, TET, NHAN_VAT, PHIM_NHA } from '../../noi_dung_b2.js';
 import { dat } from '../../db.js';
 import { h, icon, nut } from '../../ui.js';
 import { dich, cuaEm } from '../../dich.js';
 import { keu } from '../../am_thanh.js';
 import { keuCanh } from '../../tieng_canh.js';
 import { cuonToi, lapLanh, itChuyenDong } from '../../hieu_ung.js';
-import { docTT, luuTT, docHat, cauHat, nhanVatB1, thuongDau } from '../../buoi2.js';
+import { LOP, nhanVatB1, thuongDau } from '../../buoi2.js';
 import { khungB2, loiNhac, nhomChon, oViet, hinhB2, khoAnh } from './khung_b2.js';
 
 const BUOC = ['tet', 'nv', 'muon', 'kho'];
 
-export function manHatGiong() {
-  const k = khungB2('hat-giong');
+export function manHatGiong({ chuyen = LOP, khung = khungB2 } = {}) {
+  const k = khung('hat-giong');
   const kho = khoAnh(k);
-  const luu = (moi, gui) => luuTT('hat-giong', moi, { gui });
+  const { docTT, docHat, cauHat } = chuyen;
+  const luu = (moi, gui) => chuyen.luuTT('hat-giong', moi, { gui });
 
   // Ba chậu cây: Nhân vật, Mong muốn, Khó khăn.
   const chau = h('div', { class: 'n2-chau' });
@@ -79,7 +80,7 @@ export function manHatGiong() {
       const tt = docTT('hat-giong');
       const cu = nhanVatB1();
       const ds = [...(cu.ten || cu.anh ? [{ id: 'cu', ten: cu.ten || HAT.nv_cu, hinh: 'dd_y' }] : []), ...NHAN_VAT.map((x) => ({ ...x, hinh: `nv_${x.id}` })), { id: 'khac', ten: HAT.nv_y, hinh: 'dd_y' }];
-      const o = oViet({ nhan: HAT.dat_ten, goi_y: HAT.nv_o, ngan: true, dai: 30, gia_tri: docHat().ten, khi_go: (chu) => { dat('b2.kich_ban.nv', chu); veChau(); xet(); } });
+      const o = oViet({ nhan: HAT.dat_ten, goi_y: HAT.nv_o, ngan: true, dai: 30, gia_tri: docHat().ten, khi_go: (chu) => { dat(chuyen.KHOA_NV, chu); veChau(); xet(); } });
       const o_ten = h('label', { class: 'n2-dat-ten', hidden: !tt.nv }, h('span', { text: HAT.dat_ten }), o);
       const tiep = thanhBuoc(!!docHat().ten, () => { keuCanh('bup'); sang('muon'); });
       const xet = () => {
@@ -91,7 +92,7 @@ export function manHatGiong() {
         const ten = id === 'khac' ? '' : dich(ds.find((x) => x.id === id).ten); // tên có sẵn thành chữ của em, theo ngôn ngữ đang dùng
         luu({ nv: id });
         o.value = id === 'cu' && !cu.ten ? '' : ten;
-        dat('b2.kich_ban.nv', o.value);
+        dat(chuyen.KHOA_NV, o.value);
         o_ten.hidden = false;
         if (!o.value) o.focus();
         lapLanh(el, 7);
@@ -137,8 +138,10 @@ export function manHatGiong() {
 
     xong() {
       const x = docHat();
-      k.xong({ tieu_de: HAT.xong, hinh: 'pai_nhay', noi_dung: h('section', { class: 'the n2-the-hat' }, hinhB2(x.tet ? `tet_${x.tet.id}` : 'chau_4', 'n2-the-hat-tet'),
-        h('div', { class: 'n2-the-hat-chu' }, h('p', { class: 'n2-the-hat-nho', text: x.ten_tet }), h('p', { class: 'n2-the-hat-cau' }, cuaEm(cauHat()))), hinhNv(x, kho)), xem_lai: () => sang('tet') });
+      const the = h('section', { class: 'the n2-the-hat' }, x.tet ? hinhB2(`tet_${x.tet.id}`, 'n2-the-hat-tet') : hinhB2('dd_y', 'n2-the-hat-tet y'),
+        h('div', { class: 'n2-the-hat-chu' }, h('p', { class: 'n2-the-hat-nho', text: x.ten_tet }), h('p', { class: 'n2-the-hat-cau' }, cuaEm(cauHat()))), hinhNv(x, kho));
+      const nhac = chuyen.o_nha && chuyen.doiHat() ? loiNhac('mai_noi', PHIM_NHA.doi_hat).el : null; // em viết xong rồi mới đổi hạt giống
+      k.xong({ tieu_de: HAT.xong, hinh: 'pai_nhay', noi_dung: [the, nhac], xem_lai: () => sang('tet') });
     },
   };
 

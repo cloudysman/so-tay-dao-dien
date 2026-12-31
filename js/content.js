@@ -7,8 +7,8 @@ import { HOAT_DONG_B3 } from './noi_dung_b3.js';
 import { ngonNgu } from './dich.js';
 
 // Phiên bản app: hiện ở cuối mục bố mẹ, thầy và gửi kèm kết quả cho thầy. Đổi cùng PHIEN_BAN (tệp ở gốc dự án).
-export const PHIEN_BAN = '2.2.1';
-export const NGAY_PHIEN_BAN = '31/12/2026';
+export const PHIEN_BAN = '2.3.0';
+export const NGAY_PHIEN_BAN = '01/01/2027';
 
 // Năm tầng của Ngôi nhà phim, đọc từ móng lên mái (màu, biểu tượng theo bộ slide). ten_en: tên tầng bằng tiếng Anh khi khác
 // cách dịch thường của chữ đó (tầng Characters, Scenes; ở chỗ khác "Nhân vật" là Character, "Cảnh" là Scene).
@@ -103,7 +103,7 @@ export const BUOI = [
         khoi: [
           { loai: 'phim_4', id: 'phim_4' },
           { loai: 'muc', ten: 'Bài 1: Một chỗ em muốn sửa', ghi: 'Em xem lại phim thử, hoặc 4 khung tranh.' },
-          { loai: 'o', id: 'sua', hoi: 'Em muốn sửa chỗ nào? Sửa thế nào?' },
+          { loai: 'o', id: 'sua', hoi: 'Em muốn sửa chỗ nào? Sửa thế nào?', kem: 'cho_sua' },
           { loai: 'muc', ten: 'Bài 2: Clip 60 đến 90 giây', ghi: 'Em kể cho bố mẹ nghe, bố mẹ quay bằng điện thoại.' },
           { loai: 'clip', id: 'clip', du: 60, giay: 90, thieu: 'clip ở bài 2' },
           { loai: 'thu_thach', id: 'thu_thach' },
@@ -145,13 +145,6 @@ export const BUOI = [
   { so: 9, ten: 'Kể lại hành trình làm phim' },
   { so: 10, ten: 'Liên hoan phim' },
 ];
-
-// Khoá lưu trong IndexedDB của bốn khung tranh và bản chốt kịch bản: phim 4 khung đọc từ đây.
-export const KHOA_PHIM = {
-  nhan_vat: 'b2.kich_ban.nv',
-  phan: ['p1', 'p2', 'p3', 'p4'].map((p) => `b2.kich_ban.${p}`),
-  khung: ['k1', 'k2', 'k3', 'k4'].map((k) => `b2.khung.${k}`),
-};
 
 // Địa chỉ mở một hoạt động: trò chơi là #/b<buổi>/<mã>, hoạt động khác là #/b/<buổi>/<mã>.
 export const duongDan = (so, hd) => (hd.tro_choi ? `#/b${so}/${hd.id}` : `#/b/${so}/${hd.id}`);

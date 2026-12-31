@@ -265,7 +265,7 @@ export const VE = {
 
 // ----- Bài về nhà (slide 22) -----
 export const VE_NHA = {
-  chua_tranh: 'Máy này chưa có 4 khung tranh. Em chụp tờ giấy 4 khung rồi xem phim nhé.', them_tranh: 'Chụp 4 khung tranh',
+  chua_tranh: 'Máy này chưa có 4 khung tranh em vẽ ở lớp. Em chụp tờ giấy 4 khung rồi xem phim nhé.', them_tranh: 'Chụp 4 khung tranh',
   xong_tranh: 'Có tranh rồi. Mình làm tiếp bài về nhà nhé.', lam_tiep: 'Làm tiếp bài về nhà',
   xem_phim: 'Xem lại phim 4 khung',
   loi_clip: 'Em nhìn vào đây mà kể',
@@ -279,5 +279,47 @@ export const VE_NHA = {
   dong_y_hoi: 'Bố mẹ có gửi clip cho thầy xem không?',
   dong_y: [{ id: 'co', ten: 'Bố mẹ đồng ý gửi' }, { id: 'khong', ten: 'Giữ clip ở nhà' }],
   clip_o_nha: 'Clip nằm trong máy của bố mẹ, trang này không tải clip lên. Bố mẹ gửi clip cho thầy qua Zalo.',
-  thu_thach: 'Thử thách thêm', thu_thach_loi: 'Nếu thích, em chọn một phong tục Tết khác, viết 4 chặng và làm phim cùng bố mẹ.', thu_thach_o: 'Em chọn phong tục nào?',
+  // Bài 1: chỉ vào chỗ muốn sửa trước khi viết
+  chon_khung: 'Chạm vào khung em muốn sửa.', chon_chang: 'Chạm vào chặng em muốn sửa.', ca_phim: 'Cả phim',
+  sua_the_nao: 'Em muốn sửa thế nào?', sua_cau: 'Sửa câu', sua_hinh: 'Sửa hình', sua_ca_hai: 'Sửa câu và hình', sua_khung_nay: 'Sửa khung này', sua_phim_nay: 'Sửa phim này',
+};
+
+// ----- Phim ở nhà -----
+// Thử thách thêm của bài về nhà: em làm lại bốn bước như ở lớp cho một chuyện Tết mới. Mỗi bước là một phòng của ngôi nhà, xong bước nào thì
+// phòng ấy sáng đèn. ngan: chữ trên biển tên phòng; nut: chữ trên nút đi sang bước này; hinh: biểu tượng.
+export const BUOC_NHA = [
+  { id: 'hat-giong', ten: 'Hạt giống câu chuyện', ngan: 'Hạt giống', phu: 'Chọn hoạt động Tết và nhân vật', nut: 'Chọn hạt giống', hinh: 'bulb',
+    nen: 'nen_chau', mon: [], noi: 'Phòng 1 sáng rồi! Mình viết chuyện nào.' },
+  { id: 'viet', ten: 'Viết 4 dòng', ngan: 'Viết 4 dòng', phu: 'Kể chuyện trong 4 dòng', nut: 'Viết 4 dòng', hinh: 'pencil',
+    nen: 'nen_so', mon: [], noi: 'Phòng 2 sáng rồi! Đến lúc vẽ tranh.', xong: 'Em viết xong 4 dòng' },
+  { id: 'khung', ten: '4 khung tranh', ngan: 'Vẽ 4 khung', phu: 'Mỗi dòng, em vẽ một tranh', nut: 'Vẽ 4 khung tranh', hinh: 'brush',
+    nen: 'nen_chau', mon: [], noi: 'Phòng 3 sáng rồi! Chiếu phim thôi!' },
+  { id: 'chieu', ten: 'Chiếu phim', ngan: 'Chiếu phim', phu: 'Mời cả nhà cùng xem', nut: 'Chiếu phim', hinh: 'movie', nen: 'nha_ngang', mon: [] },
+];
+export const PHIM_NHA = {
+  ten: 'Phim ở nhà',
+  // Thẻ ở trang bài về nhà
+  thu_thach: 'Thử thách thêm', the_ten: 'Thử thách thêm: Phim ở nhà', loi: 'Em làm một phim Tết mới nhé!',
+  nho: 'Nếu thích, em làm nhé. Mỗi hôm làm một chút cũng được.', loi_do: 'Em làm tiếp phim nhé!', da_luu: 'Máy này đã nhớ chỗ em dừng.',
+  loi_xong: 'Phim ở nhà của em xong rồi!', nho_xong: 'Em chiếu cho cả nhà xem nhé.', ghi_cu: 'Lần trước em viết:',
+  bat_dau: 'Bắt đầu làm phim', lam_tiep: (ten) => `Làm tiếp: ${ten}`,
+  tu_lop: 'Làm từ phim ở lớp', con_nguyen: 'Phim ở lớp vẫn còn nguyên.', sua: 'Sửa phim', khac: 'Làm phim khác',
+  hoi_khac: { tieu_de: 'Làm phim khác?', loi: 'Phim này sẽ mất. Muốn giữ, em bấm Chiếu phim rồi Lưu phim về máy trước nhé.' },
+  hoi_chep: { tieu_de: 'Làm từ phim ở lớp?', loi: 'Phim em đang làm ở nhà sẽ mất.' },
+  thay: 'Thay phim', giu: 'Giữ phim đang làm',
+  // Ngôi nhà
+  loi_nha: 'Xong một bước, một phòng sẽ sáng đèn.', du: 'Cả nhà sáng đèn rồi!', du_loi: 'Mời mọi người xem phim nào!',
+  buoc: (i) => `Bước ${i}/4`, chua_toi: (so) => `Em làm xong phòng ${so} trước nhé.`,
+  ve_nha: 'Về ngôi nhà', ve_bai: 'Quay lại bài về nhà', ve_nop: 'Về nộp bài',
+  // Bốn bước. loi_viet: lời dẫn của dòng nào khác ở lớp
+  loi_viet: { p4: 'Sắp xong rồi! Cuối cùng ra sao?' }, viet_xong: 'Chuyện của em xong rồi!',
+  doi_hat: 'Em vừa đổi ý. Xem lại 4 dòng và 4 tranh nhé.', doc_nghe: 'Em thử đọc cho người nhà nghe. Chỗ nào chưa rõ, em bấm Sửa.',
+  nhap_giay: 'Phim sẽ hiện tên từng chặng. Em có thể tự kể.', xem_nhap: 'Xem tờ nháp', goi_ve: 'Mỗi câu, em chọn một cảnh để vẽ nhé.',
+  moi_xem: 'Cả nhà ơi, phim sắp chiếu!', con_thieu: (n) => `Còn ${n} khung nữa là chiếu được phim.`, xem_het: 'Em chiếu tới hết phim để phòng 4 sáng đèn nhé.',
+  chieu: 'Chiếu phim', thu: 'Xem thử', ve_tiep: 'Vẽ tiếp',
+  // Màn kết khi em quay lại sửa một bước đã xong
+  xem_dong: 'Xem lại 4 dòng', noi_xem_dong: 'Mình xem lại 4 dòng nhé.', xem_tranh: 'Xem lại 4 tranh', noi_xem_tranh: 'Giờ em xem lại 4 tranh nhé.',
+  sua_hinh: (so) => `Sửa hình khung ${so}`, noi_sua_hinh: (so) => `Giờ em sửa hình khung ${so} nhé.`, noi_chieu: 'Giờ mình chiếu phim nhé!',
+  // Khi chiếu và khi lưu thành video
+  tep: { nhan: 'Chiếu phim ở nhà', ten_tep: 'phim-o-nha-buoi-2', tieu_de_tep: 'Phim ở nhà của em', chu_ket: 'Phim ở nhà, buổi 2' },
 };

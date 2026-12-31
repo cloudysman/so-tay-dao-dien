@@ -1,9 +1,9 @@
 // Bài làm buổi 2 viết thành từng mục cho thầy (Sổ lớp) và cho PDF tổng kết. Chỉ đọc, không ghi gì.
 // Bản gửi cho thầy luôn là tiếng Việt. PDF theo ngôn ngữ của máy: nhãn có sẵn trong app đi qua hàm d, chữ của em giữ nguyên.
-import { DU_DOAN, XEP, CHANG, VIET, TRO_LY, PHIM_THU, XET, VE, NHAN_VAT } from './noi_dung_b2.js';
+import { DU_DOAN, XEP, CHANG, VIET, TRO_LY, PHIM_THU, XET, VE, NHAN_VAT, PHIM_NHA } from './noi_dung_b2.js';
 import { coAnh } from './db.js';
 import { dich } from './dich.js';
-import { CHANG_4, KHOA_KHUNG, KHOA_ANH_NHAP, KHOA_ANH_CHOT, docTT, docHat, cauHat, duThe, cauNhap, cauChot, cauCua, soKhung, chonGon } from './buoi2.js';
+import { CHANG_4, KHOA_KHUNG, KHOA_ANH_NHAP, KHOA_ANH_CHOT, NHA, docTT, docHat, cauHat, duThe, cauNhap, cauChot, cauCua, soKhung, chonGon } from './buoi2.js';
 
 const tenCua = (ds, id) => ds.find((x) => x.id === id)?.ten || '';
 const noiChu = (ds) => ds.filter(Boolean).join(', ');
@@ -13,6 +13,13 @@ const doan = (c, d) => {
   const v = docTT('du-doan');
   return v[c] === 'y' ? String(v[`${c}_y`] || '').trim() || d('Ý khác') : d(tenCua(DU_DOAN[c].chon, v[c]));
 };
+
+// Hạt giống câu chuyện của một chuyện (ở lớp, ở nhà).
+const mucHat = (x, d) => [
+  { nhan: 'Hoạt động Tết', chu: x.tet ? d(x.ten_tet) : x.ten_tet },
+  { nhan: 'Nhân vật chính', chu: x.ten && x.nv && x.ten !== d(x.nv.ten) ? `${x.ten} (${d(tenCua(NHAN_VAT, x.nv.id))})` : x.ten },
+  { nhan: 'Mong muốn', chu: x.muon },
+];
 
 // Mỗi mục: { nhan, chu, them, anh: [khoá ảnh] }; mục rỗng thì bỏ.
 const MUC = {
@@ -28,14 +35,7 @@ const MUC = {
       { nhan: XEP.bo_hoi, chu: d({ co: XEP.bo_co, khong: XEP.bo_khong }[v.bo] || '') },
     ];
   },
-  'hat-giong'(d) {
-    const x = docHat();
-    return [
-      { nhan: 'Hoạt động Tết', chu: x.tet ? d(x.ten_tet) : x.ten_tet },
-      { nhan: 'Nhân vật chính', chu: x.ten && x.nv && x.ten !== d(x.nv.ten) ? `${x.ten} (${d(tenCua(NHAN_VAT, x.nv.id))})` : x.ten },
-      { nhan: 'Mong muốn', chu: x.muon },
-    ];
-  },
+  'hat-giong': (d) => mucHat(docHat(), d),
   viet: (d) => [
     ...CHANG_4.map((p, i) => ({ nhan: `Bản nháp, chặng ${i + 1}: ${CHANG[p].ten}`, chu: cauNhap(p) })),
     { nhan: 'Ảnh tờ nháp', anh: [KHOA_ANH_NHAP] },
@@ -72,7 +72,20 @@ const MUC = {
   },
 };
 
-export const mucB2 = (id, d = (chu) => chu) => MUC[id]?.(d).filter((x) => x.chu || x.anh?.some(coAnh)) || [];
+const coBai = (x) => x.chu || x.anh?.some(coAnh);
+export const mucB2 = (id, d = (chu) => chu) => MUC[id]?.(d).filter(coBai) || [];
+
+// Phim ở nhà (thử thách thêm của bài về nhà): hạt giống, bốn câu và bốn tranh. Rỗng khi em chưa làm.
+export function mucPhimNha() {
+  const giu_nguyen = (chu) => chu;
+  const ds = [
+    ...mucHat(NHA.docHat(), giu_nguyen),
+    ...CHANG_4.map((p, i) => ({ nhan: `Khung ${i + 1}: ${CHANG[p].ten}`, chu: NHA.cauCua(p), anh: [NHA.KHOA_KHUNG[i]] })),
+    { nhan: 'Ảnh tờ nháp', anh: [NHA.KHOA_ANH_NHAP] },
+    { nhan: PHIM_NHA.chieu, chu: NHA.tramXong('chieu') ? 'Em đã chiếu phim' : '' },
+  ].filter(coBai);
+  return ds.length ? [{ nhan: PHIM_NHA.ten, tieu_de: true }, ...ds] : [];
+}
 
 // Câu ngắn ở trang đầu PDF tổng kết.
 export function ketQuaB2(id) {

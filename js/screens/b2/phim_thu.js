@@ -1,6 +1,6 @@
 // Hoạt động 7 (slide trang 19): em chọn một khung để thầy nhờ AI làm phim thử, đoán chỗ AI dễ làm sai, và trong lúc chờ
 // thì chiếu phim ghép từ bốn khung tranh của mình. Thầy làm xong phim thử thì em xem lại được ngay trên máy của mình.
-import { PHIM_THU } from '../../noi_dung_b2.js';
+import { PHIM_THU, PHIM_NHA } from '../../noi_dung_b2.js';
 import { lay, phienAnh } from '../../db.js';
 import { PHAN } from '../../content.js';
 import { h, nut, moLopPhu } from '../../ui.js';
@@ -11,21 +11,21 @@ import { lapLanh, cuonToi } from '../../hieu_ung.js';
 import { caiDatNop, guiPhim, phimThu, hoiBuoiMo, suKienNop } from '../../nop_ket_qua.js';
 import { dongGui } from '../../gui_phim.js';
 import { theoDoiDen } from '../../mo_buoi.js';
-import { CHANG_4, KHOA_KHUNG, cauCua, soKhung, docTT, luuTT } from '../../buoi2.js';
+import { CHANG_4, KHOA_KHUNG, LOP, soKhung, docTT, luuTT } from '../../buoi2.js';
 import { khungB2, loiNhac, nhomChon, hinhB2, khoAnh } from './khung_b2.js';
 import { bonKhung } from './khung_tranh.js';
 
 const tenEm = () => lay('ho_so')?.biet_danh || 'Em';
 // Em lưu phim về máy thì phim cũng gửi cho thầy. Tên, tranh, câu và ngôn ngữ như cũ thì vẫn là phim cũ, thầy đã nhận thì không gửi lại.
-function guiPhim4Khung(tep) {
-  const luot = guiPhim(tep, JSON.stringify([ngonNgu(), tenEm(), KHOA_KHUNG.map(phienAnh), CHANG_4.map(cauCua)]));
+function guiPhim4Khung(tep, chuyen) {
+  const luot = guiPhim(tep, JSON.stringify([ngonNgu(), tenEm(), chuyen.KHOA_KHUNG.map(phienAnh), CHANG_4.map(chuyen.cauCua)]), chuyen.o_nha ? 'phim-nha' : '4-khung');
   return luot && dongGui(luot, PHIM_THU.gui);
 }
 
-// Chiếu phim 4 khung: ban_ghi là bốn ảnh đã nạp sẵn, để bấm là chạy ngay (tiếng phải bật trong lúc bấm).
-export const chieuPhim4Khung = (ban_ghi, { ke = false, khi_thoat, cho } = {}) => moPhim({
-  biet_danh: tenEm(), ke, khi_thoat, cho, khi_ghi: guiPhim4Khung,
-  khung: CHANG_4.map((p, i) => ({ ...PHAN[p], anh: ban_ghi[i]?.blob, noi: '', cau: cauCua(p), hoi_hop: i === 1 })),
+// Chiếu phim 4 khung của chuyện ở lớp hoặc ở nhà: ban_ghi là bốn ảnh đã nạp sẵn, để bấm là chạy ngay (tiếng phải bật trong lúc bấm).
+export const chieuPhim4Khung = (ban_ghi, { chuyen = LOP, ke = false, khi_thoat, cho } = {}) => moPhim({
+  biet_danh: tenEm(), ke, khi_thoat, cho, khi_ghi: (tep) => guiPhim4Khung(tep, chuyen), ...(chuyen.o_nha && PHIM_NHA.tep),
+  khung: CHANG_4.map((p, i) => ({ ...PHAN[p], anh: ban_ghi[i]?.blob, noi: '', cau: chuyen.cauCua(p), hoi_hop: i === 1 })),
 });
 
 // Phim thử thầy đã thêm mà em chưa xem (phim_da_xem: luc của phim em xem gần nhất).

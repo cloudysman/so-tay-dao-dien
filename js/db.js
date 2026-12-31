@@ -268,6 +268,14 @@ export async function xoaAnh(khoa) {
   return true;
 }
 
+// Xoá mọi thứ có khoá bắt đầu bằng dau, ảnh trước rồi tới chữ. false: còn thứ chưa xoá được.
+export async function xoaNhanh(dau) {
+  let duoc = true;
+  for (const khoa of [...khoa_anh].filter((k) => k.startsWith(dau))) duoc = (await xoaAnh(khoa)) && duoc;
+  await Promise.all([...bo_nho.keys()].filter((k) => k.startsWith(dau)).map((khoa) => datNgay(khoa, undefined)));
+  return duoc;
+}
+
 // Xoá toàn bộ bài làm (cả hồ sơ) trên máy này.
 export async function xoaHet() {
   dang_cho.forEach((h) => clearTimeout(h));
